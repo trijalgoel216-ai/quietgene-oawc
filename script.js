@@ -2,7 +2,7 @@ import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes } from ".
 
 export { lookupDrugGene };
 
-const STORAGE_KEY = "biopassport_vault_v4";
+const STORAGE_KEY = "biopassport_vault_v5";
 
 // Each card's note and its source. Notes say only what the source says. A gene that is
 // not listed here gets no clinical note.
@@ -42,8 +42,8 @@ function defaultState() {
     version: 1,
     patientAlias: "User-8841 (Private Local Identity)",
     privateFullName: "Elena Rossi (NEVER SHARED EXTERNALLY)",
-    region: "Italy (Bologna / Milan)",
-    country: "Italy",
+    region: "Netherlands (Utrecht)",
+    country: "Netherlands",
     guardEvents: [],
     markers: [
       { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer", isNew: false },
@@ -56,7 +56,7 @@ function defaultState() {
     partnerDirectoryUrl: "https://trijalgoel216-ai.github.io/trialnode-oawc",
     lastOutboundPredicate: "None sent yet — waiting for user consent",
     auditEvents: [
-      "Vault initialized locally — Name, session token & API key isolated in browser sly_data.",
+      "Vault ready in this browser: name, sharing token and AI key stay here.",
     ],
   };
 }
@@ -279,12 +279,17 @@ export class App {
   static guardOutbound(info) {
     const verdict = EgressGuard.check(info?.requestText, info?.peerOrigin, App.STATE);
     if (verdict.allowed) {
-      App.STATE.lastOutboundPredicate = String(info.requestText);
-      App.logGuard(`ALLOWED to ${info.peerOrigin}: "${String(info.requestText).slice(0, 90)}"`);
+      App.logGuard(`PASSED GUARD, waiting for your approval: "${String(info.requestText).slice(0, 90)}"`);
     } else {
       App.logGuard(`BLOCKED to ${info?.peerOrigin || "unknown"}: ${verdict.reasons.join("; ")}`);
     }
     return verdict;
+  }
+
+  // Called only after the visitor approves: records what actually left this browser.
+  static recordSent(text, destination) {
+    App.STATE.lastOutboundPredicate = `${String(text)}  (to ${destination})`;
+    App.logGuard(`SENT to ${destination}: "${String(text).slice(0, 90)}"`);
   }
 
   // Called by the runtime with each partner reply before the model reads it.
@@ -569,7 +574,7 @@ export class App {
       helpEl.textContent = isRevoked
         ? "External TrialNode matching is locked until you issue a new scoped token."
         : isOn
-          ? "Ready: Only anonymized gene symbols + region cross to TrialNode after your consent."
+          ? "Ready: only a gene name and a country can leave, and only after you approve each request."
           : "Paused: Outbound TrialNode calls are blocked until you resume sharing.";
     }
 
@@ -619,7 +624,7 @@ export class App {
 
     const receivedEl = document.querySelector("#coordinator-received");
     if (receivedEl) {
-      const allowed = App.STATE.guardEvents.filter((e) => e.includes("ALLOWED"));
+      const allowed = App.STATE.guardEvents.filter((e) => e.includes("SENT to "));
       receivedEl.textContent = allowed.length ? allowed.join("\n") : "Nothing has been sent yet.";
     }
 
@@ -659,12 +664,13 @@ const GuidedDemo = {
         GuidedDemo.log(`<b>Outbound guard:</b> <span class="bad">BLOCKED</span>: ${escapeHtml(verdict.reasons.join("; "))}. Nothing was sent.`);
         return;
       }
-      GuidedDemo.log(`<b>Outbound guard:</b> <span class="ok">ALLOWED</span> "${escapeHtml(request)}". Waiting for your approval.`);
+      GuidedDemo.log(`<b>Outbound guard:</b> <span class="ok">PASSED</span> "${escapeHtml(request)}": no name, token, email or key, approved destination. Waiting for your approval.`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {
         GuidedDemo.log("You declined. Nothing left this browser.");
         return;
       }
+      App.recordSent(request, "clinicaltrials.gov (guided demo)");
       GuidedDemo.log("You approved. Searching ClinicalTrials.gov from your browser with only the gene and country (in the AI flow, TrialNode runs this same public search).");
       const trials = await GuidedDemo.search("CYP2C19", state.searchCountry);
       if (!trials.ok) {
@@ -672,9 +678,9 @@ const GuidedDemo = {
         return;
       }
       GuidedDemo.log(trials.items.length
-        ? `<b>${trials.items.length} recruiting studies:</b><br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
+        ? `<b>${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}:</b><br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
         : `No recruiting CYP2C19 studies list a site in ${escapeHtml(state.searchCountry)} today. Try Netherlands or United States.`);
-      GuidedDemo.log('Next: press "Run security tests" to see attacks blocked, or "Download signed consent receipt".');
+      GuidedDemo.log('Next: load your own raw DNA file (or the made-up sample) in "Your Local Genomic Markers", press "Run security tests" to see attacks blocked, or press "Trial coordinator view" to see what the partner received.');
     } finally {
       GuidedDemo.running = false;
     }
@@ -740,65 +746,6 @@ function syncBusyState() {
   const idle = isAssistantIdle();
   const busyBadge = document.querySelector("#busy-badge");
   if (busyBadge) busyBadge.style.display = idle ? "none" : "inline-block";
-  const countrySelect = document.querySelector("#country-select");
-  if (countrySelect) {
-    countrySelect.addEventListener("change", () => App.page.setCountry(countrySelect.value));
-  }
-
-  const setView = (coordinator) => {
-    document.body.classList.toggle("coordinator", coordinator);
-    document.querySelector("#view-patient")?.setAttribute("aria-pressed", String(!coordinator));
-    document.querySelector("#view-coordinator")?.setAttribute("aria-pressed", String(coordinator));
-  };
-  document.querySelector("#view-patient")?.addEventListener("click", () => setView(false));
-  document.querySelector("#view-coordinator")?.addEventListener("click", () => setView(true));
-
-  const testsBtn = document.querySelector("#safety-tests-btn");
-  if (testsBtn) {
-    testsBtn.addEventListener("click", () => {
-      const rows = App.runSafetyTests();
-      const passed = rows.filter((r) => r.pass).length;
-      document.querySelector("#safety-results").innerHTML =
-        rows.map((r) => `<tr><td class="${r.pass ? "ok" : "bad"}">${r.pass ? "PASS" : "FAIL"}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.outcome)}</td></tr>`).join("") +
-        `<tr><td colspan="3"><b>${passed} of ${rows.length} passed</b></td></tr>`;
-      App.logAudit(`Security tests run: ${passed} of ${rows.length} passed.`);
-    });
-  }
-
-  const verifyInput = document.querySelector("#verify-receipt-input");
-  if (verifyInput) {
-    verifyInput.addEventListener("change", async () => {
-      const file = verifyInput.files?.[0];
-      if (!file) return;
-      const result = await App.page.verifyReceiptText(await file.text());
-      App.showFeedback(result.ok
-        ? `Signature VALID (key ${result.fingerprint}${result.signedByThisBrowser ? ", signed in this browser" : ", signed in another browser"}).`
-        : result.reason);
-      verifyInput.value = "";
-    });
-  }
-
-  const rawInput = document.querySelector("#raw-dna-input");
-  if (rawInput) {
-    rawInput.addEventListener("change", async () => {
-      const file = rawInput.files?.[0];
-      if (!file) return;
-      if (file.size > 60 * 1024 * 1024) {
-        App.showFeedback("That file is larger than a raw DNA export (60 MB limit).");
-        rawInput.value = "";
-        return;
-      }
-      const result = App.page.importRawText(await file.text());
-      rawInput.value = "";
-      App.showFeedback(result.ok
-        ? `Read ${result.positionsRead} of 4 positions in your browser: ${result.markers.map((m) => `${m.gene} ${m.genotype} (${m.phenotype})`).join(", ")}. The file was not stored or sent.${result.missing.length ? ` Not in this file: ${result.missing.join(", ")}.` : ""}`
-        : result.reason);
-    });
-  }
-
-  const demoBtn = document.querySelector("#guided-demo-btn");
-  if (demoBtn) demoBtn.addEventListener("click", () => GuidedDemo.run());
-
   document.querySelectorAll(".chip[data-prompt], .chip[data-prompt-template]").forEach((chip) => {
     chip.disabled = !idle;
   });
@@ -858,6 +805,65 @@ if (typeof document !== "undefined") {
       App.page.resetDemo();
     });
   }
+
+  const countrySelect = document.querySelector("#country-select");
+  if (countrySelect) {
+    countrySelect.addEventListener("change", () => App.page.setCountry(countrySelect.value));
+  }
+
+  const setView = (coordinator) => {
+    document.body.classList.toggle("coordinator", coordinator);
+    document.querySelector("#view-patient")?.setAttribute("aria-pressed", String(!coordinator));
+    document.querySelector("#view-coordinator")?.setAttribute("aria-pressed", String(coordinator));
+  };
+  document.querySelector("#view-patient")?.addEventListener("click", () => setView(false));
+  document.querySelector("#view-coordinator")?.addEventListener("click", () => setView(true));
+
+  const testsBtn = document.querySelector("#safety-tests-btn");
+  if (testsBtn) {
+    testsBtn.addEventListener("click", () => {
+      const rows = App.runSafetyTests();
+      const passed = rows.filter((r) => r.pass).length;
+      document.querySelector("#safety-results").innerHTML =
+        rows.map((r) => `<tr><td class="${r.pass ? "ok" : "bad"}">${r.pass ? "PASS" : "FAIL"}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.outcome)}</td></tr>`).join("") +
+        `<tr><td colspan="3"><b>${passed} of ${rows.length} passed</b></td></tr>`;
+      App.logAudit(`Security tests run: ${passed} of ${rows.length} passed.`);
+    });
+  }
+
+  const verifyInput = document.querySelector("#verify-receipt-input");
+  if (verifyInput) {
+    verifyInput.addEventListener("change", async () => {
+      const file = verifyInput.files?.[0];
+      if (!file) return;
+      const result = await App.page.verifyReceiptText(await file.text());
+      App.showFeedback(result.ok
+        ? `Signature VALID (key ${result.fingerprint}${result.signedByThisBrowser ? ", signed in this browser" : ", signed in another browser"}).`
+        : result.reason);
+      verifyInput.value = "";
+    });
+  }
+
+  const rawInput = document.querySelector("#raw-dna-input");
+  if (rawInput) {
+    rawInput.addEventListener("change", async () => {
+      const file = rawInput.files?.[0];
+      if (!file) return;
+      if (file.size > 60 * 1024 * 1024) {
+        App.showFeedback("That file is larger than a raw DNA export (60 MB limit).");
+        rawInput.value = "";
+        return;
+      }
+      const result = App.page.importRawText(await file.text());
+      rawInput.value = "";
+      App.showFeedback(result.ok
+        ? `Read ${result.positionsRead} of 4 positions in your browser: ${result.markers.map((m) => `${m.gene} ${m.genotype} (${m.phenotype})`).join(", ")}. The file was not stored or sent.${result.missing.length ? ` Not in this file: ${result.missing.join(", ")}.` : ""}`
+        : result.reason);
+    });
+  }
+
+  const demoBtn = document.querySelector("#guided-demo-btn");
+  if (demoBtn) demoBtn.addEventListener("click", () => GuidedDemo.run());
 
   document.querySelectorAll(".chip[data-prompt], .chip[data-prompt-template]").forEach((chip) => {
     chip.addEventListener("click", () => {

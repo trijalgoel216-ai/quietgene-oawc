@@ -162,6 +162,9 @@ export class AssistantMount {
     const decision = await answer;
     // Answering the card removes its buttons, so focus may fall to the page body.
     AssistantMount.keepFocusInChat();
+    if (decision === "allow" || decision === "always") {
+      App.recordSent(info.requestText, info.peerOrigin);
+    }
     // "Always" would let later requests skip this guard, so each request is asked again.
     return decision === "always" ? "allow" : decision;
   }
