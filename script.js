@@ -297,6 +297,7 @@ export class App {
 
   // Called only after the visitor approves: records what actually left this browser.
   static recordSent(text, destination) {
+    App.STATE.sentCount = (App.STATE.sentCount || 0) + 1;
     App.STATE.lastOutboundPredicate = `${String(text)}  (to ${destination})`;
     App.logGuard(`SENT to ${destination}: "${String(text).slice(0, 90)}"`);
   }
@@ -350,8 +351,14 @@ export class App {
         activeShareToken: st.activeShareToken ? "active (value kept in this browser)" : null,
         sharingAllowed,
         allowedOutboundFields: ["gene symbol", "country"],
+        siteUrl: "https://trijalgoel216-ai.github.io/biopassport-oawc/",
         partnerDirectoryUrl: st.partnerDirectoryUrl,
-        lastOutboundRequest: st.lastOutboundPredicate,
+        // A count as of this read. A later read can show more; an earlier "0" was not wrong.
+        requestsSentSoFar: {
+          asOf: new Date().toISOString(),
+          count: st.sentCount || 0,
+          last: st.sentCount ? st.lastOutboundPredicate : null,
+        },
       };
     },
 
