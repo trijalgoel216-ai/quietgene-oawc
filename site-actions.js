@@ -32,6 +32,21 @@ class SiteActions {
     });
 
     actions.register({
+      name: "check_prescreen",
+      description: "Compare a study's gene rules with the visitor's markers, in this browser, in code. Pass prescreenCode exactly as TrialNode gave it, such as \"NCT05926271 CYP2C19 in:normal ex:poor,intermediate\". Returns verdict, summary and each gene's outcome. Nothing is sent anywhere.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["prescreenCode"],
+        properties: {
+          prescreenCode: { type: "string", maxLength: 300, description: "TrialNode's prescreenCode for one study, copied exactly." },
+        },
+      },
+      execute: (args) => App.page.checkPrescreen(args.prescreenCode),
+    });
+
+    actions.register({
       name: "set_search_country",
       description: "Call only when the visitor asks to search trials in another country. Sets the country used for TrialNode searches.",
       effect: "write",
