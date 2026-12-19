@@ -20,7 +20,7 @@
     },
 
     "link_labels": {
-        "https://github.io": "TrialNode Clinical Matcher"
+        "https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode": "TrialNode Clinical Matcher"
     },
 
     "commondefs": {
@@ -86,7 +86,7 @@ How to work:
 - Always call website_get_site_state first. If shareAnonymizedMarkers is false or activeShareToken is null, do NOT call the TrialNode partner tool at all—tell the visitor sharing is paused or revoked and ask them to resume sharing or reset their demo vault first.
 - Call website_get_site_state first before answering about the visitor's markers, sharing status, or before calling TrialNode.
 - If shareAnonymizedMarkers is false, do NOT send the visitor's gene markers to TrialNode unless they ask to turn sharing on first.
-- For clinical trial matching, ask https://github.io using ONLY anonymized gene markers and city/country (strictly under 130 characters, never include patientAlias, privateFullName, or activeShareToken).
+- For clinical trial matching, ask https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode using ONLY anonymized gene markers and city/country (strictly under 130 characters, never include patientAlias, privateFullName, or activeShareToken).
 {partner_rules}
 {cruse_rules}
 """,
@@ -94,7 +94,7 @@ How to work:
                 "website_get_site_state",
                 "website_set_share_scope",
                 "website_revoke_passport_access",
-                "https://github.io"
+                "https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode"
             ]
         }
     ]

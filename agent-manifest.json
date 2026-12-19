@@ -24,8 +24,8 @@
     "mock": false,
     "byok_router": "https://otari.ai"
   },
-  "allowed_peers": ["https://github.io"],
-  
+  "allowed_peers": ["https://trijalgoel216-ai.github.io/trialnode-oawc"],
+
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],

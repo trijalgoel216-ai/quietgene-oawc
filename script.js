@@ -20,7 +20,7 @@ function defaultState() {
     ],
     shareAnonymizedMarkers: true,
     activeShareToken: "TOK-BIO-2026-994",
-    partnerDirectoryUrl: "http://localhost:8081/",
+    partnerDirectoryUrl: "https://trijalgoel216-ai.github.io/trialnode-oawc",
     lastOutboundPredicate: "None sent yet — waiting for user consent",
     auditEvents: [
       "Vault initialized locally — Name, session token & API key isolated in browser sly_data.",
