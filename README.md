@@ -19,7 +19,7 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 | Raw DNA file reader (`cpic.js`) | Reads a 23andMe or AncestryDNA raw text file in the browser, keeps only 4 positions (CYP2C19 *2 rs4244285, *3 rs4986893, *17 rs12248560; SLCO1B1 rs4149056) and calls the CPIC phenotype. The file is never stored or sent. A made-up sample is in `samples/`. |
 | Public CPIC lookup for other sites | `bridge/bridge-actions.js` lets any agentic site ask what CPIC says for a gene, phenotype and medicine. It reads only the public table, never a visitor's vault. |
 | Guided demo | Runs the same site code with no AI key: vault read, CPIC lookup, guard, your approval, live ClinicalTrials.gov search. |
-| Security tests | 8 attack and normal cases against the real guard and screen, in the browser. |
+| Security tests | 10 attack and normal cases against the real guard and screen, in the browser. |
 
 ## Sources for every clinical statement
 - CPIC Guideline for CYP2C19 and Clopidogrel, 2022 update: https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/
