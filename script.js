@@ -1,15 +1,19 @@
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes } from "./cpic.js";
+
+export { lookupDrugGene };
+
 const STORAGE_KEY = "biopassport_vault_v4";
 
 // Each card's note and its source. Notes say only what the source says. A gene that is
 // not listed here gets no clinical note.
 const MARKER_INFO = {
   CYP2C19: {
-    note: "CPIC 2022: poor metabolizer. Avoid clopidogrel if possible for ACS/PCI; prasugrel or ticagrelor if no contraindication.",
+    note: "CPIC 2022 covers CYP2C19 and clopidogrel; this result's wording is not one the table reads.",
     source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/",
     sourceLabel: "CPIC clopidogrel guideline, 2022 update",
   },
   SLCO1B1: {
-    note: "CPIC 2022: decreased function. Simvastatin: prescribe an alternative statin, or limit to under 20 mg/day.",
+    note: "CPIC 2022 covers SLCO1B1 and statins; this result's wording is not one the table reads.",
     source: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/",
     sourceLabel: "CPIC statin guideline, 2022",
   },
@@ -69,69 +73,6 @@ function loadState() {
 
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-
-// Drug-gene rules this site can state, each copied from its CPIC source. Anything not in
-// this table gets "no entry", never a guess. Keys are gene + phenotype.
-const DRUG_GENE_RULES = [
-  {
-    gene: "CYP2C19", phenotype: "poor metabolizer", drug: "clopidogrel",
-    guidance: "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication (ACS/PCI; strong recommendation).",
-    source: "CPIC Guideline for CYP2C19 Genotype and Clopidogrel Therapy: 2022 Update",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/",
-  },
-  {
-    gene: "SLCO1B1", phenotype: "decreased function", drug: "simvastatin",
-    guidance: "Prescribe an alternative statin depending on the desired potency. If simvastatin is warranted, limit the dose to under 20 mg/day (strong recommendation).",
-    source: "CPIC Guideline for SLCO1B1, ABCG2 and CYP2C9 and statins, 2022",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/",
-  },
-  {
-    gene: "SLCO1B1", phenotype: "poor function", drug: "simvastatin",
-    guidance: "Prescribe an alternative statin depending on the desired potency (strong recommendation).",
-    source: "CPIC Guideline for SLCO1B1, ABCG2 and CYP2C9 and statins, 2022",
-    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/",
-  },
-  {
-    gene: "HLA-B*57:01", phenotype: "positive", drug: "abacavir",
-    guidance: "Abacavir is not recommended (hypersensitivity risk).",
-    source: "CPIC guideline for HLA-B genotype and abacavir",
-    url: "https://cpicpgx.org/guidelines/",
-  },
-];
-
-export function lookupDrugGene(gene, drug, markers = []) {
-  const g = String(gene || "").trim().toUpperCase();
-  const d = String(drug || "").trim().toLowerCase();
-  const marker = markers.find((m) => m.gene.toUpperCase() === g);
-  if (!marker) {
-    return { ok: false, reason: `No ${gene || "such"} marker is in this vault.` };
-  }
-  const phenotype = marker.phenotype.toLowerCase();
-  const rule = DRUG_GENE_RULES.find((r) => r.gene.toUpperCase() === g && phenotype.includes(r.phenotype) && (!d || r.drug === d));
-  if (!rule) {
-    return {
-      ok: true,
-      found: false,
-      gene: marker.gene,
-      phenotype: marker.phenotype,
-      drug: drug || null,
-      guidance: "This site's table has no CPIC entry for this gene, result and drug. Ask a pharmacist or doctor; the CPIC guideline list is at cpicpgx.org/guidelines.",
-      note: "Information only. This site does not prescribe or change medication.",
-    };
-  }
-  return {
-    ok: true,
-    found: true,
-    gene: marker.gene,
-    genotype: marker.genotype,
-    phenotype: marker.phenotype,
-    drug: rule.drug,
-    guidance: rule.guidance,
-    source: rule.source,
-    sourceUrl: rule.url,
-    note: "Information only. Any change to a medicine is decided by the prescribing doctor.",
-  };
 }
 
 // The outbound guard. It reads the exact request text before the consent card opens and
@@ -398,6 +339,22 @@ export class App {
       };
     },
 
+    // Read a 23andMe or AncestryDNA raw file in this browser. Only 4 positions are kept;
+    // the file itself is never stored or sent anywhere.
+    importRawText(text) {
+      const found = readRawGenotypes(text);
+      const { markers, missing } = callFromGenotypes(found);
+      if (!markers.length) {
+        return { ok: false, reason: "No CYP2C19 or SLCO1B1 positions were found. Use a 23andMe or AncestryDNA raw data text file." };
+      }
+      const genes = new Set(markers.map((m) => m.gene));
+      App.STATE.markers.forEach((m) => { m.isNew = false; });
+      App.STATE.markers = [...markers, ...App.STATE.markers.filter((m) => !genes.has(m.gene))];
+      App.STATE.version += 1;
+      App.logAudit(`Read ${Object.keys(found).length} of 4 positions from a raw DNA file in this browser; the file was not stored or sent (v${App.STATE.version}).`);
+      return { ok: true, markers, missing, positionsRead: Object.keys(found).length };
+    },
+
     setCountry(country) {
       if (!COUNTRIES.includes(country)) return { ok: false, reason: `Choose one of: ${COUNTRIES.join(", ")}.` };
       App.STATE.country = country;
@@ -408,7 +365,7 @@ export class App {
 
     // Drug-gene guidance from this site's own table, in code, never from the model.
     lookupGuidance(args) {
-      return lookupDrugGene(args?.gene, args?.drug, App.STATE.markers);
+      return lookupDrugGene(args?.gene, args?.drug, App.STATE.markers, args?.phenotype || null);
     },
 
     addMarker(gene, genotype, phenotype) {
@@ -570,13 +527,17 @@ export class App {
       markersEl.innerHTML = App.STATE.markers
         .map((m, idx) => {
           const info = MARKER_INFO[m.gene];
-          const cpic = info
-            ? `${escapeHtml(info.note)} <a href="${info.source}" target="_blank" rel="noopener" title="${escapeHtml(info.sourceLabel)}">Source</a>`
-            : "No clinical note in this site's table for this gene.";
+          const rule = cpicRule(m.gene, m.phenotype, null);
+          const cpic = rule.found
+            ? `CPIC (${escapeHtml(rule.drug)}): ${escapeHtml(rule.guidance)} <a href="${rule.sourceUrl}" target="_blank" rel="noopener" title="${escapeHtml(rule.source)}">Source</a>`
+            : info
+              ? `${escapeHtml(info.note)} <a href="${info.source}" target="_blank" rel="noopener" title="${escapeHtml(info.sourceLabel)}">Source</a>`
+              : "No clinical note in this site's table for this gene.";
+          const fromFile = m.fromFile ? ' <span style="font-size:10px;background:#0f766e;color:#fff;padding:1px 6px;border-radius:999px;">FROM YOUR FILE</span>' : "";
           return `
           <li class="marker-item ${m.isNew ? "is-new" : ""}">
             <button type="button" class="remove-btn" data-remove-idx="${idx}" title="Remove marker">×</button>
-            <div class="marker-gene">${escapeHtml(m.gene)} ${m.isNew ? '<span style="font-size:10px;background:#2563eb;color:#fff;padding:1px 6px;border-radius:999px;">NEW</span>' : ""}</div>
+            <div class="marker-gene">${escapeHtml(m.gene)}${fromFile} ${m.isNew ? '<span style="font-size:10px;background:#2563eb;color:#fff;padding:1px 6px;border-radius:999px;">NEW</span>' : ""}</div>
             <div class="marker-meta"><code>${escapeHtml(m.genotype)}</code> · ${escapeHtml(m.phenotype)}</div>
             <div class="cpic-tag">${cpic}</div>
           </li>`;
@@ -814,6 +775,24 @@ function syncBusyState() {
         ? `Signature VALID (key ${result.fingerprint}${result.signedByThisBrowser ? ", signed in this browser" : ", signed in another browser"}).`
         : result.reason);
       verifyInput.value = "";
+    });
+  }
+
+  const rawInput = document.querySelector("#raw-dna-input");
+  if (rawInput) {
+    rawInput.addEventListener("change", async () => {
+      const file = rawInput.files?.[0];
+      if (!file) return;
+      if (file.size > 60 * 1024 * 1024) {
+        App.showFeedback("That file is larger than a raw DNA export (60 MB limit).");
+        rawInput.value = "";
+        return;
+      }
+      const result = App.page.importRawText(await file.text());
+      rawInput.value = "";
+      App.showFeedback(result.ok
+        ? `Read ${result.positionsRead} of 4 positions in your browser: ${result.markers.map((m) => `${m.gene} ${m.genotype} (${m.phenotype})`).join(", ")}. The file was not stored or sent.${result.missing.length ? ` Not in this file: ${result.missing.join(", ")}.` : ""}`
+        : result.reason);
     });
   }
 

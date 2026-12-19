@@ -72,7 +72,7 @@
           ]
         }
       },
-      "instructions": "\nYou help the {site_name} assistant explain pharmacogenomic results. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Call website_lookup_drug_gene_guidance with the gene and the medicine from the request.\n- If found is true, return the guidance, the guideline name and its sourceUrl exactly as given.\n- If found is false or ok is false, say the site's CPIC table has no entry and give the reason. Do not guess.\n- Always add that this is information only and any change to a medicine is for the prescribing doctor.\n- Return short plain text. Do not ask the visitor questions yourself.\n",
+      "instructions": "\nYou help the {site_name} assistant explain pharmacogenomic results. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Call website_lookup_drug_gene_guidance with the gene and the medicine from the request. If the request gives a phenotype in CPIC words, such as poor metabolizer, pass it as phenotype; otherwise leave phenotype out and the visitor's own marker is used.\n- If found is true, return the guidance, the guideline name and its sourceUrl exactly as given.\n- If found is false or ok is false, say the site's CPIC table has no entry and give the reason. Do not guess.\n- Always add that this is information only and any change to a medicine is for the prescribing doctor.\n- Return short plain text. Do not ask the visitor questions yourself.\n",
       "tools": [
         "website_lookup_drug_gene_guidance",
         "website_get_site_state"

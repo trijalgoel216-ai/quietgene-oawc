@@ -16,6 +16,8 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 | Outbound guard (`EgressGuard`) | Reads the exact request before the consent card and blocks names, tokens, emails, phone numbers, key-like strings, long text and unapproved sites. |
 | Injection screen (`InjectionScreen`) | Fences any partner reply that tries to give orders, so the model reads it as data. |
 | Signed receipts (`ReceiptSigner`) | ECDSA P-256 via Web Crypto; the private key is non-extractable in IndexedDB. "Verify a receipt" checks any copy. |
+| Raw DNA file reader (`cpic.js`) | Reads a 23andMe or AncestryDNA raw text file in the browser, keeps only 4 positions (CYP2C19 *2 rs4244285, *3 rs4986893, *17 rs12248560; SLCO1B1 rs4149056) and calls the CPIC phenotype. The file is never stored or sent. A made-up sample is in `samples/`. |
+| Public CPIC lookup for other sites | `bridge/bridge-actions.js` lets any agentic site ask what CPIC says for a gene, phenotype and medicine. It reads only the public table, never a visitor's vault. |
 | Guided demo | Runs the same site code with no AI key: vault read, CPIC lookup, guard, your approval, live ClinicalTrials.gov search. |
 | Security tests | 8 attack and normal cases against the real guard and screen, in the browser. |
 
@@ -24,9 +26,15 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 - CPIC Guideline for SLCO1B1, ABCG2, CYP2C9 and statins, 2022: https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/
 - Information only: the site does not prescribe, diagnose or enroll anyone.
 
+## Tests
+```shell
+node --test --test-force-exit tests/biopassport.test.mjs
+```
+Six checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts and the sample file.
+
 ## Files
 - `agent-manifest.json`, `biopassport.hocon` → `biopassport.network.json` (built with the agentify-website skill)
-- `script.js` (vault, guard, screen, signer, CPIC table), `site-actions.js` (website actions), `site.js` (consent and dialogs)
+- `cpic.js` (CPIC table and raw DNA file reader, no page access), `script.js` (vault, guard, screen, signer), `site-actions.js` (website actions), `site.js` (consent and dialogs)
 - `runtime/`: the reference browser runtime (Apache 2.0) with two small documented hooks (see `runtime/README.md`)
 
 ## Check it
