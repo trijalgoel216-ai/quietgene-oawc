@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BioPassport — Privacy-Preserving Genomics Vault</title>
+    <link rel="stylesheet" href="assistant.css">
+    <script type="module" src="script.js"></script>
+    <script type="module" src="site.js"></script>
+    <style>
+      :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
+      body { margin: 0 auto; max-width: 1280px; padding: 16px 16px 40px; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
+      header { background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--blue); border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
+      .top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+      .badge { display: inline-block; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+      h1 { margin: 6px 0 2px; font-size: 22px; }
+      .feedback-bar { display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600; font-size: 14px; background: var(--blue-bg); color: var(--blue); border: 1px solid #93c5fd; }
+      .workspace { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
+      @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+      .sticky-vault { position: sticky; top: 14px; display: flex; flex-direction: column; gap: 12px; }
+      @media (max-width: 960px) { .sticky-vault { position: static; } }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+      .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .status-pill { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+      .status-on { background: var(--green-bg); color: var(--green); border: 1px solid #86efac; }
+      .status-off { background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; }
+      .status-revoked { background: var(--red-bg); color: var(--red); border: 1px solid #fca5a5; }
+      .marker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 0 0 10px; }
+      .marker-item { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; position: relative; }
+      .marker-item.is-new { border-color: #2563eb; background: #eff6ff; }
+      .marker-gene { font-weight: 700; font-size: 14px; color: #1e3a8a; }
+      .marker-meta { font-size: 12px; color: #475569; }
+      .cpic-tag { display: inline-block; margin-top: 4px; font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+      .remove-btn { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #94a3b8; font-size: 15px; cursor: pointer; padding: 0 4px; }
+      .remove-btn:hover { color: var(--red); }
+      .form-row { display: grid; grid-template-columns: 1fr 1fr 1.1fr auto; gap: 6px; }
+      @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+      input { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+      button { border: none; border-radius: 6px; padding: 7px 12px; font-weight: 600; font-size: 12px; cursor: pointer; transition: opacity 0.15s; }
+      button:hover:not(:disabled) { opacity: 0.92; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-primary { background: var(--blue); color: #fff; }
+      .btn-toggle-on { background: var(--amber); color: #fff; }
+      .btn-toggle-off { background: var(--green); color: #fff; }
+      .btn-secondary { background: #0f766e; color: #fff; }
+      .btn-reset { background: #e2e8f0; color: #334155; font-size: 12px; padding: 5px 10px; }
+      .control-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+      .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+      .wire-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      @media (max-width: 600px) { .wire-grid { grid-template-columns: 1fr; } }
+      .wire-box { border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; word-break: break-word; }
+      .wire-blocked { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+      .wire-sent { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+      .audit-list { margin: 6px 0 0; padding-left: 16px; font-size: 12px; color: #334155; }
+      .audit-list li { margin-bottom: 4px; }
+      .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+      .chip { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+      .chip:hover:not(:disabled) { background: #dbeafe; }
+      #ns-msgs { max-height: 450px; overflow-y: auto; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top-row">
+        <span class="badge">Local-Only sly_data Vault · Identity &amp; Keys Never Cross Origins</span>
+        <button type="button" id="reset-demo-btn" class="btn-reset">Reset Demo Vault</button>
+      </div>
+      <h1>BioPassport Genomics Assistant (Caller Site A)</h1>
+      <p style="margin: 0; font-size: 14px; color: #475569;">Your name, session token, and AI provider key remain in your browser. Only the anonymized gene symbol and region you approve on the consent card cross to <a href="https://github.io" target="_blank" rel="noopener">TrialNode</a>.</p>
+    </header>
+
+    <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite"></div>
+
+    <div class="workspace">
+      <main class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <p id="assistant-status" role="status" style="margin: 0; font-weight: 600; font-size: 14px;">Loading assistant…</p>
+          <span id="busy-badge" style="display:none; font-size:12px; font-weight:700; color:#b45309; background:#fef3c7; padding:2px 9px; border-radius:999px;">⏳ Agent running — wait for reply</span>
+        </div>
+        <div class="chip-row">
+          <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check Local Vault</button>
+          <button type="button" class="chip" data-prompt="Find recruiting CYP2C19 trials in Italy on TrialNode.">2. Match CYP2C19 (Italy)</button>
+          <button type="button" class="chip" data-prompt="Find recruiting BRCA1 trials in Italy on TrialNode.">3. Match BRCA1 (Italy)</button>
+          <button type="button" class="chip" data-prompt="Revoke my sharing token permanently.">4. Revoke Token</button>
+        </div>
+        <div id="agent-app"></div>
+      </main>
+
+      <aside class="sticky-vault">
+        <section class="card">
+          <h2>
+            <span>Your Local Genomic Markers</span>
+            <span style="font-size: 11px; font-weight: 500; color: #64748b;">Saved in browser</span>
+          </h2>
+          <ul id="marker-list" class="marker-grid"></ul>
+          <form id="add-marker-form" class="form-row">
+            <input id="gene-input" type="text" placeholder="Gene (e.g., HLA-B*57:01)" required>
+            <input id="genotype-input" type="text" placeholder="Genotype (*1/*57:01)" required>
+            <input id="phenotype-input" type="text" placeholder="Phenotype (Positive)" required>
+            <button type="submit" class="btn-primary">+ Add</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>
+            <span>Sharing &amp; Cross-Origin Wire Inspector</span>
+            <span id="sharing-pill" class="status-pill status-on">● SHARING ON</span>
+          </h2>
+          <div class="control-box">
+            <div id="token-status" style="font-weight: 600; font-size: 13px; margin-bottom: 4px;">Loading vault…</div>
+            <div id="sharing-help" style="font-size: 12px; color: #475569; margin-bottom: 8px;"></div>
+            <div class="btn-group">
+              <button type="button" id="toggle-share-btn" class="btn-toggle-on">Pause Anonymized Sharing</button>
+              <button type="button" id="issue-token-btn" class="btn-primary" style="display:none;">Issue Scoped Token</button>
+              <button type="button" id="export-receipt-btn" class="btn-secondary">Download SHA-256 Audit Receipt</button>
+            </div>
+          </div>
+          <div class="wire-grid">
+            <div class="wire-box wire-blocked" id="wire-blocked"></div>
+            <div class="wire-box wire-sent" id="wire-sent"></div>
+          </div>
+          <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">Live Identity-Isolation &amp; Consent Log:</strong>
+          <ul id="audit-log" class="audit-list"></ul>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

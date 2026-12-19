@@ -1,0 +1,80 @@
+{
+  "brand": "BioPassport Genomics Assistant",
+  "networks": [
+    {
+      "name": "biopassport",
+      "front_man": "passport_coordinator",
+      "hocon": "./biopassport.network.json",
+      "description": "Manage your local genomic passport privately and match recruiting trials via TrialNode without leaking your identity.",
+      "tags": [
+        "agentified-website",
+        "genomics",
+        "privacy-first"
+      ],
+      "sample_queries": [
+        "Check my genomic markers and find matching recruiting trials in Italy on TrialNode.",
+        "Turn off anonymized biomarker sharing on my passport.",
+        "Permanently revoke my active BioPassport sharing token.",
+        "Can you prescribe medication for my CYP2C19 result?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://otari.ai",
+    "mock": false,
+    "byok_router": "https://otari.ai"
+  },
+  "allowed_peers": ["https://github.io"],
+  
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls approved partner sites in allowed_peers only after explicit visitor consent on the consent card."
+  },
+  "agent_mcp": {
+    "protocol": "biopassport-agent-mcp/v1",
+    "network": "biopassport",
+    "front_man": "passport_coordinator",
+    "available": false,
+    "reason": "Static bundle; local privacy-preserving runtime."
+  },
+  "theme": {
+    "primary": "#2563eb"
+  },
+  "linking": {
+    "protocol": "biopassport-link/v1",
+    "exports": [
+      {
+        "network": "biopassport",
+        "front_man": "passport_coordinator",
+        "aliases": [
+          "biopassport",
+          "passport_coordinator"
+        ],
+        "url": "biopassport"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_site_state",
+      "set_share_scope",
+      "revoke_passport_access"
+    ]
+  }
+}

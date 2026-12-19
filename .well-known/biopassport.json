@@ -1,0 +1,18 @@
+{
+  "protocol": "biopassport-link/v1",
+  "exports": [
+    {
+      "network": "biopassport",
+      "front_man": "passport_coordinator",
+      "aliases": [
+        "biopassport",
+        "passport_coordinator"
+      ],
+      "url": "biopassport"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

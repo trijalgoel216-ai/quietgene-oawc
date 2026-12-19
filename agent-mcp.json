@@ -1,0 +1,7 @@
+{
+  "protocol": "biopassport-agent-mcp/v1",
+  "network": "biopassport",
+  "front_man": "passport_coordinator",
+  "available": false,
+  "reason": "Static bundle; local privacy-preserving runtime."
+}
