@@ -78,6 +78,9 @@
       body.coordinator .coordinator-only { display: block; }
       body.coordinator .patient-only { display: none; }
       select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
+      .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+      :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+      label:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
     </style>
   </head>
   <body>
@@ -121,7 +124,7 @@
           <p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval and a live ClinicalTrials.gov search. No AI model is used. For the AI assistant below, add a key.</p>
           <button type="button" id="guided-demo-btn" class="btn-primary">Run guided demo</button>
           <div id="guided-approve" style="display:none; margin-top:8px;"></div>
-          <ol id="guided-log" class="demo-log"></ol>
+          <ol id="guided-log" class="demo-log" role="log" aria-live="polite"></ol>
         </section>
         <div class="chip-row">
           <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check my vault</button>
@@ -149,9 +152,9 @@
             <select id="country-select"></select>
           </label>
           <form id="add-marker-form" class="form-row">
-            <input id="gene-input" type="text" placeholder="Gene (e.g., HLA-B*57:01)" required>
-            <input id="genotype-input" type="text" placeholder="Genotype (*1/*57:01)" required>
-            <input id="phenotype-input" type="text" placeholder="Phenotype (Positive)" required>
+            <input id="gene-input" type="text" aria-label="Gene" placeholder="Gene (e.g., HLA-B*57:01)" required>
+            <input id="genotype-input" type="text" aria-label="Genotype" placeholder="Genotype (*1/*57:01)" required>
+            <input id="phenotype-input" type="text" aria-label="Phenotype" placeholder="Phenotype (Positive)" required>
             <button type="submit" class="btn-primary">+ Add</button>
           </form>
         </section>
@@ -169,7 +172,7 @@
               <button type="button" id="issue-token-btn" class="btn-primary" style="display:none;">Issue Scoped Token</button>
               <button type="button" id="export-receipt-btn" class="btn-secondary">Download signed consent receipt</button>
               <label class="btn-reset" style="cursor:pointer; display:inline-block; padding:7px 12px; border-radius:6px; font-weight:600;">Verify a receipt
-                <input type="file" id="verify-receipt-input" accept="application/json,.json" style="display:none;">
+                <input type="file" id="verify-receipt-input" accept="application/json,.json" class="visually-hidden">
               </label>
             </div>
           </div>
@@ -178,13 +181,13 @@
             <div class="wire-box wire-sent" id="wire-sent"></div>
           </div>
           <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">Activity log:</strong>
-          <ul id="audit-log" class="audit-list"></ul>
+          <ul id="audit-log" class="audit-list" aria-label="Activity log"></ul>
         </section>
 
         <section class="card">
           <h2><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
           <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 8 attack and normal cases, in this browser, with no AI key.</p>
-          <table class="tests"><tbody id="safety-results"></tbody></table>
+          <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><tbody id="safety-results"></tbody></table>
         </section>
       </aside>
     </div>
