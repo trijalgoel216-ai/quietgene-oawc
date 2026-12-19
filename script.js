@@ -1,4 +1,4 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes } from "./cpic.js";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
 
 export { lookupDrugGene };
 
@@ -533,15 +533,19 @@ export class App {
         .map((m, idx) => {
           const info = MARKER_INFO[m.gene];
           const rule = cpicRule(m.gene, m.phenotype, null);
+          const others = rule.found
+            ? DRUG_GENE_RULES.filter((r) => r.gene === rule.gene && r.phenotype === rule.phenotype && r.drug !== rule.drug).map((r) => r.drug)
+            : [];
+          const also = others.length ? ` <span style="display:block;margin-top:2px;">Also in the table for this result: ${others.map(escapeHtml).join(", ")}. Ask the assistant.</span>` : "";
           const cpic = rule.found
-            ? `CPIC (${escapeHtml(rule.drug)}): ${escapeHtml(rule.guidance)} <a href="${rule.sourceUrl}" target="_blank" rel="noopener" title="${escapeHtml(rule.source)}">Source</a>`
+            ? `CPIC (${escapeHtml(rule.drug)}): ${escapeHtml(rule.guidance)} <a href="${rule.sourceUrl}" target="_blank" rel="noopener" title="${escapeHtml(rule.source)}">Source</a>${also}`
             : info
               ? `${escapeHtml(info.note)} <a href="${info.source}" target="_blank" rel="noopener" title="${escapeHtml(info.sourceLabel)}">Source</a>`
               : "No clinical note in this site's table for this gene.";
           const fromFile = m.fromFile ? ' <span style="font-size:10px;background:#0f766e;color:#fff;padding:1px 6px;border-radius:999px;">FROM YOUR FILE</span>' : "";
           return `
           <li class="marker-item ${m.isNew ? "is-new" : ""}">
-            <button type="button" class="remove-btn" data-remove-idx="${idx}" title="Remove marker">×</button>
+            <button type="button" class="remove-btn" data-remove-idx="${idx}" title="Remove marker" aria-label="Remove ${escapeHtml(m.gene)} marker">×</button>
             <div class="marker-gene">${escapeHtml(m.gene)}${fromFile} ${m.isNew ? '<span style="font-size:10px;background:#2563eb;color:#fff;padding:1px 6px;border-radius:999px;">NEW</span>' : ""}</div>
             <div class="marker-meta"><code>${escapeHtml(m.genotype)}</code> · ${escapeHtml(m.phenotype)}</div>
             <div class="cpic-tag">${cpic}</div>

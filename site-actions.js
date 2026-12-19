@@ -24,7 +24,7 @@ class SiteActions {
         required: ["gene"],
         properties: {
           gene: { type: "string", maxLength: 20, description: "Gene symbol from the visitor's markers, such as CYP2C19." },
-          drug: { type: "string", maxLength: 40, description: "Medicine name in lower case, such as clopidogrel or simvastatin." },
+          drug: { type: "string", maxLength: 40, description: "Medicine name in lower case, such as clopidogrel, simvastatin, citalopram, escitalopram or sertraline." },
           phenotype: { type: "string", maxLength: 40, description: "Optional CPIC phenotype. Leave out to use the visitor's own marker." },
         },
       },
