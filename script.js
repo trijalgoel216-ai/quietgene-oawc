@@ -1,4 +1,5 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
+import { comparePrescreen, readStudy } from "./prescreen.js";
 
 export { lookupDrugGene };
 
@@ -386,6 +387,17 @@ export class App {
       return { ok: true, country, version: App.STATE.version };
     },
 
+    // Compare a study's gene rules (TrialNode's prescreenCode) with the markers in this
+    // browser. Runs here, in code; the visitor's result is never sent anywhere.
+    checkPrescreen(code) {
+      const result = comparePrescreen(code, App.STATE.markers);
+      if (result.ok) {
+        App.STATE.lastPrescreen = { nctId: result.nctId, verdict: result.verdict, summary: result.summary };
+        App.logAudit(`Pre-screen of ${result.nctId} ran in this browser: ${result.verdict.replace(/_/g, " ")}. Your result was not sent.`);
+      }
+      return result;
+    },
+
     // Drug-gene guidance from this site's own table, in code, never from the model.
     lookupGuidance(args) {
       return lookupDrugGene(args?.gene, args?.drug, App.STATE.markers, args?.phenotype || null);
@@ -702,6 +714,12 @@ const GuidedDemo = {
       GuidedDemo.log(trials.items.length
         ? `<b>${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}:</b><br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
         : `No recruiting CYP2C19 studies list a site in ${escapeHtml(state.searchCountry)} today. Try Netherlands or United States.`);
+      for (const t of trials.items) {
+        const check = App.page.checkPrescreen(t.rules.prescreenCode);
+        if (!check.ok) continue;
+        const quote = t.rules.geneticRules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} "${escapeHtml(g.text)}"`).join("; ");
+        GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
+      }
       GuidedDemo.log('Next: load your own raw DNA file (or the made-up sample) in "Your Local Genomic Markers", press "Run security tests" to see attacks blocked, or press "Trial coordinator view" to see what the partner received.');
     } finally {
       GuidedDemo.running = false;
@@ -740,7 +758,7 @@ const GuidedDemo = {
       "filter.overallStatus": "RECRUITING",
       "query.locn": country,
       pageSize: "10",
-      fields: "NCTId,BriefTitle",
+      fields: "NCTId,BriefTitle,OverallStatus,EligibilityModule",
       format: "json",
     });
     try {
@@ -750,6 +768,7 @@ const GuidedDemo = {
       const items = (data.studies || []).slice(0, 5).map((s) => ({
         id: s.protocolSection?.identificationModule?.nctId || "",
         title: s.protocolSection?.identificationModule?.briefTitle || "",
+        rules: readStudy(s),
       })).filter((t) => /^NCT\d{8}$/.test(t.id));
       return { ok: true, items };
     } catch (error) {

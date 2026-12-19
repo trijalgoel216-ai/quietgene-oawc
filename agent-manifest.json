@@ -17,7 +17,8 @@
         "Turn off anonymized biomarker sharing on my passport.",
         "Permanently revoke my active BioPassport sharing token.",
         "Can you prescribe medication for my CYP2C19 result?",
-        "Does prasugrel have an FDA boxed warning?"
+        "Does prasugrel have an FDA boxed warning?",
+        "Could I join NCT05926271 with my CYP2C19 result?"
       ]
     }
   ],
@@ -78,6 +79,7 @@
     "agentTools": [
       "get_site_state",
       "lookup_drug_gene_guidance",
+      "check_prescreen",
       "set_search_country",
       "set_share_scope",
       "revoke_passport_access"

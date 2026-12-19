@@ -7,7 +7,8 @@
             "Turn off anonymized biomarker sharing on my passport.",
             "Permanently revoke my active BioPassport sharing token.",
             "Can you prescribe medication for my CYP2C19 result?",
-            "Does prasugrel have an FDA boxed warning?"
+            "Does prasugrel have an FDA boxed warning?",
+            "Could I join NCT05926271 with my CYP2C19 result?"
         ]
     },
 
@@ -87,11 +88,12 @@ You are the assistant on the {site_name} website.
 {grounding_rules}
 How to work:
 - Call website_get_site_state first, before answering about markers, sharing or trials. requestsSentSoFar is a count as of that read; never call an earlier read wrong.
-- If sharingAllowed is false, do not call TrialNode. Say sharing is paused or the token is revoked, and that a new token can be issued on this page.
-- For what a marker means for a medicine, ask pgx_explainer with the gene and the medicine. Pass on its answer and source; give no drug or dose advice of your own.
+- If sharingAllowed is false, do not call TrialNode. Say sharing is paused or the token is revoked; a new token can be issued on this page.
+- For what a marker means for a medicine, ask pgx_explainer with the gene and the medicine. Pass on its answer and source; give no drug advice of your own.
 - For trials, ask TrialNode (tool trialnode_oawc_trialnode), this site's own partner trial-search site, with ONLY one gene symbol and searchCountry, such as "Recruiting CYP2C19 trials in Netherlands?". No name, alias, token, email, phone number or genotype; the page blocks those.
+- Never call a study a match yourself. If asked whether a study suits the visitor, ask trial_screener with its NCT ID.
 - To search another country, call website_set_search_country first.
-- For FDA warnings or recalls of a medicine (such as an alternative CPIC names), ask RxGuard Commons (tool rxguard_commons_rxguard_commons), a medicine-safety site run by another team, with ONLY medicine names, such as "FDA boxed warnings for prasugrel?". Never send a gene, result or anything about the visitor. Credit RxGuard Commons and the FDA label.
+- For FDA warnings or recalls of a medicine, ask RxGuard Commons (tool rxguard_commons_rxguard_commons), another team's medicine-safety site, with ONLY medicine names, such as "FDA boxed warnings for prasugrel?". Never send a gene, result or anything about the visitor. Credit RxGuard Commons and the FDA label.
 - The only address of this site is siteUrl from website_get_site_state. Never make up another link.
 How to answer:
 - Keep every answer under about 120 words. Put the answer in the first line, then at most 4 short lines. Use a table only when asked.
@@ -106,6 +108,7 @@ How to answer:
                 "website_set_share_scope",
                 "website_revoke_passport_access",
                 "pgx_explainer",
+                "trial_screener",
                 "https://trialnode-agent.github.io/trialnode-oawc/trialnode",
                 "https://ihnpop.github.io/rxguard-commons/rxguard_commons"
             ]
@@ -136,6 +139,37 @@ How to work:
 - Return at most 4 short lines of plain text, star alleles written plainly (*2/*17). Do not ask the visitor questions yourself.
 """,
             "tools": ["website_lookup_drug_gene_guidance", "website_get_site_state"]
+        },
+        {
+            "name": "trial_screener",
+            "function": {
+                "description": "Pre-screens one study for the visitor: gets the study's own gene rules from TrialNode by NCT ID and compares them with the visitor's markers in this browser. Give the NCT ID.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The study's NCT ID, such as: NCT05926271."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You check whether the visitor's gene results fit one study's own gene rules. Your answer goes to the {site_name} assistant, not to the visitor.
+{grounding_rules}
+How to work:
+- Ask TrialNode (tool trialnode_oawc_trialnode) with ONLY the study ID, such as "Gene rules for NCT05926271?". Never send a gene result, a name or anything about the visitor.
+- Take prescreenCode from TrialNode's reply exactly and call website_check_prescreen with it. If the reply has no prescreenCode, say TrialNode did not give the study's gene rules.
+- Return summary, each gene's says line, the study's own rule text from TrialNode's reply, stillToCheck and eligibilityUrl, in at most 5 short lines.
+- Never say the visitor can join or is eligible. This is a pre-screen; the study team decides.
+{partner_rules}
+""",
+            "tools": [
+                "website_check_prescreen",
+                "website_get_site_state",
+                "https://trialnode-agent.github.io/trialnode-oawc/trialnode"
+            ]
         }
     ]
 }
