@@ -16,7 +16,7 @@
     "version": 1
   },
   "link_labels": {
-    "http://localhost:8081/trialnode": "TrialNode Clinical Matcher"
+    "https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode": "TrialNode Clinical Matcher"
   },
   "commondefs": {
     "replacement_strings": {
@@ -44,12 +44,12 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help visitors inspect their local genomic markers, control sharing permissions, and match recruiting clinical trials via TrialNode without ever exposing personal names or tokens.\n{grounding_rules}\nHow to work:\n- Always call website_get_site_state first. If shareAnonymizedMarkers is false or activeShareToken is null, do NOT call the TrialNode partner tool at all—tell the visitor sharing is paused or revoked and ask them to resume sharing or reset their demo vault first.\n- Call website_get_site_state first before answering about the visitor's markers, sharing status, or before calling TrialNode.\n- If shareAnonymizedMarkers is false, do NOT send the visitor's gene markers to TrialNode unless they ask to turn sharing on first.\n- For clinical trial matching, ask http://localhost:8081/trialnode using ONLY anonymized gene markers and city/country (strictly under 130 characters, never include patientAlias, privateFullName, or activeShareToken).\n{partner_rules}\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help visitors inspect their local genomic markers, control sharing permissions, and match recruiting clinical trials via TrialNode without ever exposing personal names or tokens.\n{grounding_rules}\nHow to work:\n- Always call website_get_site_state first. If shareAnonymizedMarkers is false or activeShareToken is null, do NOT call the TrialNode partner tool at all—tell the visitor sharing is paused or revoked and ask them to resume sharing or reset their demo vault first.\n- Call website_get_site_state first before answering about the visitor's markers, sharing status, or before calling TrialNode.\n- If shareAnonymizedMarkers is false, do NOT send the visitor's gene markers to TrialNode unless they ask to turn sharing on first.\n- For clinical trial matching, ask https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode using ONLY anonymized gene markers and city/country (strictly under 130 characters, never include patientAlias, privateFullName, or activeShareToken).\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "website_get_site_state",
         "website_set_share_scope",
         "website_revoke_passport_access",
-        "http://localhost:8081/trialnode"
+        "https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode"
       ]
     },
     {
