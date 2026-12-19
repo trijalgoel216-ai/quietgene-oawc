@@ -20,10 +20,11 @@
     }
   ],
   "llm_router": {
-    "base_url": "https://otari.ai",
-    "mock": false,
-    "byok_router": "https://otari.ai"
-  },
+  "base_url": "https://otari.ai",
+  "mock": false,
+  "byok_router": "https://otari.ai"
+}
+,
   "allowed_peers": ["https://trijalgoel216-ai.github.io"],
 
   "peer_policy": {
