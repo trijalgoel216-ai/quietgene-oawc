@@ -1,5 +1,6 @@
 // cpic.js: drug-gene rules and a raw DNA file reader, in plain code with no page access.
-// Every rule is copied from its CPIC source (checked 19 Dec 2026). Anything not in this
+// Every rule is copied from its CPIC source (checked 19 Dec 2026); "…" marks words left
+// out between quoted sentences of one table cell. Anything not in this
 // table gets "no entry", never a guess. Information only: no prescribing.
 
 const CLOPIDOGREL = {
@@ -9,6 +10,11 @@ const CLOPIDOGREL = {
 const STATINS = {
   source: "CPIC Guideline for SLCO1B1, ABCG2 and CYP2C9 Genotypes and Statin-Associated Musculoskeletal Symptoms, 2022 (Table 2)",
   url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/",
+};
+
+const SSRIS = {
+  source: "CPIC Guideline for CYP2D6, CYP2C19, CYP2B6, SLC6A4, and HTR2A Genotypes and Serotonin Reuptake Inhibitor Antidepressants, 2023 (Table 3)",
+  url: "https://files.cpicpgx.org/data/guideline/publication/serotonin_reuptake_inhibitor_antidepressants/2023/37032427.pdf",
 };
 
 export const DRUG_GENE_RULES = [
@@ -28,6 +34,36 @@ export const DRUG_GENE_RULES = [
     guidance: "Prescribe an alternative statin depending on the desired potency. If simvastatin therapy is warranted, limit dose to under 20 mg/day." },
   { gene: "SLCO1B1", phenotype: "poor function", drug: "simvastatin", strength: "strong", ...STATINS,
     guidance: "Prescribe an alternative statin depending on the desired potency." },
+  { gene: "CYP2C19", phenotype: "ultrarapid metabolizer", drug: "citalopram", strength: "strong", ...SSRIS,
+    guidance: "Consider a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19. … If citalopram or escitalopram are clinically appropriate, and adequate efficacy is not achieved at standard maintenance dosing, consider titrating to a higher maintenance dose." },
+  { gene: "CYP2C19", phenotype: "rapid metabolizer", drug: "citalopram", strength: "optional", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose. … If patient does not adequately respond to recommended maintenance dosing, consider titrating to a higher maintenance dose." },
+  { gene: "CYP2C19", phenotype: "normal metabolizer", drug: "citalopram", strength: "strong", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose." },
+  { gene: "CYP2C19", phenotype: "intermediate metabolizer", drug: "citalopram", strength: "moderate", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose. … Consider a slower titration schedule and lower maintenance dose than normal metabolizers." },
+  { gene: "CYP2C19", phenotype: "poor metabolizer", drug: "citalopram", strength: "strong", ...SSRIS,
+    guidance: "Consider a clinically appropriate antidepressant not predominantly metabolized by CYP2C19. … If citalopram or escitalopram are clinically appropriate, consider a lower starting dose, slower titration schedule, and 50% reduction of the standard maintenance dose." },
+  { gene: "CYP2C19", phenotype: "ultrarapid metabolizer", drug: "escitalopram", strength: "strong", ...SSRIS,
+    guidance: "Consider a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19. … If citalopram or escitalopram are clinically appropriate, and adequate efficacy is not achieved at standard maintenance dosing, consider titrating to a higher maintenance dose." },
+  { gene: "CYP2C19", phenotype: "rapid metabolizer", drug: "escitalopram", strength: "optional", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose. … If patient does not adequately respond to recommended maintenance dosing, consider titrating to a higher maintenance dose." },
+  { gene: "CYP2C19", phenotype: "normal metabolizer", drug: "escitalopram", strength: "strong", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose." },
+  { gene: "CYP2C19", phenotype: "intermediate metabolizer", drug: "escitalopram", strength: "moderate", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose. … Consider a slower titration schedule and lower maintenance dose than normal metabolizers." },
+  { gene: "CYP2C19", phenotype: "poor metabolizer", drug: "escitalopram", strength: "strong", ...SSRIS,
+    guidance: "Consider a clinically appropriate antidepressant not predominantly metabolized by CYP2C19. … If citalopram or escitalopram are clinically appropriate, consider a lower starting dose, slower titration schedule, and 50% reduction of the standard maintenance dose." },
+  { gene: "CYP2C19", phenotype: "ultrarapid metabolizer", drug: "sertraline", strength: "strong", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose." },
+  { gene: "CYP2C19", phenotype: "rapid metabolizer", drug: "sertraline", strength: "strong", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose." },
+  { gene: "CYP2C19", phenotype: "normal metabolizer", drug: "sertraline", strength: "strong", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose." },
+  { gene: "CYP2C19", phenotype: "intermediate metabolizer", drug: "sertraline", strength: "moderate", ...SSRIS,
+    guidance: "Initiate therapy with recommended starting dose. … Consider a slower titration schedule and lower maintenance dose than CYP2C19 normal metabolizers." },
+  { gene: "CYP2C19", phenotype: "poor metabolizer", drug: "sertraline", strength: "moderate", ...SSRIS,
+    guidance: "Consider a lower starting dose, slower titration schedule, and 50% reduction of standard maintenance dose … or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19." },
   { gene: "HLA-B*57:01", phenotype: "positive", drug: "abacavir", strength: "strong",
     source: "CPIC guideline for HLA-B genotype and abacavir", url: "https://cpicpgx.org/guidelines/",
     guidance: "Abacavir is not recommended (hypersensitivity risk)." },

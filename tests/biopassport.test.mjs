@@ -51,3 +51,12 @@ test("the made-up sample file gives the documented demo result", () => {
 });
 
 
+
+test("CYP2C19 antidepressant rows come from the CPIC 2023 SSRI guideline", () => {
+  const r = cpicRule("CYP2C19", "poor metabolizer", "escitalopram");
+  assert.equal(r.found, true);
+  assert.equal(r.strength, "strong");
+  assert.match(r.source, /Serotonin Reuptake Inhibitor/);
+  assert.equal(cpicRule("CYP2C19", "poor metabolizer", "sertraline").strength, "moderate");
+  assert.equal(cpicRule("CYP2C19", "normal metabolizer", "fluoxetine").found, false);
+});
