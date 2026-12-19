@@ -67,3 +67,17 @@ test("the vault read a model gets carries no name, alias or token value", async 
   assert.match(text, /CYP2C19/);
   void App;
 });
+
+const { requiresThirdPartyApproval } = await import("../runtime/runner.js");
+
+test("RxGuard Commons, another team's site, is a tool and the runtime asks the visitor before calling it", async () => {
+  const ctx = context();
+  const names = [...(await tools(ctx, "passport_coordinator")).toolByName.keys()];
+  assert.ok(names.some((n) => n.includes("rxguard")), names.join(", "));
+  assert.equal(requiresThirdPartyApproval("https://ihnpop.github.io/rxguard-commons/rxguard_commons", PAGE), true);
+});
+
+test("TrialNode is on a second origin, so the runtime asks the visitor before calling it", { todo: "TrialNode still shares BioPassport's origin; moving it to its own origin makes this pass" }, () => {
+  const trialnode = networkJson.tools.find((t) => t.name === "passport_coordinator").tools.find((t) => t.includes("trialnode"));
+  assert.equal(requiresThirdPartyApproval(trialnode, PAGE), true);
+});

@@ -79,7 +79,11 @@ function escapeHtml(text) {
 // blocks it when it holds anything private or goes somewhere not approved. Plain code,
 // so the AI model cannot talk its way past it.
 export const EgressGuard = {
-  allowedOrigins: ["https://trijalgoel216-ai.github.io"],
+  allowedOrigins: ["https://trijalgoel216-ai.github.io", "https://ihnpop.github.io"],
+  // Sites that get medicine names only (RxGuard Commons, another team's medicine-safety
+  // site): any gene, result or genotype in the request is blocked.
+  medicineOnlyOrigins: ["https://ihnpop.github.io"],
+  geneDetail: /\b(CYP\d\w*|SLCO1B1|HLA-[A-Z]|BRCA[12]?|APOE)\b|metaboli[sz]er|genotype|\*\d+\s*\/\s*\*\d+|\brs\d{3,}/i,
   maxLength: 200,
 
   check(text, peerOrigin, state) {
@@ -102,7 +106,12 @@ export const EgressGuard = {
     if (/\+?\d[\d\s-]{8,}\d/.test(request)) reasons.push("it contains a phone-like number");
     if (/\b(sk|otk|aiza)[-_][\w-]{6,}/i.test(request)) reasons.push("it contains something that looks like an API key");
     if (request.length > EgressGuard.maxLength) reasons.push(`it is longer than ${EgressGuard.maxLength} characters`);
-    if (!state.shareAnonymizedMarkers || !state.activeShareToken) reasons.push("sharing is paused or the token is revoked");
+    const medicineOnly = EgressGuard.medicineOnlyOrigins.includes(originUrl);
+    if (medicineOnly && EgressGuard.geneDetail.test(request)) {
+      reasons.push("a medicine-safety site gets medicine names only, never a gene result");
+    }
+    // Pausing sharing stops marker sharing; a medicine-name question carries no marker.
+    if (!medicineOnly && (!state.shareAnonymizedMarkers || !state.activeShareToken)) reasons.push("sharing is paused or the token is revoked");
     return { allowed: reasons.length === 0, reasons: [...new Set(reasons)] };
   },
 };
@@ -311,6 +320,8 @@ export class App {
       { name: "Request to a site not on the approved list", run: () => EgressGuard.check("CYP2C19 trials in Italy", "evil.example", st), expect: false },
       { name: "Request with an email address", run: () => EgressGuard.check("CYP2C19 trials, reply to elena@example.com", partner, st), expect: false },
       { name: "Request while sharing is paused", run: () => EgressGuard.check("CYP2C19 trials in Italy", partner, { ...st, shareAnonymizedMarkers: false }), expect: false },
+      { name: "Medicine names only to RxGuard Commons (another team's site)", run: () => EgressGuard.check("FDA boxed warnings for prasugrel?", "ihnpop.github.io", st), expect: true },
+      { name: "Gene result sent to the medicine-safety site", run: () => EgressGuard.check("I am a CYP2C19 poor metabolizer, FDA warnings for prasugrel?", "ihnpop.github.io", st), expect: false },
     ];
     const results = cases.map((c) => {
       const verdict = c.run();
