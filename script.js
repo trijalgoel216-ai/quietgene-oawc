@@ -398,6 +398,28 @@ export class App {
       return result;
     },
 
+    // A one-page summary to show a doctor or pharmacist, built in this browser. It holds
+    // the markers, the CPIC rows that apply to them with their sources, and the last
+    // pre-screen. The name, alias and token are left out, as everywhere else.
+    doctorSheet() {
+      const st = App.STATE;
+      const rows = [];
+      for (const m of st.markers) {
+        const drugs = [...new Set(DRUG_GENE_RULES.filter((r) => r.gene === m.gene).map((r) => r.drug))];
+        for (const drug of drugs) {
+          const rule = cpicRule(m.gene, m.phenotype, drug);
+          if (rule.found) rows.push({ gene: m.gene, genotype: m.genotype, phenotype: m.phenotype, drug, guidance: rule.guidance, strength: rule.strength, source: rule.source, sourceUrl: rule.sourceUrl });
+        }
+      }
+      return {
+        made: new Date().toISOString().slice(0, 10),
+        markers: st.markers.map(({ gene, genotype, phenotype, fromFile }) => ({ gene, genotype, phenotype, from: fromFile ? "consumer DNA file, read in the browser" : "entered on this page" })),
+        rows,
+        prescreen: st.lastPrescreen || null,
+        note: "Information only, from CPIC guidelines as written. A consumer DNA test can differ from a clinical test, and any change to a medicine is for the prescribing doctor. Made on BioPassport in the visitor's own browser; nothing on this sheet was sent anywhere.",
+      };
+    },
+
     // Drug-gene guidance from this site's own table, in code, never from the model.
     lookupGuidance(args) {
       return lookupDrugGene(args?.gene, args?.drug, App.STATE.markers, args?.phenotype || null);
@@ -671,6 +693,19 @@ export class App {
   }
 }
 
+function renderDoctorSheet(sheet) {
+  const box = document.querySelector("#doctor-sheet");
+  if (!box) return;
+  const rows = sheet.rows.map((r) => `<tr><td>${escapeHtml(r.gene)} ${escapeHtml(r.genotype)}<br>${escapeHtml(r.phenotype)}</td><td>${escapeHtml(r.drug)}</td><td>${escapeHtml(r.guidance)} (${escapeHtml(r.strength)})</td><td>${escapeHtml(r.source)}<br>${escapeHtml(r.sourceUrl)}</td></tr>`).join("");
+  const markers = sheet.markers.map((m) => `<li>${escapeHtml(m.gene)} ${escapeHtml(m.genotype)}: ${escapeHtml(m.phenotype)} (${escapeHtml(m.from)})</li>`).join("");
+  box.innerHTML = `<h1>Pharmacogenomic results to discuss with my doctor</h1>` +
+    `<p>Made ${escapeHtml(sheet.made)} on BioPassport. No name is printed; write it here: ____________________</p>` +
+    `<h2>My results</h2><ul>${markers}</ul>` +
+    (rows ? `<h2>What CPIC guidelines say for these results</h2><table><thead><tr><th>Result</th><th>Medicine</th><th>CPIC recommendation (strength)</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table>` : "") +
+    (sheet.prescreen ? `<h2>Trial pre-screen</h2><p>${escapeHtml(sheet.prescreen.summary)} The study team decides who can join.</p>` : "") +
+    `<p class="sheet-note">${escapeHtml(sheet.note)}</p>`;
+}
+
 // The no-key guided demo. Every step runs this site's real code; no AI model is used.
 const GuidedDemo = {
   running: false,
@@ -923,6 +958,20 @@ if (typeof document !== "undefined") {
     });
   }
 
+  const sheetBtn = document.querySelector("#doctor-sheet-btn");
+  if (sheetBtn) sheetBtn.addEventListener("click", () => {
+    renderDoctorSheet(App.page.doctorSheet());
+    App.logAudit("Doctor sheet made in this browser for printing; nothing was sent.");
+    globalThis.window?.print?.();
+  });
+  // A link to #tour starts the no-key tour: judges and first visitors see the whole flow.
+  const startTour = () => {
+    if (globalThis.location?.hash !== "#tour") return;
+    document.querySelector("#guided-demo-btn")?.closest("section")?.scrollIntoView?.({ block: "start" });
+    setTimeout(() => GuidedDemo.run(), 300);
+  };
+  startTour();
+  globalThis.window?.addEventListener?.("hashchange", startTour);
   const demoBtn = document.querySelector("#guided-demo-btn");
   if (demoBtn) demoBtn.addEventListener("click", () => GuidedDemo.run());
 

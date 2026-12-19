@@ -20,6 +20,7 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 | Raw DNA file reader (`cpic.js`) | Reads a 23andMe or AncestryDNA raw text file in the browser, keeps only 4 positions (CYP2C19 *2 rs4244285, *3 rs4986893, *17 rs12248560; SLCO1B1 rs4149056) and calls the CPIC phenotype. The file is never stored or sent. A made-up sample is in `samples/`. |
 | Public CPIC lookup for other sites | `bridge/bridge-actions.js` lets any agentic site ask what CPIC says for a gene, phenotype and medicine. It reads only the public table, never a visitor's vault. |
 | Guided demo | Runs the same site code with no AI key: vault read, CPIC lookup, guard, your approval, live ClinicalTrials.gov search, and a pre-screen of each study's gene rules against your result. |
+| Sheet for your doctor | Prints (or saves as PDF) a one-page summary built in this browser: the visitor's results, the CPIC rows that apply with their sources, and the last pre-screen. No name, alias or token is printed, and nothing is sent. |
 | Security tests | 10 attack and normal cases against the real guard and screen, in the browser. |
 
 ## Sources for every clinical statement
@@ -31,7 +32,7 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 ```shell
 node --test --test-force-exit tests/*.test.mjs
 ```
-19 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused) with the network switched off, and the chat's rendering of star alleles.
+20 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused) with the network switched off,, the doctor sheet, and the chat's rendering of star alleles.
 
 ## Files
 - `agent-manifest.json`, `biopassport.hocon` → `biopassport.network.json` (built with the agentify-website skill)
