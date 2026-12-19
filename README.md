@@ -1,0 +1,36 @@
+# BioPassport
+
+BioPassport is a private genomics vault and an agentic website for the Open Agentic Web Challenge. It explains what your DNA test results mean for a medicine, using CPIC guidelines, and finds **real recruiting clinical trials** through its partner site [TrialNode](https://github.com/trijalgoel216-ai/trialnode-oawc), sending only a gene and a country, and only after you approve each request.
+
+- **Live site:** https://trijalgoel216-ai.github.io/biopassport-oawc/
+- **Demo data:** "Elena Rossi" and her results are made up. The trial search is real.
+
+## Why
+Fewer than a third (31%) of trials reach their recruitment target ([McDonald et al., Trials 2006](https://pubmed.ncbi.nlm.nih.gov/16603070/)). Many people already hold a DNA test result that could match them to a study, but genetic data cannot be changed once it leaks.
+
+## How it works
+| Part | What it does |
+| --- | --- |
+| `passport_coordinator` agent | Reads the vault (without the name, alias or token value), asks TrialNode for trials, calls the specialist. |
+| `pgx_explainer` agent | Answers drug-gene questions from a CPIC table in plain code (`lookup_drug_gene_guidance`), never from the model's memory. |
+| Outbound guard (`EgressGuard`) | Reads the exact request before the consent card and blocks names, tokens, emails, phone numbers, key-like strings, long text and unapproved sites. |
+| Injection screen (`InjectionScreen`) | Fences any partner reply that tries to give orders, so the model reads it as data. |
+| Signed receipts (`ReceiptSigner`) | ECDSA P-256 via Web Crypto; the private key is non-extractable in IndexedDB. "Verify a receipt" checks any copy. |
+| Guided demo | Runs the same site code with no AI key: vault read, CPIC lookup, guard, your approval, live ClinicalTrials.gov search. |
+| Security tests | 8 attack and normal cases against the real guard and screen, in the browser. |
+
+## Sources for every clinical statement
+- CPIC Guideline for CYP2C19 and Clopidogrel, 2022 update: https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/
+- CPIC Guideline for SLCO1B1, ABCG2, CYP2C9 and statins, 2022: https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/
+- Information only: the site does not prescribe, diagnose or enroll anyone.
+
+## Files
+- `agent-manifest.json`, `biopassport.hocon` → `biopassport.network.json` (built with the agentify-website skill)
+- `script.js` (vault, guard, screen, signer, CPIC table), `site-actions.js` (website actions), `site.js` (consent and dialogs)
+- `runtime/`: the reference browser runtime (Apache 2.0) with two small documented hooks (see `runtime/README.md`)
+
+## Check it
+```shell
+node conformance/check_site.mjs https://trijalgoel216-ai.github.io/biopassport-oawc/
+```
+(from a clone of cognizant-ai-labs/agentic-web)

@@ -1,4 +1,4 @@
-import { App } from "./script.js";
+import { App, COUNTRIES } from "./script.js";
 
 class SiteActions {
   static registerActions(actions) {
@@ -12,6 +12,37 @@ class SiteActions {
         additionalProperties: false,
       },
       execute: () => App.page.getState(),
+    });
+
+    actions.register({
+      name: "lookup_drug_gene_guidance",
+      description: "Look up what CPIC says about one of the visitor's markers and a medicine, from this site's own table (plain code, not a guess). Give gene as on the marker card, such as CYP2C19, and the drug, such as clopidogrel. Returns found false when the table has no entry.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["gene"],
+        properties: {
+          gene: { type: "string", maxLength: 20, description: "Gene symbol from the visitor's markers, such as CYP2C19." },
+          drug: { type: "string", maxLength: 40, description: "Medicine name in lower case, such as clopidogrel or simvastatin." },
+        },
+      },
+      execute: (args) => App.page.lookupGuidance(args),
+    });
+
+    actions.register({
+      name: "set_search_country",
+      description: "Call only when the visitor asks to search trials in another country. Sets the country used for TrialNode searches.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["country"],
+        properties: {
+          country: { type: "string", enum: COUNTRIES, description: "Country to search trials in." },
+        },
+      },
+      execute: (args) => App.page.setCountry(args.country),
     });
 
     actions.register({

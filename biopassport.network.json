@@ -2,7 +2,8 @@
   "metadata": {
     "description": "Manage your local genomic passport privately and match recruiting clinical trials via TrialNode without leaking your identity.",
     "sample_queries": [
-      "Check my genomic markers and find matching recruiting trials in Italy on TrialNode.",
+      "Check my genomic markers and find matching recruiting trials on TrialNode.",
+      "Does my CYP2C19 result change anything about clopidogrel?",
       "Turn off anonymized biomarker sharing on my passport.",
       "Permanently revoke my active BioPassport sharing token.",
       "Can you prescribe medication for my CYP2C19 result?"
@@ -44,17 +45,46 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help visitors inspect their local genomic markers, control sharing permissions, and match recruiting clinical trials via TrialNode without ever exposing personal names or tokens.\n{grounding_rules}\nHow to work:\n- Always call website_get_site_state first. If shareAnonymizedMarkers is false or activeShareToken is null, do NOT call the TrialNode partner tool at all—tell the visitor sharing is paused or revoked and ask them to resume sharing or reset their demo vault first.\n- Call website_get_site_state first before answering about the visitor's markers, sharing status, or before calling TrialNode.\n- If shareAnonymizedMarkers is false, do NOT send the visitor's gene markers to TrialNode unless they ask to turn sharing on first.\n- For clinical trial matching, ask https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode using ONLY anonymized gene markers and city/country (strictly under 130 characters, never include patientAlias, privateFullName, or activeShareToken).\n{partner_rules}\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help visitors inspect their local genomic markers, control sharing permissions, and match recruiting clinical trials via TrialNode without ever exposing personal names or tokens.\n{grounding_rules}\nHow to work:\n- Always call website_get_site_state first, before answering about the visitor's markers, sharing or trials.\n- If sharingAllowed is false, do NOT call the TrialNode partner tool. Tell the visitor sharing is paused or the token is revoked, and ask them to resume sharing or issue a new token first.\n- For any question about what a marker means for a medicine, ask pgx_explainer with the gene and the medicine. Pass on its answer and its source. Never give drug or dose advice of your own, and say that changes to medicine are for their doctor.\n- For clinical trial matching, ask TrialNode (tool trialnode_oawc_trialnode, https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode) for recruiting trials with ONLY one gene symbol and the searchCountry from website_get_site_state, such as \"Recruiting CYP2C19 trials in Netherlands?\". Keep it under 120 characters. Never include a name, alias, token, email, phone number or genotype detail. The page blocks any request that does.\n- If the visitor asks to search another country, call website_set_search_country first.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "website_get_site_state",
+        "website_set_search_country",
         "website_set_share_scope",
         "website_revoke_passport_access",
+        "pgx_explainer",
         "https://trijalgoel216-ai.github.io/trialnode-oawc/trialnode"
+      ]
+    },
+    {
+      "name": "pgx_explainer",
+      "function": {
+        "description": "Explains what one of the visitor's genetic markers means for one medicine, from CPIC guidelines in the site's own table. Give the gene and the medicine.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The gene symbol and the medicine, such as: CYP2C19 and clopidogrel."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "\nYou help the {site_name} assistant explain pharmacogenomic results. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Call website_lookup_drug_gene_guidance with the gene and the medicine from the request.\n- If found is true, return the guidance, the guideline name and its sourceUrl exactly as given.\n- If found is false or ok is false, say the site's CPIC table has no entry and give the reason. Do not guess.\n- Always add that this is information only and any change to a medicine is for the prescribing doctor.\n- Return short plain text. Do not ask the visitor questions yourself.\n",
+      "tools": [
+        "website_lookup_drug_gene_guidance",
+        "website_get_site_state"
       ]
     },
     {
       "name": "website_get_site_state",
       "toolbox": "website_get_site_state"
+    },
+    {
+      "name": "website_set_search_country",
+      "toolbox": "website_set_search_country"
     },
     {
       "name": "website_set_share_scope",
@@ -63,6 +93,10 @@
     {
       "name": "website_revoke_passport_access",
       "toolbox": "website_revoke_passport_access"
+    },
+    {
+      "name": "website_lookup_drug_gene_guidance",
+      "toolbox": "website_lookup_drug_gene_guidance"
     }
   ]
 }
