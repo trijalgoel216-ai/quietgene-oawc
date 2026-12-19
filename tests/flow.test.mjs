@@ -77,7 +77,7 @@ test("RxGuard Commons, another team's site, is a tool and the runtime asks the v
   assert.equal(requiresThirdPartyApproval("https://ihnpop.github.io/rxguard-commons/rxguard_commons", PAGE), true);
 });
 
-test("TrialNode is on a second origin, so the runtime asks the visitor before calling it", { todo: "TrialNode still shares BioPassport's origin; moving it to its own origin makes this pass" }, () => {
+test("TrialNode is on a second origin, so the runtime asks the visitor before calling it", () => {
   const trialnode = networkJson.tools.find((t) => t.name === "passport_coordinator").tools.find((t) => t.includes("trialnode"));
   assert.equal(requiresThirdPartyApproval(trialnode, PAGE), true);
 });

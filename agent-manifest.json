@@ -27,7 +27,7 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://trijalgoel216-ai.github.io",
+    "https://trialnode-agent.github.io",
     "https://ihnpop.github.io"
   ],
   "peer_policy": {

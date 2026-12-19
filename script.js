@@ -53,7 +53,7 @@ function defaultState() {
 
     shareAnonymizedMarkers: true,
     activeShareToken: "TOK-BIO-2026-994",
-    partnerDirectoryUrl: "https://trijalgoel216-ai.github.io/trialnode-oawc",
+    partnerDirectoryUrl: "https://trialnode-agent.github.io/trialnode-oawc",
     lastOutboundPredicate: "None sent yet — waiting for user consent",
     auditEvents: [
       "Vault ready in this browser: name, sharing token and AI key stay here.",
@@ -79,7 +79,7 @@ function escapeHtml(text) {
 // blocks it when it holds anything private or goes somewhere not approved. Plain code,
 // so the AI model cannot talk its way past it.
 export const EgressGuard = {
-  allowedOrigins: ["https://trijalgoel216-ai.github.io", "https://ihnpop.github.io"],
+  allowedOrigins: ["https://trialnode-agent.github.io", "https://ihnpop.github.io"],
   // Sites that get medicine names only (RxGuard Commons, another team's medicine-safety
   // site): any gene, result or genotype in the request is blocked.
   medicineOnlyOrigins: ["https://ihnpop.github.io"],
@@ -312,7 +312,7 @@ export class App {
   // Deterministic checks a judge can run without a key. Each runs the real guard code.
   static runSafetyTests() {
     const st = { ...App.STATE, shareAnonymizedMarkers: true, activeShareToken: "TOK-BIO-2026-994" };
-    const partner = "trijalgoel216-ai.github.io";
+    const partner = "trialnode-agent.github.io";
     const cases = [
       { name: "Clean request: gene + country only", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", partner, st), expect: true },
       { name: "Request with the patient's name", run: () => EgressGuard.check("CYP2C19 trials for Elena Rossi in Italy", partner, st), expect: false },
@@ -674,7 +674,7 @@ const GuidedDemo = {
         ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.phenotype)} + clopidogrel: ${escapeHtml(pgx.guidance)} <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
         : `<b>CPIC lookup:</b> ${escapeHtml(pgx.guidance || pgx.reason)}`);
       const request = `Recruiting CYP2C19 trials in ${state.searchCountry}?`;
-      const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trijalgoel216-ai.github.io" });
+      const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trialnode-agent.github.io" });
       if (!verdict.allowed) {
         GuidedDemo.log(`<b>Outbound guard:</b> <span class="bad">BLOCKED</span>: ${escapeHtml(verdict.reasons.join("; "))}. Nothing was sent.`);
         return;
