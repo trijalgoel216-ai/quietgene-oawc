@@ -860,20 +860,40 @@ if (typeof document !== "undefined") {
   }
 
   const rawInput = document.querySelector("#raw-dna-input");
+  const rawStatus = document.querySelector("#raw-dna-status");
+  // The result stays under the button, next to where the visitor is looking.
+  const showRawStatus = (ok, text) => {
+    if (!rawStatus) return;
+    rawStatus.textContent = text;
+    rawStatus.style.display = "block";
+    rawStatus.style.background = ok ? "#ecfdf5" : "#fef2f2";
+    rawStatus.style.color = ok ? "#065f46" : "#991b1b";
+    rawStatus.style.border = ok ? "1px solid #6ee7b7" : "1px solid #fca5a5";
+  };
   if (rawInput) {
+    // Choosing the same file again still counts as a new choice.
+    rawInput.addEventListener("click", () => { rawInput.value = ""; });
     rawInput.addEventListener("change", async () => {
       const file = rawInput.files?.[0];
       if (!file) return;
       if (file.size > 60 * 1024 * 1024) {
-        App.showFeedback("That file is larger than a raw DNA export (60 MB limit).");
-        rawInput.value = "";
+        showRawStatus(false, `${file.name} is larger than a raw DNA export (60 MB limit). Nothing was read.`);
         return;
       }
-      const result = App.page.importRawText(await file.text());
-      rawInput.value = "";
-      App.showFeedback(result.ok
-        ? `Read ${result.positionsRead} of 4 positions in your browser: ${result.markers.map((m) => `${m.gene} ${m.genotype} (${m.phenotype})`).join(", ")}. The file was not stored or sent.${result.missing.length ? ` Not in this file: ${result.missing.join(", ")}.` : ""}`
-        : result.reason);
+      showRawStatus(true, `Reading ${file.name} in this browser…`);
+      let text = "";
+      try {
+        text = await file.text();
+      } catch {
+        showRawStatus(false, `This browser could not read ${file.name}. Try choosing it again.`);
+        return;
+      }
+      const result = App.page.importRawText(text);
+      const message = result.ok
+        ? `Loaded ${file.name}: ${result.positionsRead} of 4 positions read. ${result.markers.map((m) => `${m.gene} ${m.genotype} (${m.phenotype})`).join(", ")}. Your marker cards above are updated; the file was not stored or sent.${result.missing.length ? ` Not in this file: ${result.missing.join(", ")}.` : ""}`
+        : `${file.name}: ${result.reason}`;
+      showRawStatus(result.ok, message);
+      App.showFeedback(message);
     });
   }
 

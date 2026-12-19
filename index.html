@@ -146,6 +146,7 @@
             <label style="cursor:pointer; font-weight:600; color:var(--blue);">Load my raw DNA file (23andMe or AncestryDNA)
               <input type="file" id="raw-dna-input" accept=".txt,.tsv,.csv,text/plain" style="display:block; margin-top:4px;">
             </label>
+            <div id="raw-dna-status" role="status" aria-live="polite" style="display:none; margin-top:6px; padding:8px 10px; border-radius:6px; font-weight:600; font-size:13px;"></div>
             <div style="color:#475569; font-size:12px; margin-top:4px;">Read in this browser only: 4 positions are kept (CYP2C19 *2, *3, *17 and SLCO1B1 c.521T&gt;C), the file is never stored or sent. No file? Try the <a href="samples/synthetic-23andme-demo.txt" download>made-up sample file</a>. A clinical test can differ from this reading.</div>
           </div>
           <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:8px;">Search trials in
