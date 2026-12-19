@@ -5,14 +5,15 @@
       "name": "biopassport",
       "front_man": "passport_coordinator",
       "hocon": "./biopassport.network.json",
-      "description": "Manage your local genomic passport privately and match recruiting trials via TrialNode without leaking your identity.",
+      "description": "A private genomics vault: explains CPIC drug-gene guidance from your local markers and finds recruiting clinical trials via TrialNode, sending only a gene and a country after your consent.",
       "tags": [
         "agentified-website",
         "genomics",
         "privacy-first"
       ],
       "sample_queries": [
-        "Check my genomic markers and find matching recruiting trials in Italy on TrialNode.",
+        "Check my genomic markers and find matching recruiting trials on TrialNode.",
+        "Does my CYP2C19 result change anything about clopidogrel?",
         "Turn off anonymized biomarker sharing on my passport.",
         "Permanently revoke my active BioPassport sharing token.",
         "Can you prescribe medication for my CYP2C19 result?"
@@ -20,13 +21,13 @@
     }
   ],
   "llm_router": {
-  "base_url": "https://api.otari.ai/api/v1",
-  "mock": false,
-  "byok_router": "https://api.otari.ai/api/v1"
-}
-,
-  "allowed_peers": ["https://trijalgoel216-ai.github.io"],
-
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://trijalgoel216-ai.github.io"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
@@ -74,6 +75,8 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_site_state",
+      "lookup_drug_gene_guidance",
+      "set_search_country",
       "set_share_scope",
       "revoke_passport_access"
     ]

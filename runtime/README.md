@@ -219,3 +219,11 @@ nsdeploy plans to move to a runtime built on the neuro-san TS package (nsdeploy 
 That runtime has no `website_*` tools yet. Before a site switches to it, move the edits
 above to it and check that it offers those tools and runs a partner network on the
 caller's model and step limit.
+
+## BioPassport edits
+
+- `engine.js` passes the page's `onPartnerReply` hook to `runner.js` as `screenPartnerReply`.
+- `runner.js` calls it with each partner network's reply before the reply goes back to the
+  calling agent's model. BioPassport uses it to fence replies that try to give the
+  assistant orders (prompt injection), so the model reads them as data. With no hook, the
+  reply is unchanged.

@@ -57,17 +57,55 @@
       .chip { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
       .chip:hover:not(:disabled) { background: #dbeafe; }
       #ns-msgs { max-height: 450px; overflow-y: auto; }
+      .workspace > * { min-width: 0; }
+      #agent-app { max-width: 100%; overflow-x: auto; }
+      .demo-banner { display: inline-block; background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+      @media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
+      .step { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+      .step b { color: var(--blue); }
+      .persona { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 999px; overflow: hidden; }
+      .persona button { border-radius: 0; background: #fff; color: #334155; }
+      .persona button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+      .cpic-tag a { color: #0369a1; text-decoration: underline; }
+      .tests { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+      .tests td { border-top: 1px solid #e2e8f0; padding: 5px 4px; vertical-align: top; }
+      .ok { color: var(--green); font-weight: 700; }
+      .bad { color: var(--red); font-weight: 700; }
+      .demo-log { font-size: 13px; margin: 8px 0 0; padding-left: 18px; }
+      .demo-log li { margin-bottom: 6px; }
+      .coordinator-only { display: none; }
+      body.coordinator .coordinator-only { display: block; }
+      body.coordinator .patient-only { display: none; }
+      select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
     </style>
   </head>
   <body>
     <header>
       <div class="top-row">
-        <span class="badge">Local-Only sly_data Vault · Identity &amp; Keys Never Cross Origins</span>
-        <button type="button" id="reset-demo-btn" class="btn-reset">Reset Demo Vault</button>
+        <span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span class="persona" role="group" aria-label="View as">
+            <button type="button" id="view-patient" aria-pressed="true">Patient view</button>
+            <button type="button" id="view-coordinator" aria-pressed="false">Trial coordinator view</button>
+          </span>
+          <button type="button" id="reset-demo-btn" class="btn-reset">Reset Demo Vault</button>
+        </div>
       </div>
-      <h1>BioPassport Genomics Assistant (Caller Site A)</h1>
-      <p style="margin: 0; font-size: 14px; color: #475569;">Your name, session token, and AI provider key remain in your browser. Only the anonymized gene symbol and region you approve on the consent card cross to <a href="https://trijalgoel216-ai.github.io/trialnode-oawc" target="_blank" rel="noopener">TrialNode</a>.</p>
+      <h1>BioPassport: your private genomics vault</h1>
+      <p style="margin: 0; font-size: 14px; color: #475569;">Find recruiting clinical trials that match your DNA test results, without giving anyone your name. Your name, your sharing token and your AI key stay in this browser. Only a gene name and a country leave, and only after you approve each request to <a href="https://trijalgoel216-ai.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site.</p>
+      <div class="steps">
+        <div class="step"><b>1.</b> Your DNA results stay in this browser.</div>
+        <div class="step"><b>2.</b> You approve exactly what leaves: a gene and a country.</div>
+        <div class="step"><b>3.</b> Real recruiting trials come back from ClinicalTrials.gov.</div>
+      </div>
     </header>
+
+    <section class="card coordinator-only" style="margin-bottom:14px;">
+      <h2><span>What TrialNode receives (trial coordinator view)</span></h2>
+      <p style="font-size:13px; margin:0 0 6px;">This is everything the partner site has been sent from this browser. No name, no token, no key.</p>
+      <pre id="coordinator-received" class="wire-box wire-sent" style="margin:0;"></pre>
+    </section>
 
     <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite"></div>
 
@@ -77,11 +115,18 @@
           <p id="assistant-status" role="status" style="margin: 0; font-weight: 600; font-size: 14px;">Loading assistant…</p>
           <span id="busy-badge" style="display:none; font-size:12px; font-weight:700; color:#b45309; background:#fef3c7; padding:2px 9px; border-radius:999px;">⏳ Agent running — wait for reply</span>
         </div>
+        <section class="control-box patient-only">
+          <strong style="font-size:14px;">No AI key? Try the guided demo</strong>
+          <p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval and a live ClinicalTrials.gov search. No AI model is used. For the AI assistant below, add a key.</p>
+          <button type="button" id="guided-demo-btn" class="btn-primary">Run guided demo</button>
+          <div id="guided-approve" style="display:none; margin-top:8px;"></div>
+          <ol id="guided-log" class="demo-log"></ol>
+        </section>
         <div class="chip-row">
-          <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check Local Vault</button>
-          <button type="button" class="chip" data-prompt="Find recruiting CYP2C19 trials in Italy on TrialNode.">2. Match CYP2C19 (Italy)</button>
-          <button type="button" class="chip" data-prompt="Find recruiting BRCA1 trials in Italy on TrialNode.">3. Match BRCA1 (Italy)</button>
-          <button type="button" class="chip" data-prompt="Revoke my sharing token permanently.">4. Revoke Token</button>
+          <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check my vault</button>
+          <button type="button" class="chip" data-prompt-template="Find recruiting CYP2C19 trials in {country} on TrialNode.">2. Match CYP2C19 trials</button>
+          <button type="button" class="chip" data-prompt="Does my CYP2C19 result change anything about clopidogrel?">3. Ask about clopidogrel</button>
+          <button type="button" class="chip" data-prompt="Revoke my sharing token permanently.">4. Revoke token</button>
         </div>
         <div id="agent-app"></div>
       </main>
@@ -93,6 +138,9 @@
             <span style="font-size: 11px; font-weight: 500; color: #64748b;">Saved in browser</span>
           </h2>
           <ul id="marker-list" class="marker-grid"></ul>
+          <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:8px;">Search trials in
+            <select id="country-select"></select>
+          </label>
           <form id="add-marker-form" class="form-row">
             <input id="gene-input" type="text" placeholder="Gene (e.g., HLA-B*57:01)" required>
             <input id="genotype-input" type="text" placeholder="Genotype (*1/*57:01)" required>
@@ -103,7 +151,7 @@
 
         <section class="card">
           <h2>
-            <span>Sharing &amp; Cross-Origin Wire Inspector</span>
+            <span>Sharing and privacy inspector</span>
             <span id="sharing-pill" class="status-pill status-on">● SHARING ON</span>
           </h2>
           <div class="control-box">
@@ -112,15 +160,24 @@
             <div class="btn-group">
               <button type="button" id="toggle-share-btn" class="btn-toggle-on">Pause Anonymized Sharing</button>
               <button type="button" id="issue-token-btn" class="btn-primary" style="display:none;">Issue Scoped Token</button>
-              <button type="button" id="export-receipt-btn" class="btn-secondary">Download SHA-256 Audit Receipt</button>
+              <button type="button" id="export-receipt-btn" class="btn-secondary">Download signed consent receipt</button>
+              <label class="btn-reset" style="cursor:pointer; display:inline-block; padding:7px 12px; border-radius:6px; font-weight:600;">Verify a receipt
+                <input type="file" id="verify-receipt-input" accept="application/json,.json" style="display:none;">
+              </label>
             </div>
           </div>
           <div class="wire-grid">
             <div class="wire-box wire-blocked" id="wire-blocked"></div>
             <div class="wire-box wire-sent" id="wire-sent"></div>
           </div>
-          <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">Live Identity-Isolation &amp; Consent Log:</strong>
+          <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">Activity log:</strong>
           <ul id="audit-log" class="audit-list"></ul>
+        </section>
+
+        <section class="card">
+          <h2><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
+          <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 8 attack and normal cases, in this browser, with no AI key.</p>
+          <table class="tests"><tbody id="safety-results"></tbody></table>
         </section>
       </aside>
     </div>

@@ -18,7 +18,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-    static GREETING = "I can check your private genomic markers, update your sharing permissions, find matching clinical trials on TrialNode without leaking your identity, or revoke your sharing token.";
+    static GREETING = "I can check your genomic markers, explain what a result means for a medicine using CPIC guidelines, find recruiting clinical trials on TrialNode without sharing your identity, change your sharing settings, or revoke your sharing token.";
 
 
   /**
@@ -55,6 +55,8 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      // Each partner reply is screened for prompt injection before the model reads it.
+      booted.engine.onPartnerReply = (host, reply) => App.screenPartnerReply(host, reply);
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
@@ -146,6 +148,13 @@ export class AssistantMount {
    *   allows the call when this returns nothing.
    */
   static async consent(info) {
+    // The outbound guard reads the exact request first. A request with anything private,
+    // or to a site that is not approved, never reaches the card: it is declined in code.
+    const verdict = App.guardOutbound(info);
+    if (!verdict.allowed) {
+      App.showFeedback(`Blocked before sending: ${verdict.reasons.join("; ")}.`);
+      return "decline";
+    }
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
     const answer = AssistantMount.defaultConsent(info);
@@ -153,7 +162,8 @@ export class AssistantMount {
     const decision = await answer;
     // Answering the card removes its buttons, so focus may fall to the page body.
     AssistantMount.keepFocusInChat();
-    return decision;
+    // "Always" would let later requests skip this guard, so each request is asked again.
+    return decision === "always" ? "allow" : decision;
   }
 
   /**
@@ -223,7 +233,7 @@ export class AssistantMount {
       }
       return {
         "Active Token": check.token,
-        "Region": check.region,
+        "Trial search country": check.country,
         "Expected Version": args.expectedVersion,
       };
     }
