@@ -1,9 +1,9 @@
-const STORAGE_KEY = "biopassport_vault_v2";
+const STORAGE_KEY = "biopassport_vault_v3";
 
 const CPIC_NOTES = {
-  CYP2C19: "CPIC: Reduced Clopidogrel activation",
-  "BRCA1/2": "NCCN/CPIC: Baseline hereditary risk",
-  APOE: "CPIC: Standard statin/lipid profile",
+  CYP2C19: "CPIC: Poor metabolizer — alternative antiplatelet therapy",
+  "BRCA1/2": "NCCN: Baseline hereditary risk",
+  APOE: "Standard risk (no CPIC guideline)",
   "HLA-B*57:01": "CPIC: Abacavir hypersensitivity risk",
 };
 
@@ -14,10 +14,11 @@ function defaultState() {
     privateFullName: "Elena Rossi (NEVER SHARED EXTERNALLY)",
     region: "Italy (Bologna / Milan)",
     markers: [
-      { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Intermediate Metabolizer", isNew: false },
+      { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer", isNew: false },
       { gene: "BRCA1/2", genotype: "Wild-Type", phenotype: "Negative", isNew: false },
       { gene: "APOE", genotype: "e3/e3", phenotype: "Standard Risk", isNew: false },
     ],
+
     shareAnonymizedMarkers: true,
     activeShareToken: "TOK-BIO-2026-994",
     partnerDirectoryUrl: "https://trijalgoel216-ai.github.io/trialnode-oawc",
