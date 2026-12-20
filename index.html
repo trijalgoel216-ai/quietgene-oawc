@@ -31,7 +31,7 @@
       .marker-gene { font-weight: 700; font-size: 14px; color: #1e3a8a; }
       .marker-meta { font-size: 12px; color: #475569; }
       .cpic-tag { display: inline-block; margin-top: 4px; font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
-      .remove-btn { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #94a3b8; font-size: 15px; cursor: pointer; padding: 0 4px; }
+      .remove-btn { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #64748b; font-size: 15px; cursor: pointer; padding: 0 4px; }
       .remove-btn:hover { color: var(--red); }
       .form-row { display: grid; grid-template-columns: 1fr 1fr 1.1fr auto; gap: 6px; }
       @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
@@ -70,6 +70,7 @@
       .cpic-tag a { color: #0369a1; text-decoration: underline; }
       .tests { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
       .tests td { border-top: 1px solid #e2e8f0; padding: 5px 4px; vertical-align: top; }
+      .tests th { text-align: left; padding: 5px 4px; font-size: 11px; color: #475569; border-bottom: 1px solid #cbd5e1; }
       .ok { color: var(--green); font-weight: 700; }
       .bad { color: var(--red); font-weight: 700; }
       .demo-log { font-size: 13px; margin: 8px 0 0; padding-left: 18px; }
@@ -80,6 +81,7 @@
       select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
       .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
       :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
       label:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
       #doctor-sheet { display: none; }
       @media print {
@@ -199,7 +201,20 @@
         <section class="card">
           <h2><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
           <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 10 attack and normal cases, in this browser, with no AI key.</p>
-          <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><tbody id="safety-results"></tbody></table>
+          <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
+        </section>
+
+        <section class="card">
+          <h2><span>What this site can't do</span></h2>
+          <ul style="font-size:13px; color:#334155; margin:0; padding-left:18px; line-height:1.55;">
+            <li><b>It is not a clinical test.</b> A consumer DNA file reads common positions only. This page looks at four of them (CYP2C19 *2, *3 and *17, and SLCO1B1 c.521T&gt;C) and infers the pair you carry from unphased data. A clinical laboratory test covers rare variants these files miss and can give a different result.</li>
+            <li><b>It does not tell you whether you can join a study.</b> It compares a study's own written rules about gene results with your result. Age, diagnosis, medicines and everything else on the study page are untouched, and the study team decides who joins.</li>
+            <li><b>It does not prescribe or diagnose.</b> The CPIC lines are quoted from the guideline, for the setting the guideline names. Any change to a medicine is for the prescribing doctor.</li>
+            <li><b>Its medicine table is small.</b> CYP2C19 with clopidogrel, citalopram, escitalopram and sertraline, and SLCO1B1 with simvastatin. Anything else returns "no entry" rather than a guess.</li>
+            <li><b>It cannot enrol you, contact a study team, or send your results anywhere.</b> Only a gene name and a country, or a study's public ID, ever leave, and only after you approve each request.</li>
+            <li><b>It is not a medical record.</b> What you put in stays in this browser's storage. Clearing your browser data clears it, and nothing is backed up.</li>
+            <li><b>The AI part needs your own provider key,</b> and the model can be wrong about anything it is not reading from this page's tools. Everything the guided demo shows runs in plain code, with no model involved.</li>
+          </ul>
         </section>
       </aside>
     </div>

@@ -1,0 +1,34 @@
+// Every text and control colour pair the page uses, against WCAG 2.1 AA:
+// 4.5:1 for text, 3:1 for a control's own graphic. Run: node tests/contrast.mjs
+// It exits 1 if any pair falls below, so a colour change cannot quietly break it.
+const hex = (h) => { h = h.replace('#',''); if (h.length===3) h = [...h].map(c=>c+c).join(''); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255); };
+const lum = (h) => { const [r,g,b] = hex(h).map(c => c <= 0.03928 ? c/12.92 : ((c+0.055)/1.055)**2.4); return 0.2126*r + 0.7152*g + 0.0722*b; };
+const ratio = (a,b) => { const [x,y] = [lum(a), lum(b)].sort((p,q)=>q-p); return (x+0.05)/(y+0.05); };
+const pairs = [
+  ["body text", "#0f172a", "#f8fafc", 4.5],
+  ["card text", "#0f172a", "#ffffff", 4.5],
+  ["muted text (12px+)", "#475569", "#f8fafc", 4.5],
+  ["lead paragraph", "#475569", "#ffffff", 4.5],
+  ["marker gene name", "#1e3a8a", "#f8fafc", 4.5],
+  ["cpic tag", "#0369a1", "#e0f2fe", 4.5],
+  ["primary button", "#ffffff", "#1d4ed8", 4.5],
+  ["secondary button", "#ffffff", "#0f766e", 4.5],
+  ["reset button", "#334155", "#e2e8f0", 4.5],
+  ["green status", "#15803d", "#dcfce7", 4.5],
+  ["amber status", "#b45309", "#fef3c7", 4.5],
+  ["red status", "#b91c1c", "#fee2e2", 4.5],
+  ["blocked wire text", "#991b1b", "#fef2f2", 4.5],
+  ["feedback bar", "#1d4ed8", "#eff6ff", 4.5],
+  ["remove x button", "#64748b", "#f8fafc", 3],
+  ["remove x button on a new card", "#64748b", "#eff6ff", 3],
+  ["security test table header", "#475569", "#ffffff", 4.5],
+  ["focus ring", "#1d4ed8", "#f8fafc", 3],
+];
+let failures = 0;
+for (const [name, fg, bg, need] of pairs) {
+  const r = ratio(fg, bg);
+  if (r < need) failures += 1;
+  console.log(`${r >= need ? "pass" : "FAIL"}  ${r.toFixed(2)}:1 (needs ${need}:1)  ${name}`);
+}
+console.log(failures ? `\n${failures} pair(s) below the AA minimum.` : `\nAll ${pairs.length} pairs meet WCAG 2.1 AA.`);
+process.exitCode = failures ? 1 : 0;
