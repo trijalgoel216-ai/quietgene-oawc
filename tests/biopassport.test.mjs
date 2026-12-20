@@ -60,3 +60,18 @@ test("CYP2C19 antidepressant rows come from the CPIC 2023 SSRI guideline", () =>
   assert.equal(cpicRule("CYP2C19", "poor metabolizer", "sertraline").strength, "moderate");
   assert.equal(cpicRule("CYP2C19", "normal metabolizer", "fluoxetine").found, false);
 });
+
+test("DPYD rows are quoted from the CPIC 2017 fluoropyrimidine guideline", () => {
+  const nm = cpicRule("DPYD", "normal metabolizer", "fluorouracil");
+  assert.equal(nm.guidance, "Based on genotype, there is no indication to change dose or therapy. Use label-recommended dosage and administration.");
+  assert.equal(nm.strength, "strong");
+  const im = cpicRule("DPYD", "intermediate metabolizer", "fluorouracil");
+  assert.match(im.guidance, /reduce dose by 50%/);
+  assert.match(im.guidance, /25% to 50%/);
+  const pm = cpicRule("DPYD", "poor metabolizer", "fluorouracil");
+  assert.match(pm.guidance, /^Avoid use of 5-fluorouracil or 5-fluorouracil prodrug-based regimens\./);
+  assert.match(pm.sourceUrl, /PMC5760397/);
+  assert.equal(pm.indication, "before a fluorouracil or capecitabine regimen");
+  // The site reads no DPYD position from a raw file, so it never calls this phenotype itself.
+  assert.equal(cpicRule("DPYD", "poor metabolizer", "capecitabine").found, false);
+});

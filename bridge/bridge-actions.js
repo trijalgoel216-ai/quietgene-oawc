@@ -37,7 +37,7 @@ class BridgeActions {
         properties: {
           gene: { type: "string", maxLength: 20, description: "Gene symbol, such as CYP2C19 or SLCO1B1." },
           phenotype: { type: "string", maxLength: 40, description: "CPIC phenotype, such as intermediate metabolizer or decreased function." },
-          drug: { type: "string", maxLength: 40, description: "Medicine in lower case, such as clopidogrel, simvastatin, citalopram, escitalopram or sertraline." },
+          drug: { type: "string", maxLength: 40, description: "Medicine in lower case, such as clopidogrel, simvastatin, fluorouracil, citalopram, escitalopram or sertraline." },
         },
       },
       execute: (args) => cpicRule(args.gene, args.phenotype, args.drug),

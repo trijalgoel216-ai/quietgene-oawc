@@ -14,6 +14,12 @@ const STATINS = {
   url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/",
 };
 
+const DPYD = {
+  indication: "before a fluorouracil or capecitabine regimen",
+  source: "CPIC Guideline for Dihydropyrimidine Dehydrogenase Genotype and Fluoropyrimidine Dosing: 2017 Update (Table 2)",
+  url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5760397/",
+};
+
 const SSRIS = {
   indication: "when starting one of these antidepressants",
   source: "CPIC Guideline for CYP2D6, CYP2C19, CYP2B6, SLC6A4, and HTR2A Genotypes and Serotonin Reuptake Inhibitor Antidepressants, 2023 (Table 3)",
@@ -67,6 +73,12 @@ export const DRUG_GENE_RULES = [
     guidance: "Initiate therapy with recommended starting dose. … Consider a slower titration schedule and lower maintenance dose than CYP2C19 normal metabolizers." },
   { gene: "CYP2C19", phenotype: "poor metabolizer", drug: "sertraline", strength: "moderate", ...SSRIS,
     guidance: "Consider a lower starting dose, slower titration schedule, and 50% reduction of standard maintenance dose … or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19." },
+  { gene: "DPYD", phenotype: "normal metabolizer", drug: "fluorouracil", strength: "strong", ...DPYD,
+    guidance: "Based on genotype, there is no indication to change dose or therapy. Use label-recommended dosage and administration." },
+  { gene: "DPYD", phenotype: "intermediate metabolizer", drug: "fluorouracil", strength: "strong", ...DPYD,
+    guidance: "Reduce starting dose based on activity score followed by titration of dose based on toxicity … At activity score 1, reduce dose by 50%; at activity score 1.5, reduce dose by 25% to 50%. (CPIC calls the activity score 1.5 row moderate.)" },
+  { gene: "DPYD", phenotype: "poor metabolizer", drug: "fluorouracil", strength: "strong", ...DPYD,
+    guidance: "Avoid use of 5-fluorouracil or 5-fluorouracil prodrug-based regimens. … At activity score 0.5, if no suitable alternative exists, 5-fluorouracil should be administered at a strongly reduced dose with early therapeutic drug monitoring." },
   { gene: "HLA-B*57:01", phenotype: "positive", drug: "abacavir", strength: "strong",
     source: "CPIC guideline for HLA-B genotype and abacavir", url: "https://cpicpgx.org/guidelines/",
     guidance: "Abacavir is not recommended (hypersensitivity risk)." },

@@ -26,13 +26,19 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 ## Sources for every clinical statement
 - CPIC Guideline for CYP2C19 and Clopidogrel, 2022 update: https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/
 - CPIC Guideline for SLCO1B1, ABCG2, CYP2C9 and statins, 2022: https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/
+- CPIC Guideline for DPYD and fluoropyrimidine dosing, 2017 update: https://pmc.ncbi.nlm.nih.gov/articles/PMC5760397/
 - Information only: the site does not prescribe, diagnose or enroll anyone.
 
 ## Tests
 ```shell
 node --test --test-force-exit tests/*.test.mjs
 ```
-20 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused) with the network switched off,, the doctor sheet, and the chat's rendering of star alleles.
+22 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused) with the network switched off, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
+
+```shell
+node tests/contrast.mjs
+```
+Scores every text and control colour pair the page uses against WCAG 2.1 AA and exits non-zero if one falls below. What was and was not checked for accessibility is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Files
 - `agent-manifest.json`, `biopassport.hocon` → `biopassport.network.json` (built with the agentify-website skill)
