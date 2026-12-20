@@ -144,3 +144,15 @@ test("the doctor sheet holds the results, the CPIC rows with sources and the pre
   assert.match(sheet.prescreen.summary, /NCT05926271/);
   assert.match(sheet.note, /prescribing doctor/);
 });
+
+test("a CPIC answer says which indication the recommendation is for, in CPIC's own words", async () => {
+  const { cpicRule } = await import("../cpic.js");
+  const pm = cpicRule("CYP2C19", "poor metabolizer", "clopidogrel");
+  assert.equal(pm.guidance, "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.");
+  assert.equal(pm.indication, "for acute coronary syndrome or PCI");
+  assert.equal(pm.strength, "strong");
+  const im = cpicRule("CYP2C19", "intermediate metabolizer", "clopidogrel");
+  assert.equal(im.guidance, "Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.");
+  const statin = cpicRule("SLCO1B1", "decreased function", "simvastatin");
+  assert.match(statin.indication, /statin therapy in adults/);
+});

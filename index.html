@@ -105,12 +105,12 @@
       </div>
       <h1>BioPassport: your private genomics vault</h1>
       <p style="margin: 0; font-size: 14px; color: #475569;">Find recruiting clinical trials that match your DNA test results, without giving anyone your name. Your name, your sharing token and your AI key stay in this browser. Only a gene name and a country leave, and only after you approve each request to <a href="https://trialnode-agent.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site.</p>
+      <p style="margin: 12px 0 2px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:9px 16px;">Run guided demo (60 seconds, no AI key)</button></p>
       <div class="steps">
         <div class="step"><b>1.</b> Your DNA results stay in this browser.</div>
         <div class="step"><b>2.</b> You approve exactly what leaves: a gene and a country.</div>
         <div class="step"><b>3.</b> Real recruiting trials come back from ClinicalTrials.gov, and your browser checks each study's own gene rules.</div>
       </div>
-      <p style="margin: 10px 0 0; font-size: 14px;"><a href="#tour" id="tour-link"><b>Take the 60-second tour, no AI key needed</b></a></p>
       <p style="margin: 10px 0 0; font-size: 13px; color: #475569;"><b>Why it matters:</b> fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
     </header>
 
@@ -132,8 +132,8 @@
           <strong style="font-size:14px;">No AI key? Try the guided demo</strong>
           <p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval, a live ClinicalTrials.gov search and a pre-screen of each study's own gene rules against your result, in this browser. No AI model is used. For the AI assistant below, add a key.</p>
           <button type="button" id="guided-demo-btn" class="btn-primary">Run guided demo</button>
-          <div id="guided-approve" style="display:none; margin-top:8px;"></div>
           <ol id="guided-log" class="demo-log" role="log" aria-live="polite"></ol>
+          <div id="guided-approve" style="display:none; margin-top:8px;"></div>
         </section>
         <div class="chip-row">
           <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check my vault</button>

@@ -590,7 +590,7 @@ export class App {
             : [];
           const also = others.length ? ` <span style="display:block;margin-top:2px;">Also in the table for this result: ${others.map(escapeHtml).join(", ")}. Ask the assistant.</span>` : "";
           const cpic = rule.found
-            ? `CPIC (${escapeHtml(rule.drug)}): ${escapeHtml(rule.guidance)} <a href="${rule.sourceUrl}" target="_blank" rel="noopener" title="${escapeHtml(rule.source)}">Source</a>${also}`
+            ? `CPIC (${escapeHtml(rule.drug)}, ${escapeHtml(rule.indication || "")}): ${escapeHtml(rule.guidance)} <a href="${rule.sourceUrl}" target="_blank" rel="noopener" title="${escapeHtml(rule.source)}">Source</a>${also}`
             : info
               ? `${escapeHtml(info.note)} <a href="${info.source}" target="_blank" rel="noopener" title="${escapeHtml(info.sourceLabel)}">Source</a>`
               : "No clinical note in this site's table for this gene.";
@@ -722,10 +722,12 @@ const GuidedDemo = {
     document.querySelector("#guided-log").innerHTML = "";
     try {
       const state = App.page.getState();
-      GuidedDemo.log(`<b>What the assistant may read:</b> ${state.markers.length} markers, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. Name and alias are not in it.`);
+      const markerList = state.markers.map((m) => `${m.gene} ${m.genotype} → ${m.phenotype}`).join("; ");
+      GuidedDemo.log(`<b>Your results, read from this browser:</b> ${escapeHtml(markerList)}. They came from a DNA file read in this tab and were never uploaded.`);
+      GuidedDemo.log(`<b>What the AI model may read:</b> those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. The name, the alias and the token's value are not in it.`);
       const pgx = App.page.lookupGuidance({ gene: "CYP2C19", drug: "clopidogrel" });
       GuidedDemo.log(pgx.found
-        ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.phenotype)} + clopidogrel: ${escapeHtml(pgx.guidance)} <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
+        ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.genotype || "")} → ${escapeHtml(pgx.phenotype)}; for clopidogrel ${escapeHtml(pgx.indication || "")}, CPIC says: "${escapeHtml(pgx.guidance)}" (${escapeHtml(pgx.strength || "")} recommendation) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
         : `<b>CPIC lookup:</b> ${escapeHtml(pgx.guidance || pgx.reason)}`);
       const request = `Recruiting CYP2C19 trials in ${state.searchCountry}?`;
       const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trialnode-agent.github.io" });
@@ -974,6 +976,12 @@ if (typeof document !== "undefined") {
   globalThis.window?.addEventListener?.("hashchange", startTour);
   const demoBtn = document.querySelector("#guided-demo-btn");
   if (demoBtn) demoBtn.addEventListener("click", () => GuidedDemo.run());
+  // The same demo from the header, so it is on screen at any window width.
+  const headerBtn = document.querySelector("#header-demo-btn");
+  if (headerBtn) headerBtn.addEventListener("click", () => {
+    demoBtn?.closest("section")?.scrollIntoView?.({ block: "start" });
+    GuidedDemo.run();
+  });
 
   document.querySelectorAll(".chip[data-prompt], .chip[data-prompt-template]").forEach((chip) => {
     chip.addEventListener("click", () => {

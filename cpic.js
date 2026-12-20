@@ -4,15 +4,18 @@
 // table gets "no entry", never a guess. Information only: no prescribing.
 
 const CLOPIDOGREL = {
+  indication: "for acute coronary syndrome or PCI",
   source: "CPIC Guideline for CYP2C19 Genotype and Clopidogrel Therapy: 2022 Update (ACS/PCI, Table 2)",
   url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/",
 };
 const STATINS = {
+  indication: "for statin therapy in adults",
   source: "CPIC Guideline for SLCO1B1, ABCG2 and CYP2C9 Genotypes and Statin-Associated Musculoskeletal Symptoms, 2022 (Table 2)",
   url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9035072/",
 };
 
 const SSRIS = {
+  indication: "for starting one of these antidepressants",
   source: "CPIC Guideline for CYP2D6, CYP2C19, CYP2B6, SLC6A4, and HTR2A Genotypes and Serotonin Reuptake Inhibitor Antidepressants, 2023 (Table 3)",
   url: "https://files.cpicpgx.org/data/guideline/publication/serotonin_reuptake_inhibitor_antidepressants/2023/37032427.pdf",
 };
@@ -89,7 +92,8 @@ export function cpicRule(gene, phenotype, drug) {
   }
   return {
     ok: true, found: true, gene: rule.gene, phenotype: rule.phenotype, drug: rule.drug,
-    guidance: rule.guidance, strength: rule.strength, source: rule.source, sourceUrl: rule.url, note: NOTE,
+    guidance: rule.guidance, strength: rule.strength, indication: rule.indication,
+    source: rule.source, sourceUrl: rule.url, note: NOTE,
   };
 }
 
