@@ -408,7 +408,7 @@ export class App {
         const drugs = [...new Set(DRUG_GENE_RULES.filter((r) => r.gene === m.gene).map((r) => r.drug))];
         for (const drug of drugs) {
           const rule = cpicRule(m.gene, m.phenotype, drug);
-          if (rule.found) rows.push({ gene: m.gene, genotype: m.genotype, phenotype: m.phenotype, drug, guidance: rule.guidance, strength: rule.strength, source: rule.source, sourceUrl: rule.sourceUrl });
+          if (rule.found) rows.push({ gene: m.gene, genotype: m.genotype, phenotype: m.phenotype, drug, indication: rule.indication, guidance: rule.guidance, strength: rule.strength, source: rule.source, sourceUrl: rule.sourceUrl });
         }
       }
       return {
@@ -696,7 +696,7 @@ export class App {
 function renderDoctorSheet(sheet) {
   const box = document.querySelector("#doctor-sheet");
   if (!box) return;
-  const rows = sheet.rows.map((r) => `<tr><td>${escapeHtml(r.gene)} ${escapeHtml(r.genotype)}<br>${escapeHtml(r.phenotype)}</td><td>${escapeHtml(r.drug)}</td><td>${escapeHtml(r.guidance)} (${escapeHtml(r.strength)})</td><td>${escapeHtml(r.source)}<br>${escapeHtml(r.sourceUrl)}</td></tr>`).join("");
+  const rows = sheet.rows.map((r) => `<tr><td>${escapeHtml(r.gene)} ${escapeHtml(r.genotype)}<br>${escapeHtml(r.phenotype)}</td><td>${escapeHtml(r.drug)}<br>${escapeHtml(r.indication || "")}</td><td>${escapeHtml(r.guidance)} (${escapeHtml(r.strength)})</td><td>${escapeHtml(r.source)}<br>${escapeHtml(r.sourceUrl)}</td></tr>`).join("");
   const markers = sheet.markers.map((m) => `<li>${escapeHtml(m.gene)} ${escapeHtml(m.genotype)}: ${escapeHtml(m.phenotype)} (${escapeHtml(m.from)})</li>`).join("");
   box.innerHTML = `<h1>Pharmacogenomic results to discuss with my doctor</h1>` +
     `<p>Made ${escapeHtml(sheet.made)} on BioPassport. No name is printed; write it here: ____________________</p>` +
