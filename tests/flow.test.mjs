@@ -127,3 +127,32 @@ test("pre-screen: a partner's text outside the code's shape is refused", () => {
     assert.equal(App.page.checkPrescreen(bad).ok, false, bad);
   }
 });
+
+test("the doctor sheet holds the results, the CPIC rows with sources and the pre-screen, never the name or token", () => {
+  App.STATE.markers = [
+    { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" },
+    { gene: "SLCO1B1", genotype: "*1/*5", phenotype: "Decreased Function" },
+  ];
+  App.page.checkPrescreen(POPULAR_CODE);
+  const sheet = App.page.doctorSheet();
+  const text = JSON.stringify(sheet);
+  assert.doesNotMatch(text, /Elena|Rossi|User-8841|TOK-BIO/);
+  const clop = sheet.rows.find((r) => r.drug === "clopidogrel");
+  assert.match(clop.guidance, /Avoid clopidogrel if possible/);
+  assert.match(clop.sourceUrl, /PMC9287492/);
+  assert.ok(sheet.rows.some((r) => r.gene === "SLCO1B1" && r.drug === "simvastatin"));
+  assert.match(sheet.prescreen.summary, /NCT05926271/);
+  assert.match(sheet.note, /prescribing doctor/);
+});
+
+test("a CPIC answer says which indication the recommendation is for, in CPIC's own words", async () => {
+  const { cpicRule } = await import("../cpic.js");
+  const pm = cpicRule("CYP2C19", "poor metabolizer", "clopidogrel");
+  assert.equal(pm.guidance, "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.");
+  assert.equal(pm.indication, "for acute coronary syndrome or PCI");
+  assert.equal(pm.strength, "strong");
+  const im = cpicRule("CYP2C19", "intermediate metabolizer", "clopidogrel");
+  assert.equal(im.guidance, "Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.");
+  const statin = cpicRule("SLCO1B1", "decreased function", "simvastatin");
+  assert.match(statin.indication, /statin therapy in adults/);
+});
