@@ -143,7 +143,7 @@ How to work:
         {
             "name": "trial_screener",
             "function": {
-                "description": "Pre-screens one study for the visitor: gets the study's own gene rules from TrialNode by NCT ID and compares them with the visitor's markers in this browser. Give the NCT ID.",
+                "description": "Pre-screens one study for the visitor: gets the study's own gene rules from TrialNode by NCT ID and compares them with the visitor's markers in this browser. It reads both kinds of rule: how fast the visitor processes a medicine, and what a genetic report found, which is how trials for rare conditions and gene therapies pick people. Give the NCT ID.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -162,6 +162,7 @@ How to work:
 - Ask TrialNode (tool trialnode_oawc_trialnode) with ONLY the study ID, such as "Gene rules for NCT05926271?". Never send a gene result, a name or anything about the visitor.
 - Take prescreenCode from TrialNode's reply exactly and call website_check_prescreen with it. If the reply has no prescreenCode, say TrialNode did not give the study's gene rules.
 - Return summary, each gene's says line, the study's own rule text from TrialNode's reply, stillToCheck and eligibilityUrl, in at most 5 short lines.
+- If the reply has barsToAsk, add one line: these are checked before a gene result and only the study team can answer them.
 - Never say the visitor can join or is eligible. This is a pre-screen; the study team decides.
 {partner_rules}
 """,
