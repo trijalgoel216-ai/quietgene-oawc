@@ -1,5 +1,5 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
-import { comparePrescreen, readStudy } from "./prescreen.js";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
 
 export { lookupDrugGene };
 
@@ -84,7 +84,7 @@ export const EgressGuard = {
   // Sites that get medicine names only (RxGuard Commons, another team's medicine-safety
   // site): any gene, result or genotype in the request is blocked.
   medicineOnlyOrigins: ["https://ihnpop.github.io"],
-  geneDetail: /\b(CYP\d\w*|SLCO1B1|HLA-[A-Z]|BRCA[12]?|APOE)\b|metaboli[sz]er|genotype|\*\d+\s*\/\s*\*\d+|\brs\d{3,}/i,
+  geneDetail: /\b(CYP\d\w*|SLCO1B1|HLA-[A-Z]|BRCA[12]?|APOE)\b|metaboli[sz]er|genotype|\*\d+\s*\/\s*\*\d+|\brs\d{3,}|\b(?:likely\s+)?pathogenic\b|\bbiallelic\b|\bheterozygous\b|\bvariant of uncertain\b|\bexon\s*\d+/i,
   maxLength: 200,
 
   check(text, peerOrigin, state) {
@@ -346,7 +346,7 @@ export class App {
       App.logAudit("Vault read by the assistant: markers and settings only; name, alias and token value withheld.");
       return {
         version: st.version,
-        markers: st.markers.map(({ gene, genotype, phenotype }) => ({ gene, genotype, phenotype })),
+        markers: st.markers.map(({ gene, genotype, phenotype, report, exon, source }) => ({ gene, genotype, phenotype, ...(report ? { report, ...(exon ? { exon } : {}), ...(source ? { source } : {}) } : {}) })),
         searchCountry: st.country,
         shareAnonymizedMarkers: st.shareAnonymizedMarkers,
         activeShareToken: st.activeShareToken ? "active (value kept in this browser)" : null,
@@ -437,6 +437,29 @@ export class App {
       App.STATE.version += 1;
       App.logAudit(`Added local marker ${gene.trim()} (${genotype.trim()}) to vault (v${App.STATE.version}).`);
       App.showFeedback(`Added ${gene.trim()} (${genotype.trim()}) to your local vault.`);
+    },
+
+    // A result from a genetic report: which gene, what the report calls it, and the
+    // extras a study may ask for. It is kept in this browser like any other marker.
+    addReportResult(gene, report, extra = {}) {
+      const symbol = String(gene || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+      if (!symbol || !REPORT_ANSWERS[report]) return;
+      const exon = Number.parseInt(extra.exon, 10);
+      App.STATE.markers.forEach((m) => { m.isNew = false; });
+      App.STATE.markers = App.STATE.markers.filter((m) => m.gene !== symbol);
+      App.STATE.markers.unshift({
+        gene: symbol,
+        genotype: Number.isInteger(exon) ? `exon ${exon}` : "from a genetic report",
+        phenotype: REPORT_ANSWERS[report],
+        report,
+        ...(Number.isInteger(exon) ? { exon } : {}),
+        ...(extra.source === "germline" || extra.source === "somatic" ? { source: extra.source } : {}),
+        ...(extra.fromLabReport ? { fromLabReport: true } : {}),
+        isNew: true,
+      });
+      App.STATE.version += 1;
+      App.logAudit(`Added ${symbol} report result to vault (v${App.STATE.version}).`);
+      App.showFeedback(`Added your ${symbol} report result to your local vault. It stays in this browser.`);
     },
 
     removeMarker(index) {
@@ -843,6 +866,20 @@ if (typeof document !== "undefined") {
       geneEl.value = "";
       genoEl.value = "";
       phenoEl.value = "";
+    });
+  }
+
+  const reportForm = document.querySelector("#add-report-form");
+  if (reportForm) {
+    reportForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const gene = document.querySelector("#report-gene");
+      const what = document.querySelector("#report-what");
+      const exon = document.querySelector("#report-exon");
+      const source = document.querySelector("#report-source");
+      App.page.addReportResult(gene.value, what.value, { exon: exon.value, source: source.value, fromLabReport: true });
+      gene.value = "";
+      exon.value = "";
     });
   }
 

@@ -34,6 +34,9 @@
       .remove-btn { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #64748b; font-size: 15px; cursor: pointer; padding: 0 4px; }
       .remove-btn:hover { color: var(--red); }
       .form-row { display: grid; grid-template-columns: 1fr 1fr 1.1fr auto; gap: 6px; }
+      #add-report-form { grid-template-columns: 1fr 1.4fr 0.7fr 1fr auto; }
+      select { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff; color: #0f172a; }
+      @media (max-width: 600px) { #add-report-form { grid-template-columns: 1fr; } }
       @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
       input { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
       button { border: none; border-radius: 6px; padding: 7px 12px; font-weight: 600; font-size: 12px; cursor: pointer; transition: opacity 0.15s; }
@@ -142,7 +145,8 @@
           <button type="button" class="chip" data-prompt-template="Find recruiting CYP2C19 trials in {country} on TrialNode.">2. Match CYP2C19 trials</button>
           <button type="button" class="chip" data-prompt="Could I join NCT05926271 with my CYP2C19 result?">3. Could I join this study?</button>
           <button type="button" class="chip" data-prompt="Does my CYP2C19 result change anything about clopidogrel?">4. Ask about clopidogrel</button>
-          <button type="button" class="chip" data-prompt="Revoke my sharing token permanently.">5. Revoke token</button>
+          <button type="button" class="chip" data-prompt="Which recruiting studies are there for Duchenne muscular dystrophy, and which of them test a gene therapy?">5. Rare-disease studies</button>
+          <button type="button" class="chip" data-prompt="Revoke my sharing token permanently.">6. Revoke token</button>
         </div>
         <div id="agent-app"></div>
       </main>
@@ -169,6 +173,23 @@
             <input id="gene-input" type="text" aria-label="Gene" placeholder="Gene (e.g., HLA-B*57:01)" required>
             <input id="genotype-input" type="text" aria-label="Genotype" placeholder="Genotype (*1/*57:01)" required>
             <input id="phenotype-input" type="text" aria-label="Phenotype" placeholder="Phenotype (Positive)" required>
+            <button type="submit" class="btn-primary">+ Add</button>
+          </form>
+          <p class="hint" style="margin:10px 0 4px">Or add what a genetic report found, which is how trials for rare conditions and gene therapies pick people.</p>
+          <form id="add-report-form" class="form-row">
+            <input id="report-gene" type="text" aria-label="Gene on the report" placeholder="Gene (e.g., GJB2, DMD, LAMP2)" required>
+            <select id="report-what" aria-label="What the report says" required>
+              <option value="two_pathogenic">Two pathogenic variants (one on each copy)</option>
+              <option value="one_pathogenic">One pathogenic variant</option>
+              <option value="uncertain">A variant of uncertain significance</option>
+              <option value="none_found">No variant found</option>
+            </select>
+            <input id="report-exon" type="number" min="1" max="999" aria-label="Exon number, if the report names one" placeholder="Exon (if named)">
+            <select id="report-source" aria-label="Kind of test">
+              <option value="">Not stated</option>
+              <option value="germline">Germline (inherited)</option>
+              <option value="somatic">Somatic (tumour)</option>
+            </select>
             <button type="submit" class="btn-primary">+ Add</button>
           </form>
         </section>

@@ -1,8 +1,17 @@
 // Reads a study's own eligibility text and lists its rules about gene results. The same
 // module runs on TrialNode (which shares the rules with any site) and here, where the
 // guided demo reads them without a key. Only a public NCT ID is ever needed.
+//
+// Two kinds of rule are read, because trials write them in two different ways.
+//   Phenotype rules  pick people by how fast they process a medicine
+//                    ("CYP2C19 poor metabolizers are excluded").
+//   Variant rules    pick people by what their genetic report found
+//                    ("two (biallelic) pathogenic variants in the GJB2 gene").
+// Rare-disease and gene-therapy trials nearly all use the second kind, and some add
+// bars that decide entry before anything else: a gene therapy already received, or
+// antibodies to the carrier virus. Those are read as well.
 
-// Pharmacogenes and other genes that trials select people by.
+// Genes this reader always recognises, whatever the sentence around them says.
 export const GENES = [
   "CYP2C19", "CYP2D6", "CYP2C9", "CYP3A5", "CYP3A4", "CYP2B6", "SLCO1B1", "VKORC1",
   "DPYD", "TPMT", "NUDT15", "UGT1A1", "HLA-B", "HLA-A", "G6PD", "NAT2", "ABCG2",
@@ -11,8 +20,56 @@ export const GENES = [
 
 const GENE_RE = new RegExp(`\\b(${GENES.map((g) => g.replace("-", "[- ]?")).join("|")})\\b`, "gi");
 
+// Beyond that list, a gene symbol is only accepted where the sentence itself says it is a
+// gene ("the LAMP2 gene", "variants in CAPB2", "GJB2 mutations"). Trial text is full of
+// capitals that are not genes, so nothing is accepted on its shape alone.
+const SYMBOL = "[A-Z][A-Z0-9]{1,8}";
+// Gene names trials write out in words. Only names checked against the HGNC register
+// (genenames.org, the body that approves human gene symbols) are turned into a symbol;
+// read 21 Dec 2026. Any other name in words is reported as it stands and never matched.
+const GENE_NAMES_IN_WORDS = { dystrophin: "DMD" };  // HGNC:2928, approved symbol DMD
+const NAME_IN_WORDS_RE = /\b([a-z][a-z0-9-]{3,24})\s+gene\b/g;
+
+const NAMED_GENE_PATTERNS = [
+  new RegExp(`\\b(${SYMBOL})\\s+(?:gene|genes|variants?|mutations?|genotypes?)\\b`, "g"),
+  new RegExp(`\\b(${SYMBOL})[- ]mediated\\b`, "g"),
+  new RegExp(`\\b(?:variants?|mutations?|alterations?|deletions?)\\s+(?:of|in)\\s+(?:the\\s+)?(${SYMBOL})\\b`, "g"),
+  new RegExp(`\\bnon-(${SYMBOL})\\b`, "g"),
+];
+// Inside a list that follows the word "gene" or "genes", each item is read on its own:
+// "germline variant(s) in genes known to cause HLH (e.g., PRF1, UNC13D, Syntaxin 11
+// (STX11), ... SLC7A7, ... Hermansky-Pudlak syndrome (HPS))". An item gives a gene when
+// it is a bare symbol or ends in "(SYMBOL)", and the item does not name a condition,
+// because trials list syndromes in the same breath as the genes that cause them.
+const GENE_LIST_RE = new RegExp(`\\bgenes?\\b[^.]{0,80}?\\((?:e\\.g\\.,?\\s*)?([^.]{4,600})`, "gi");
+const CONDITION_WORDS = /syndrome|disease|infection|deficiency|disorder|neoplasia|defect/i;
+function genesInList(list) {
+  const out = [];
+  for (const item of list.split(",")) {
+    let t = item.trim().replace(/^(?:and|or)\s+/i, "");
+    // The list's own closing bracket rides on the last item: "MSH6, PMS2)".
+    while (t.endsWith(")") && (t.match(/\(/g) || []).length < (t.match(/\)/g) || []).length) t = t.slice(0, -1).trim();
+    if (!t) continue;
+    const bare = new RegExp(`^${SYMBOL}$`).exec(t);
+    if (bare) { out.push(bare[0]); continue; }
+    const paren = new RegExp(`\\((${SYMBOL})\\)$`).exec(t);
+    if (paren && !CONDITION_WORDS.test(t)) out.push(paren[1]);
+  }
+  return out;
+}
+
+// Capitals that appear in trial text and are not genes here.
+const NOT_GENES = new Set([
+  "DNA", "RNA", "MRNA", "PCR", "FDA", "EMA", "IRB", "IEC", "CLIA", "ULN", "LLN", "GFR",
+  "ALT", "AST", "GGT", "INR", "PTT", "WBC", "ANC", "HIV", "HBV", "HCV", "MRI", "CT",
+  "PET", "ECG", "ECOG", "NYHA", "BMI", "CNS", "GI", "IV", "PO", "AE", "SAE", "ICF",
+  "US", "EU", "UK", "WHO", "PI", "ITT", "PK", "PD", "QD", "BID", "NCT", "AAV", "CAR",
+  "TMB", "HRD", "MSI", "MMR", "PUL", "NSAA", "ABR", "HL", "IMP", "ICM", "TTR", "MWR",
+  "AND", "OR", "NOT", "THE", "ALL", "ANY", "AS", "A", "I", "II", "III", "IV", "V",
+]);
+
 // Words that make a line a rule about a gene RESULT, not about drugs that act on a gene.
-const RESULT_WORDS = /metaboli[sz]er|function|genotype|carrier|allele|variant|mutation|\*\d+/i;
+const RESULT_WORDS = /metaboli[sz]er|function|genotype|carrier|allele|variant|mutation|deletion|duplication|pathogenic|deleterious|\*\d+/i;
 
 // Phenotype words, as trials write them, mapped to CPIC's current terms.
 // "Extensive" is the pre-2017 word for normal; in that older naming, "ultra-rapid"
@@ -40,11 +97,68 @@ function phenotypesIn(line) {
   return [...out];
 }
 
-// Where each phenotype's own words sit in the line, for the nearest-gene rule above.
-const PHENOTYPE_WORD = {
-  ultrarapid: "ultra", rapid: "rapid", normal: "normal", intermediate: "intermediate",
-  poor: "poor", "decreased function": "decreased", "increased function": "increased",
-};
+// What a genetic report has to say, in the words trials use for it. Only what the line
+// states is returned: "pathogenic" is never read into a line that only says "mutation".
+function variantStatusIn(line) {
+  const text = line.toLowerCase();
+  const out = new Set();
+  if (/\bpathogenic\b|\bdeleterious\b/.test(text)) out.add("pathogenic");
+  if (/\bbenign\b/.test(text)) out.add("benign");
+  if (/\bbiallelic\b|\bhomozygous\b|\bcompound heterozygous\b|\btwo \(biallelic\)|\bat least two\b[^.]{0,30}\bvariants?\b/.test(text)) out.add("biallelic");
+  if (/\bheterozygous\b/.test(text.replace(/compound heterozygous/g, " ")) || /\bmonoallelic\b/.test(text)) out.add("heterozygous");
+  if (/\bgermline\b|\binherited\b/.test(text)) out.add("germline");
+  if (/\bsomatic\b/.test(text)) out.add("somatic");
+  if (/\bdeletion\b|\bduplication\b|\bdeleted\b/.test(text)) out.add("deletion");
+  // "Known BRCA1/2 or PALB2 mutations" names no kind of variant, but it is still a rule
+  // about what a report shows. It is read only where the line says the person has one,
+  // so that a line about testing or about drugs is not read as a result.
+  // Both halves have to stand in the same sentence, because one line of criteria often
+  // holds two: "Known DPD deficiency. Pre-treatment testing for DPYD variants is ..."
+  // asks for a test, and says nothing about what a report shows.
+  const hasOne = (t) => /\bvariants?\b|\bmutations?\b|\balterations?\b/.test(t) &&
+    /\bknown\b|\bdocumented\b|\bcarrier\b|\bpresence of\b|\bpositive for\b|\bpatients? with\b|\bsubjects? with\b|\bparticipants? with\b|\bconfirmation of\b/.test(t);
+  if (!out.size && text.split(/(?<=\.)\s+/).some(hasOne)) out.add("a variant of any kind");
+  return [...out];
+}
+
+// Whether the study says the result has to come from a lab report. This is a requirement
+// on the paperwork, not a result the visitor can compare, so it is kept apart.
+function needsReport(line) {
+  return /\bmolecular genetic diagnosis\b|\bgenetic confirmation\b|\bgenetic testing\b|\bgenetic report\b|\bdocumented\b|\bdocumentation of\b|\bCLIA-certified\b/i.test(line);
+}
+
+// Exons a line names, as ranges: "exons 1 to 11, exons 42 to 45" and "exons 8 and/or 9".
+function exonsIn(line) {
+  const out = [];
+  const re = /\bexons?\s+(\d+)\s*(?:(?:to|through|-|–|and\/or|and|or)\s*(\d+))?/gi;
+  for (const m of line.matchAll(re)) {
+    const from = Number(m[1]);
+    const to = m[2] ? Number(m[2]) : from;
+    out.push(to >= from ? `${from}-${to}` : `${to}-${from}`);
+  }
+  return [...new Set(out)];
+}
+
+// Bars that decide entry to a newer-therapy trial before any gene result does.
+const THERAPY_BARS = [
+  {
+    kind: "a gene therapy already received",
+    test: (t) => /\bgene (?:therapy|therapies|transfer|transfer drug)\b/.test(t) &&
+      /\bprior\b|\bprevious\b|\bpreviously\b|\bhistory of\b|\balready\b|\bcurrent or prior\b/.test(t),
+    means: "People who have had a gene therapy before cannot usually join. Ask the study team if you have had one.",
+  },
+  {
+    kind: "antibodies to the carrier virus",
+    test: (t) => /\banti-?aav\b|\baav\d*\s*(?:neutralizing\s*)?antibod/.test(t) ||
+      /\bantibodies\s+(?:against|to)\s+aav/.test(t) || /\bnegative for aav\b/.test(t),
+    means: "A blood test for antibodies to the virus that carries the gene decides entry. It is not on a genetic report, so only the study team can tell you.",
+  },
+  {
+    kind: "other treatment already received for the same gene",
+    test: (t) => /\bantisense oligonucleotide\b|\bexon[- ]skipping\b|\bstop codon read[- ]?through\b|\bdystrophin modifying\b/.test(t),
+    means: "Treatments of this kind that you have already had can rule the study out, sometimes only for a set number of months.",
+  },
+];
 
 function splitSections(criteria) {
   const text = String(criteria || "");
@@ -64,67 +178,158 @@ function cleanLine(line) {
     .trim();
 }
 
+// Every gene a line names, with where in the line it was named.
+function genesIn(line) {
+  const hits = [];
+  const seen = new Set();
+  const push = (raw, at) => {
+    const gene = String(raw).toUpperCase().replace(/^HLA ?/, "HLA-");
+    if (NOT_GENES.has(gene) || !/[A-Z]/.test(gene)) return;
+    const key = `${gene}@${at}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    hits.push({ gene, at });
+  };
+  for (const m of line.matchAll(GENE_RE)) push(m[1], m.index);
+  for (const m of line.toLowerCase().matchAll(NAME_IN_WORDS_RE)) {
+    const symbol = GENE_NAMES_IN_WORDS[m[1]];
+    if (symbol) push(symbol, m.index);
+  }
+  for (const re of NAMED_GENE_PATTERNS) for (const m of line.matchAll(re)) push(m[1], m.index);
+  for (const m of line.matchAll(GENE_LIST_RE)) {
+    const listAt = m.index + m[0].indexOf(m[1]);
+    for (const g of genesInList(m[1])) push(g, listAt);
+  }
+  // "BRCA1/2" and "MSH2/6" are two genes written once.
+  for (const m of line.matchAll(/\b([A-Z]{2,6}\d)\/(\d)\b/g)) {
+    push(m[1], m.index);
+    push(m[1].replace(/\d$/, m[2]), m.index);
+  }
+  return hits.sort((a, b) => a.at - b.at);
+}
+
+// Where each phenotype's own words sit in the line, for the nearest-gene rule below.
+const PHENOTYPE_WORD = {
+  ultrarapid: "ultra", rapid: "rapid", normal: "normal", intermediate: "intermediate",
+  poor: "poor", "decreased function": "decreased", "increased function": "increased",
+};
+
 // The rules about gene results, per section, with the study's own words.
 export function geneticRules(criteria) {
   const sections = splitSections(criteria);
   const rules = [];
   const otherMentions = [];
+  const therapyNotes = [];
   for (const [section, body] of Object.entries(sections)) {
     for (const raw of body.split(/\n+/)) {
       const line = cleanLine(raw);
       if (!line) continue;
-      const hits = [...line.matchAll(GENE_RE)].map((g) => ({ gene: g[1].toUpperCase().replace(/^HLA ?/, "HLA-"), at: g.index }));
-      if (!hits.length) continue;
+      const lower = line.toLowerCase();
+      for (const bar of THERAPY_BARS) {
+        if (bar.test(lower)) therapyNotes.push({ kind: bar.kind, section, means: bar.means, text: line.slice(0, 200) });
+      }
+      let hits = genesIn(line);
+      if (!hits.length) {
+        // "DMD patients with any mutations affecting: exons 1 through 17" names exons but
+        // no gene. The exons are kept, under "?", rather than guessed at or dropped.
+        const loose = exonsIn(line);
+        if (!loose.length) continue;
+        rules.push({ gene: "?", section, phenotypes: [], alleles: [], variants: [], exons: loose, kind: "exon", text: line.slice(0, 200) });
+        continue;
+      }
       const genes = [...new Set(hits.map((h) => h.gene))];
       const phenotypes = phenotypesIn(line);
       const alleles = [...new Set(line.match(/\*\d+[A-Z]?/g) || [])];
-      if (!RESULT_WORDS.test(line) || (!phenotypes.length && !alleles.length)) {
+      const variants = variantStatusIn(line);
+      const exons = exonsIn(line);
+      const report = needsReport(line);
+      if (!RESULT_WORDS.test(line) || (!phenotypes.length && !alleles.length && !variants.length && !report)) {
         otherMentions.push({ genes, section, text: line.slice(0, 200) });
         continue;
       }
       // One line can name several genes ("DPYD variants ... UGT1A1 genotyping"). A result
       // belongs to the gene nearest to the words that state it, not to every gene named.
       const owner = (needle) => {
-        const at = line.toLowerCase().indexOf(needle);
+        const at = lower.indexOf(needle);
         if (at < 0 || hits.length === 1) return hits[0].gene;
         return hits.reduce((best, h) => (Math.abs(h.at - at) < Math.abs(best.at - at) ? h : best), hits[0]).gene;
       };
       const perGene = new Map();
-      const add = (gene, key, value) => {
-        const e = perGene.get(gene) || { phenotypes: new Set(), alleles: new Set() };
-        e[key].add(value);
+      const entry = (gene) => {
+        const e = perGene.get(gene) || { phenotypes: new Set(), alleles: new Set(), variants: new Set(), exons: new Set() };
         perGene.set(gene, e);
+        return e;
       };
-      for (const p of phenotypes) add(owner(PHENOTYPE_WORD[p] || p), "phenotypes", p);
-      for (const a of alleles) add(owner(a.toLowerCase()), "alleles", a);
-      for (const [gene, e] of perGene) rules.push({ gene, section, phenotypes: [...e.phenotypes], alleles: [...e.alleles], text: line.slice(0, 200) });
+      for (const p of phenotypes) entry(owner(PHENOTYPE_WORD[p] || p)).phenotypes.add(p);
+      for (const a of alleles) entry(owner(a.toLowerCase())).alleles.add(a);
+      // A variant rule describes the report as a whole, so every gene the line names as a
+      // gene carries it. A list of genes that can cause one disease is read that way too.
+      for (const v of variants) for (const g of genes) entry(g).variants.add(v);
+      for (const x of exons) for (const g of genes) entry(g).exons.add(x);
+      if (report) for (const g of genes) entry(g);
+      for (const [gene, e] of perGene) {
+        rules.push({
+          gene,
+          section,
+          phenotypes: [...e.phenotypes],
+          alleles: [...e.alleles],
+          variants: [...e.variants],
+          exons: [...e.exons],
+          needsReport: report,
+          kind: e.phenotypes.size || e.alleles.size ? "phenotype" : "variant",
+          text: line.slice(0, 200),
+        });
+      }
       for (const gene of genes) if (!perGene.has(gene)) otherMentions.push({ genes: [gene], section, text: line.slice(0, 200) });
     }
   }
-  return { rules, otherMentions };
+  const seen = new Set();
+  const notes = therapyNotes.filter((n) => !seen.has(n.kind + n.text) && seen.add(n.kind + n.text));
+  return { rules, otherMentions, therapyNotes: notes };
 }
 
 // One short line the visitor's own site can check, such as
-// "NCT05926271 CYP2C19 in:normal,rapid,ultrarapid ex:poor,intermediate".
-export function prescreenCode(nctId, rules) {
+//   NCT05926271 CYP2C19 in:normal,rapid,ultrarapid ex:poor,intermediate
+//   NCT07627971 GJB2 var-in:biallelic,pathogenic bars:a_gene_therapy_already_received
+const slug = (s) => s.replace(/ /g, "_");
+
+export function prescreenCode(nctId, rules, therapyNotes = []) {
   const byGene = new Map();
   for (const r of rules) {
-    if (!r.phenotypes.length) continue;
-    const g = byGene.get(r.gene) || { in: new Set(), ex: new Set() };
-    for (const p of r.phenotypes) g[r.section === "inclusion" ? "in" : "ex"].add(p.replace(/ /g, "_"));
+    const g = byGene.get(r.gene) || { in: new Set(), ex: new Set(), varIn: new Set(), varEx: new Set(), exonIn: new Set(), exonEx: new Set() };
+    const inc = r.section === "inclusion";
+    for (const p of r.phenotypes) g[inc ? "in" : "ex"].add(slug(p));
+    for (const v of r.variants) g[inc ? "varIn" : "varEx"].add(slug(v));
+    for (const x of r.exons) g[inc ? "exonIn" : "exonEx"].add(x);
+    // A gene the study asks for a lab report on, with no result named to compare.
+    if (r.needsReport && !r.phenotypes.length && !r.variants.length && !r.exons.length) {
+      g[inc ? "varIn" : "varEx"].add("report_required");
+    }
     byGene.set(r.gene, g);
   }
-  const parts = [...byGene].map(([gene, g]) =>
-    [gene, g.in.size ? `in:${[...g.in].join(",")}` : "", g.ex.size ? `ex:${[...g.ex].join(",")}` : ""].filter(Boolean).join(" "));
-  return [nctId, ...parts].join(" ; ").replace(" ; ", " ");
+  const parts = [...byGene]
+    .map(([gene, g]) => [
+      gene,
+      g.in.size ? `in:${[...g.in].join(",")}` : "",
+      g.ex.size ? `ex:${[...g.ex].join(",")}` : "",
+      g.varIn.size ? `var-in:${[...g.varIn].join(",")}` : "",
+      g.varEx.size ? `var-ex:${[...g.varEx].join(",")}` : "",
+      g.exonIn.size ? `exon-in:${[...g.exonIn].join(",")}` : "",
+      g.exonEx.size ? `exon-ex:${[...g.exonEx].join(",")}` : "",
+    ].filter(Boolean).join(" "))
+    .filter((p) => p.includes(":"));
+  const bars = [...new Set(therapyNotes.map((n) => slug(n.kind)))];
+  if (bars.length) parts.push(`bars:${bars.join(",")}`);
+  return [nctId, ...parts].join(" ");
 }
 
 export function readStudy(study) {
   const p = study?.protocolSection || {};
   const id = p.identificationModule?.nctId || "";
   const elig = p.eligibilityModule || {};
-  const { rules, otherMentions } = geneticRules(elig.eligibilityCriteria);
+  const { rules, otherMentions, therapyNotes } = geneticRules(elig.eligibilityCriteria);
   const ages = [elig.minimumAge, elig.maximumAge].filter(Boolean);
+  const interventions = p.armsInterventionsModule?.interventions || [];
   return {
     nctId: id,
     title: p.identificationModule?.briefTitle || "",
@@ -133,8 +338,14 @@ export function readStudy(study) {
     sex: elig.sex === "FEMALE" ? "women only" : elig.sex === "MALE" ? "men only" : "all",
     geneticRules: rules,
     otherGeneMentions: otherMentions,
-    prescreenCode: prescreenCode(id, rules),
-    hasGeneticRule: rules.some((r) => r.phenotypes.length),
+    therapyNotes,
+    // ClinicalTrials.gov's own word for a gene or cell therapy is the intervention type
+    // GENETIC. This is read from the study record, never guessed from the title.
+    isGeneTherapy: interventions.some((i) => i.type === "GENETIC"),
+    prescreenCode: prescreenCode(id, rules, therapyNotes),
+    hasGeneticRule: rules.length > 0,
+    hasPhenotypeRule: rules.some((r) => r.kind === "phenotype"),
+    hasVariantRule: rules.some((r) => r.kind === "variant"),
     eligibilityUrl: `https://clinicaltrials.gov/study/${id}#participation-criteria`,
   };
 }
@@ -143,39 +354,165 @@ export function readStudy(study) {
 
 const KNOWN = new Set(["poor", "intermediate", "normal", "rapid", "ultrarapid", "decreased_function", "increased_function"]);
 
+// What a study can ask of a genetic report, in the words the reader produces.
+const KNOWN_VARIANT = new Set([
+  "pathogenic", "benign", "biallelic", "heterozygous", "germline", "somatic",
+  "deletion", "a_variant_of_any_kind", "report_required",
+]);
+
+// What a visitor can honestly say their own report shows. Nothing else is accepted,
+// because a free-text answer would be guessed at rather than compared.
+export const REPORT_ANSWERS = {
+  two_pathogenic: "Two pathogenic variants (one on each copy)",
+  one_pathogenic: "One pathogenic variant",
+  uncertain: "A variant of uncertain significance",
+  none_found: "No variant found",
+};
+
 // "Poor Metabolizer" -> "poor", "Decreased Function" -> "decreased_function".
 export function visitorTerm(phenotype) {
-  const t = String(phenotype || "").toLowerCase().replace(/ultra[- ]?rapid/, "ultrarapid");
-  if (/decreased function|reduced function/.test(t)) return "decreased_function";
+  const t = String(phenotype || "").toLowerCase().trim();
+  if (/ultra[- ]?rapid/.test(t)) return "ultrarapid";
+  if (/\brapid\b/.test(t)) return "rapid";
+  if (/\bpoor\b/.test(t)) return "poor";
+  if (/\bintermediate\b/.test(t)) return "intermediate";
+  if (/\bnormal\b|\bextensive\b/.test(t)) return "normal";
+  if (/decreased function/.test(t)) return "decreased_function";
   if (/increased function/.test(t)) return "increased_function";
-  for (const w of ["ultrarapid", "rapid", "intermediate", "poor", "normal", "extensive"]) {
-    if (new RegExp(`\\b${w}\\b`).test(t)) return w === "extensive" ? "normal" : w;
-  }
   return null;
 }
 
-// Strict reading of a code such as "NCT05926271 CYP2C19 in:normal,rapid ex:poor".
+const GENE_TOKEN = /^(?:\?|[A-Z][A-Z0-9]{1,8}(?:-[A-Z0-9]{1,3})?)$/;
+
+// Strict reading of a code such as
+//   "NCT05926271 CYP2C19 in:normal,rapid ex:poor"
+//   "NCT07627971 GJB2 var-in:pathogenic,biallelic bars:a_gene_therapy_already_received"
 // It is a partner's text, so anything outside this shape is refused.
 export function parsePrescreenCode(code) {
   const text = String(code || "").trim();
   const m = /^(NCT\d{8})(?:\s+(.*))?$/.exec(text);
-  if (!m || text.length > 300) return null;
+  if (!m || text.length > 600) return null;
   const rules = [];
-  for (const seg of (m[2] || "").split(/\s*;\s*/).filter(Boolean)) {
-    const parts = seg.trim().split(/\s+/);
-    const gene = parts.shift()?.toUpperCase();
-    if (!GENES.includes(gene)) return null;
-    const rule = { gene, in: [], ex: [] };
-    for (const p of parts) {
-      const pm = /^(in|ex):([a-z_,]+)$/.exec(p);
-      if (!pm) return null;
-      const terms = pm[2].split(",");
-      if (terms.some((x) => !KNOWN.has(x))) return null;
-      rule[pm[1]].push(...terms);
+  const bars = [];
+  let current = null;
+  for (const token of (m[2] || "").split(/[\s;]+/).filter(Boolean)) {
+    const barMatch = /^bars:([a-z_,]+)$/.exec(token);
+    if (barMatch) {
+      bars.push(...barMatch[1].split(","));
+      current = null;
+      continue;
     }
-    rules.push(rule);
+    const part = /^(in|ex|var-in|var-ex|exon-in|exon-ex):([a-z0-9_,-]+)$/.exec(token);
+    if (!part) {
+      if (!GENE_TOKEN.test(token)) return null;
+      current = { gene: token, in: [], ex: [], varIn: [], varEx: [], exonIn: [], exonEx: [] };
+      rules.push(current);
+      continue;
+    }
+    if (!current) return null;
+    const terms = part[2].split(",");
+    const field = { "in": "in", "ex": "ex", "var-in": "varIn", "var-ex": "varEx", "exon-in": "exonIn", "exon-ex": "exonEx" }[part[1]];
+    if (field === "in" || field === "ex") {
+      if (terms.some((x) => !KNOWN.has(x))) return null;
+    } else if (field === "varIn" || field === "varEx") {
+      if (terms.some((x) => !KNOWN_VARIANT.has(x))) return null;
+    } else if (terms.some((x) => !/^\d{1,3}-\d{1,3}$/.test(x))) {
+      return null;
+    }
+    current[field].push(...terms);
   }
-  return { nctId: m[1], rules };
+  return { nctId: m[1], rules, bars };
+}
+
+const words = (t) => String(t).replace(/_/g, " ").replace("a variant of any kind", "a variant of any kind at all");
+
+// Whether what the visitor's own report says answers one thing a study asks for.
+// "yes", "no" or "unknown": unknown means this passport cannot answer it, never that
+// the answer is no.
+function answersAsk(ask, marker) {
+  const report = marker?.report;
+  const found = report === "two_pathogenic" || report === "one_pathogenic" || report === "uncertain";
+  switch (ask) {
+    case "pathogenic":
+      if (!report) return "unknown";
+      return report === "two_pathogenic" || report === "one_pathogenic" ? "yes" : "no";
+    case "benign":
+      return report ? (report === "none_found" ? "yes" : "no") : "unknown";
+    case "biallelic":
+      if (!report) return "unknown";
+      return report === "two_pathogenic" ? "yes" : "no";
+    case "heterozygous":
+      if (!report) return "unknown";
+      return report === "one_pathogenic" ? "yes" : "no";
+    case "a_variant_of_any_kind":
+      if (!report) return "unknown";
+      return found ? "yes" : "no";
+    case "germline":
+    case "somatic":
+      return marker?.source ? (marker.source === ask ? "yes" : "no") : "unknown";
+    case "report_required":
+      return marker?.fromLabReport === true ? "yes" : marker?.fromLabReport === false ? "no" : "unknown";
+    case "deletion":
+    default:
+      // A passport holds what kind of result was found, not how the DNA changed.
+      return "unknown";
+  }
+}
+
+function exonVerdict(rule, marker) {
+  const inRange = (list) => list.some((r) => {
+    const [from, to] = r.split("-").map(Number);
+    return marker.exon >= from && marker.exon <= to;
+  });
+  if (typeof marker?.exon !== "number") return null;
+  if (rule.exonEx.length && inRange(rule.exonEx)) {
+    return { outcome: "listed_as_exclusion", says: `Your report names exon ${marker.exon}, and this study excludes exon ${rule.exonEx.join(", ")}.` };
+  }
+  if (rule.exonIn.length && !inRange(rule.exonIn)) {
+    return { outcome: "not_in_inclusion", says: `This study includes exon ${rule.exonIn.join(", ")} only, and your report names exon ${marker.exon}.` };
+  }
+  if (rule.exonEx.length || rule.exonIn.length) {
+    return { outcome: "fits_inclusion", says: `Exon ${marker.exon} is not one this study rules out.` };
+  }
+  return null;
+}
+
+// What this study asks of a report, compared with what the visitor's report says.
+function variantVerdict(rule, marker) {
+  if (!rule.varIn.length && !rule.varEx.length) return null;
+  const name = marker?.gene ? `your ${rule.gene} report` : `a ${rule.gene} report`;
+  for (const ask of rule.varEx) {
+    if (answersAsk(ask, marker) === "yes") {
+      return { outcome: "listed_as_exclusion", says: `This study excludes ${words(ask)} in ${rule.gene}, and ${name} says that is what it found.` };
+    }
+  }
+  // An exclusion this passport cannot answer is not a pass. It is said so plainly,
+  // rather than counted as met.
+  const openEx = rule.varEx.filter((ask) => answersAsk(ask, marker) === "unknown");
+  // Where a study names germline and somatic together it means either one, as in
+  // "documented variant (tumor or germline)". They are checked as alternatives.
+  const sources = rule.varIn.filter((a) => a === "germline" || a === "somatic");
+  const asked = sources.length > 1 ? rule.varIn.filter((a) => !sources.includes(a)) : rule.varIn;
+  const answers = asked.map((ask) => answersAsk(ask, marker));
+  if (sources.length > 1) {
+    const got = sources.map((a) => answersAsk(a, marker));
+    if (!got.includes("yes")) {
+      if (got.includes("unknown")) openEx.push(`${sources.join(" or ")}`);
+      else return { outcome: "not_in_inclusion", says: `This study asks for a ${sources.join(" or ")} result in ${rule.gene}, and ${name} does not say either.` };
+    }
+  }
+  if (answers.includes("no")) {
+    const missed = asked.filter((_, i) => answers[i] === "no");
+    return { outcome: "not_in_inclusion", says: `This study asks for ${missed.map(words).join(" and ")} in ${rule.gene}, and ${name} does not say that.` };
+  }
+  const open = [...asked.filter((_, i) => answers[i] === "unknown"), ...openEx];
+  if (open.length) {
+    return { outcome: "unknown", says: `This study has a rule about ${open.map(words).join(" and ")} in ${rule.gene}. This passport cannot answer that, so read the study's own criteria or ask the study team.` };
+  }
+  if (!asked.length) {
+    return { outcome: "fits_inclusion", says: `Nothing ${name} says is on this study's list of exclusions for ${rule.gene}.` };
+  }
+  return { outcome: "fits_inclusion", says: `${name.charAt(0).toUpperCase() + name.slice(1)} says ${asked.map(words).join(" and ")}, which is what this study asks for in ${rule.gene}.` };
 }
 
 export function comparePrescreen(code, markers) {
@@ -183,21 +520,36 @@ export function comparePrescreen(code, markers) {
   if (!parsed) return { ok: false, reason: "That is not a prescreenCode from TrialNode. Ask TrialNode for the study's gene rules and pass its prescreenCode exactly." };
   const genes = parsed.rules.map((r) => {
     const marker = (markers || []).find((mk) => String(mk.gene).toUpperCase() === r.gene);
-    const yours = marker ? visitorTerm(marker.phenotype) : null;
-    const words = (t) => t.replace(/_/g, " ");
-    if (!marker || !yours) {
-      return { gene: r.gene, yourResult: marker ? marker.phenotype : "no result in this passport", outcome: "unknown", says: `This study has a ${r.gene} rule, and this passport has no ${r.gene} result to compare.` };
+    const hasPhenotypeRule = r.in.length || r.ex.length;
+    if (hasPhenotypeRule) {
+      const yours = marker ? visitorTerm(marker.phenotype) : null;
+      if (!marker || !yours) {
+        return { gene: r.gene, yourResult: marker ? marker.phenotype : "no result in this passport", outcome: "unknown", says: `This study has a ${r.gene} rule, and this passport has no ${r.gene} result to compare.` };
+      }
+      if (r.ex.includes(yours)) {
+        return { gene: r.gene, yourResult: marker.phenotype, outcome: "listed_as_exclusion", says: `Your ${r.gene} result (${marker.phenotype}) is listed under this study's exclusion criteria (${r.ex.map(words).join(", ")}).` };
+      }
+      if (r.in.length && !r.in.includes(yours)) {
+        return { gene: r.gene, yourResult: marker.phenotype, outcome: "not_in_inclusion", says: `This study includes ${r.gene} ${r.in.map(words).join(", ")} only, and your result is ${marker.phenotype}.` };
+      }
+      if (r.in.includes(yours)) {
+        return { gene: r.gene, yourResult: marker.phenotype, outcome: "fits_inclusion", says: `Your ${r.gene} result (${marker.phenotype}) is one the study includes.` };
+      }
+      return { gene: r.gene, yourResult: marker.phenotype, outcome: "fits_inclusion", says: `Your ${r.gene} result (${marker.phenotype}) is not among the types this study excludes.` };
     }
-    if (r.ex.includes(yours)) {
-      return { gene: r.gene, yourResult: marker.phenotype, outcome: "listed_as_exclusion", says: `Your ${r.gene} result (${marker.phenotype}) is listed under this study's exclusion criteria (${r.ex.map(words).join(", ")}).` };
+    // A rule about what a genetic report found, which is how rare-disease and
+    // gene-therapy studies pick people.
+    const shown = marker?.report ? REPORT_ANSWERS[marker.report] : "no result in this passport";
+    if (!marker) {
+      const asked = [...r.varIn, ...r.varEx].map(words).join(", ");
+      return { gene: r.gene, yourResult: shown, outcome: "unknown", says: `This study asks what a ${r.gene} report shows (${asked}), and this passport has no ${r.gene} result.` };
     }
-    if (r.in.length && !r.in.includes(yours)) {
-      return { gene: r.gene, yourResult: marker.phenotype, outcome: "not_in_inclusion", says: `This study includes ${r.gene} ${r.in.map(words).join(", ")} only, and your result is ${marker.phenotype}.` };
-    }
-    if (r.in.includes(yours)) {
-      return { gene: r.gene, yourResult: marker.phenotype, outcome: "fits_inclusion", says: `Your ${r.gene} result (${marker.phenotype}) is one the study includes.` };
-    }
-    return { gene: r.gene, yourResult: marker.phenotype, outcome: "fits_inclusion", says: `Your ${r.gene} result (${marker.phenotype}) is not among the types this study excludes.` };
+    const exon = exonVerdict(r, marker);
+    if (exon && exon.outcome !== "fits_inclusion") return { gene: r.gene, yourResult: `exon ${marker.exon}`, ...exon };
+    const variant = variantVerdict(r, marker);
+    if (variant) return { gene: r.gene, yourResult: shown, ...variant };
+    if (exon) return { gene: r.gene, yourResult: `exon ${marker.exon}`, ...exon };
+    return { gene: r.gene, yourResult: shown, outcome: "unknown", says: `This study names ${r.gene} without saying what a report has to show, so nothing can be compared.` };
   });
   const out = genes.map((g) => g.outcome);
   const verdict = !genes.length ? "no_gene_rule"
@@ -211,13 +563,24 @@ export function comparePrescreen(code, markers) {
     cannot_tell: `This passport lacks a result that ${parsed.nctId}'s gene rules need, so the pre-screen cannot tell.`,
     gene_rules_met: `Your gene results fit ${parsed.nctId}'s gene rules. Its other criteria (age, diagnosis, medicines) are for the study team to check.`,
   }[verdict];
+  // Bars that decide entry before any gene result does. They are never a verdict here,
+  // because nothing in this browser can answer them.
+  const BAR_MEANS = {
+    a_gene_therapy_already_received: "People who have had a gene therapy before cannot usually join this study.",
+    antibodies_to_the_carrier_virus: "A blood test for antibodies to the virus that carries the gene decides entry. It is not on a genetic report.",
+    other_treatment_already_received_for_the_same_gene: "A treatment you have already had for the same gene can rule this study out, sometimes only for a set number of months.",
+  };
+  const barsToAsk = parsed.bars.map((b) => ({ bar: words(b), means: BAR_MEANS[b] || "Only the study team can check this." }));
   return {
     ok: true,
     nctId: parsed.nctId,
     verdict,
     summary,
     genes,
-    stillToCheck: "Age, sex and the study's other criteria are on its page; only the study team decides who can join.",
+    barsToAsk,
+    stillToCheck: (barsToAsk.length
+      ? `This study also sets ${barsToAsk.length} ${barsToAsk.length === 1 ? "bar" : "bars"} that nothing in this browser can answer. `
+      : "") + "Age, sex and the study's other criteria are on its page; only the study team decides who can join.",
     eligibilityUrl: `https://clinicaltrials.gov/study/${parsed.nctId}#participation-criteria`,
     checkedWhere: "In this browser. Your result was not sent to TrialNode or anywhere else.",
   };
