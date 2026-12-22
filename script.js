@@ -800,8 +800,11 @@ export const GuidedDemo = {
       GuidedDemo.log(`No recruiting ${escapeHtml(condition)} study came back just now${found.ok ? "" : `: ${escapeHtml(found.reason)}`}. The rest of this demo is unaffected.`);
       return;
     }
-    // The first study whose criteria say something a genetic report can answer.
-    const study = found.items.find((t) => t.rules.hasVariantRule || t.rules.therapyNotes.length) || found.items[0];
+    // Prefer a study whose criteria say something a genetic report can answer, then one
+    // that only sets a bar on entry, then whatever came back first.
+    const study = found.items.find((t) => t.rules.hasVariantRule)
+      || found.items.find((t) => t.rules.therapyNotes.length)
+      || found.items[0];
     const r = study.rules;
     // The reader keeps the first 200 characters of a rule's line, so say where it stops
     // rather than leave a sentence hanging.
@@ -819,7 +822,9 @@ export const GuidedDemo = {
     }
     // The pre-screen speaks to the visitor about their own result, so its words are turned
     // around here: this leg uses an example, and must never read as the visitor's own.
-    const asExample = (t) => String(t).replace(/\bYour\b/g, "The example's").replace(/\byour\b/g, "the example's");
+    const asExample = (t) => String(t)
+      .replace(/\bYour\b/g, "The example's").replace(/\byour\b/g, "the example's")
+      .replace(/\byou\b/g, "them");
     GuidedDemo.log(`<b>Pre-screen with an example report, not yours (DMD, one pathogenic variant, exon 44):</b> ${escapeHtml(asExample(check.summary))}` +
       `${check.barsToAsk.length ? ` ${escapeHtml(check.barsToAsk.map((b) => b.means).join(" "))}` : ""}` +
       ` <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
