@@ -213,3 +213,54 @@ test("a CPIC answer says which indication the recommendation is for, in CPIC's o
   const statin = cpicRule("SLCO1B1", "decreased function", "simvastatin");
   assert.match(statin.indication, /adults on statin therapy/);
 });
+
+test("the guided demo's rare-disease leg reads a gene-therapy study's own rules and compares an example report", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const log = document.querySelector("#guided-log");
+  log.innerHTML = "";
+  // The shape ClinicalTrials.gov returns, with the lines NCT06138639 actually uses.
+  const study = {
+    protocolSection: {
+      identificationModule: { nctId: "NCT06138639", briefTitle: "A Study of SGT-003 Gene Therapy in Duchenne Muscular Dystrophy" },
+      statusModule: { overallStatus: "RECRUITING" },
+      armsInterventionsModule: { interventions: [{ type: "GENETIC", name: "SGT-003" }] },
+      eligibilityModule: {
+        minimumAge: "4 Years",
+        sex: "MALE",
+        eligibilityCriteria: [
+          "Inclusion Criteria:",
+          "* Established clinical diagnosis of DMD and documented dystrophin gene mutation predictive of DMD phenotype confirmed by Sponsor genetic testing.",
+          "* Negative for AAV antibodies.",
+          "Exclusion Criteria:",
+          "* Current or prior treatment with an approved or investigational gene transfer drug.",
+          "* Established clinical diagnosis of DMD that is associated with any deletion mutation invariant or variant predicted to not express exons 1 to 11 or, exons 42 to 45, or exons 57 to 69, inclusive, in the DMD gene as documented by a genetic report and confirmed by Sponsor genetic testing.",
+        ].join("\n"),
+      },
+    },
+  };
+  const before = globalThis.fetch;
+  let asked = "";
+  globalThis.fetch = async (url) => {
+    asked = String(url);
+    return { ok: true, json: async () => ({ studies: [study] }) };
+  };
+  try {
+    await GuidedDemo.rareDiseaseLeg();
+  } finally {
+    globalThis.fetch = before;
+  }
+  // Only the condition is sent: no gene result, no name, no token.
+  assert.match(asked, /query\.cond=Duchenne/);
+  assert.doesNotMatch(asked, /Elena|Rossi|TOK-BIO|pathogenic|exon/i);
+  const text = log.children.map((li) => li.innerHTML).join("\n");
+  assert.match(text, /gene or cell therapy/);
+  assert.match(text, /exons 1 to 11/, "the study's own words are shown");
+  assert.match(text, /a gene therapy already received/);
+  assert.match(text, /antibodies to the carrier virus/);
+  assert.match(text, /example report, not yours/);
+  assert.match(text, /exon 44/);
+  // The example must never read as the visitor's own result.
+  assert.doesNotMatch(text.split("example report, not yours")[1] || "", /\byour\b/i);
+  // Nothing was written to the visitor's own vault.
+  assert.equal(App.STATE.markers.some((m) => m.gene === "DMD"), false);
+});

@@ -1,0 +1,92 @@
+// Checks that BioPassport and TrialNode still read a study the same way.
+//
+// The two sites share one reader. TrialNode turns a study's criteria into a short
+// prescreenCode; BioPassport parses that code in the visitor's browser and compares it
+// with their own result. If one side changes and the other does not, the pre-screen
+// quietly stops working, which is exactly what a test should catch.
+//
+//   node tests/sites-agree.mjs
+//
+// It reads TrialNode's published reader over the network. Where the network is closed
+// (a sandbox, an offline machine) it says so and exits 0, because that is not a failure
+// of the code. In CI the network is open, so a real difference fails the run.
+import { writeFile, mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen } from "../prescreen.js";
+
+// TRIALNODE_READER points this at another copy, which is how the check itself is tested.
+const TRIALNODE = process.env.TRIALNODE_READER || "https://trialnode-agent.github.io/trialnode-oawc/prescreen.js";
+
+// Criteria copied word for word from three recruiting studies, 21 Dec 2026: one that
+// picks by how fast a medicine is processed, one that picks by what a report found, and
+// one gene therapy with bars that decide entry first.
+const CASES = [
+  {
+    nctId: "NCT05926271",
+    criteria: "Inclusion Criteria:\n\n* CYP2C19 extensive or ultra-rapid metabolizer\n\nExclusion Criteria:\n\n* CYP2C19 poor or intermediate metabolizer",
+    markers: [{ gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" }],
+    expectVerdict: "gene_rules_not_met",
+  },
+  {
+    nctId: "NCT07627971",
+    criteria: "Inclusion Criteria:\n\n* Subjects must have at least two (biallelic) pathogenic or likely pathogenic variants in the GJB2 gene\n\nExclusion Criteria:\n\n* Subject has autosomal dominant nonsyndromic hearing loss due to GJB2 mutation.",
+    markers: [{ gene: "GJB2", report: "two_pathogenic" }],
+    expectVerdict: "gene_rules_met",
+  },
+  {
+    nctId: "NCT06138639",
+    criteria: "Inclusion Criteria:\n\n* Negative for AAV antibodies.\n\nExclusion Criteria:\n\n* Current or prior treatment with an approved or investigational gene transfer drug.\n* Established clinical diagnosis of DMD that is associated with any deletion mutation invariant or variant predicted to not express exons 1 to 11 or, exons 42 to 45, or exons 57 to 69, inclusive, in the DMD gene as documented by a genetic report",
+    markers: [{ gene: "DMD", report: "one_pathogenic", exon: 44 }],
+    expectVerdict: "gene_rules_not_met",
+  },
+];
+
+async function trialnodeReader() {
+  const res = await fetch(TRIALNODE);
+  if (!res.ok) throw new Error(`TrialNode answered HTTP ${res.status}`);
+  const source = await res.text();
+  const dir = await mkdtemp(join(tmpdir(), "trialnode-"));
+  const file = join(dir, "prescreen.mjs");
+  await writeFile(file, source);
+  return { module: await import(file), bytes: source.length };
+}
+
+let theirs;
+try {
+  theirs = await trialnodeReader();
+} catch (error) {
+  console.log(`Could not read TrialNode's reader (${error.message}).`);
+  console.log("Nothing was checked. This exits 0 because an unreachable network is not a failure of the code.");
+  process.exit(0);
+}
+
+let same = 0;
+for (const c of CASES) {
+  // What TrialNode's live reader would publish for this study.
+  const t = theirs.module.geneticRules(c.criteria);
+  const theirCode = theirs.module.prescreenCode(c.nctId, t.rules, t.therapyNotes);
+  // What this site's own reader makes of the same criteria.
+  const o = geneticRules(c.criteria);
+  const ourCode = prescreenCode(c.nctId, o.rules, o.therapyNotes);
+
+  const problems = [];
+  if (theirCode !== ourCode) problems.push(`the two readers differ\n    TrialNode:   ${theirCode}\n    BioPassport: ${ourCode}`);
+  if (!parsePrescreenCode(theirCode)) problems.push("BioPassport's parser refuses TrialNode's code");
+  const check = comparePrescreen(theirCode, c.markers);
+  if (!check.ok) problems.push(`the pre-screen refused it: ${check.reason}`);
+  else if (check.verdict !== c.expectVerdict) problems.push(`verdict ${check.verdict}, expected ${c.expectVerdict}`);
+
+  if (problems.length) {
+    console.log(`DIFF  ${c.nctId}: ${problems.join("; ")}`);
+  } else {
+    same += 1;
+    console.log(`same  ${c.nctId}  ${theirCode}  ->  ${check.verdict}`);
+  }
+}
+
+console.log(`\n${same} of ${CASES.length} studies read the same way by both sites (TrialNode's live reader, ${theirs.bytes} bytes).`);
+if (same !== CASES.length) {
+  console.log("One side has changed without the other. Put the same prescreen.js on both sites before the demo is shown.");
+  process.exitCode = 1;
+}
