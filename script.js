@@ -730,7 +730,7 @@ function renderDoctorSheet(sheet) {
 }
 
 // The no-key guided demo. Every step runs this site's real code; no AI model is used.
-const GuidedDemo = {
+export const GuidedDemo = {
   running: false,
 
   log(html) {
@@ -780,10 +780,49 @@ const GuidedDemo = {
         const quote = t.rules.geneticRules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} "${escapeHtml(g.text)}"`).join("; ");
         GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
       }
+      await GuidedDemo.rareDiseaseLeg();
       GuidedDemo.log('Next: load your own raw DNA file (or the made-up sample) in "Your Local Genomic Markers", press "Run security tests" to see attacks blocked, or press "Trial coordinator view" to see what the partner received.');
     } finally {
       GuidedDemo.running = false;
     }
+  },
+
+  // The same pre-screen for a rare condition, where trials pick people by what a genetic
+  // report found rather than by how fast they process a medicine. The result used here is
+  // an example, said to be one, and it is never written to the visitor's own vault.
+  EXAMPLE_REPORT: { gene: "DMD", report: "one_pathogenic", exon: 44, source: "germline", fromLabReport: true },
+
+  async rareDiseaseLeg() {
+    const condition = "Duchenne muscular dystrophy";
+    GuidedDemo.log(`<b>The same thing for a rare condition.</b> Searching ClinicalTrials.gov for recruiting studies in ${escapeHtml(condition)}. Only the condition is sent: no result, no name.`);
+    const found = await GuidedDemo.search("", "", condition);
+    if (!found.ok || !found.items.length) {
+      GuidedDemo.log(`No recruiting ${escapeHtml(condition)} study came back just now${found.ok ? "" : `: ${escapeHtml(found.reason)}`}. The rest of this demo is unaffected.`);
+      return;
+    }
+    // The first study whose criteria say something a genetic report can answer.
+    const study = found.items.find((t) => t.rules.hasVariantRule || t.rules.therapyNotes.length) || found.items[0];
+    const r = study.rules;
+    // The reader keeps the first 200 characters of a rule's line, so say where it stops
+    // rather than leave a sentence hanging.
+    const tidy = (t) => (t.length >= 200 ? `${t.replace(/\s+\S*$/, "")}…` : t);
+    const quote = r.geneticRules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} "${escapeHtml(tidy(g.text))}"`).join("; ");
+    GuidedDemo.log(`<a href="https://clinicaltrials.gov/study/${study.id}" target="_blank" rel="noopener">${escapeHtml(study.id)}</a> ${escapeHtml(study.title)}` +
+      `${r.isGeneTherapy ? ' <span class="ok">gene or cell therapy</span>' : ""}` +
+      `${quote ? `<br>Its own rules about a genetic report: it ${quote}.` : "<br>It lists no rule a genetic report can answer."}` +
+      `${r.therapyNotes.length ? `<br><b>Decided before any gene result:</b> ${r.therapyNotes.map((n) => escapeHtml(n.kind)).join("; ")}.` : ""}`);
+    const example = [GuidedDemo.EXAMPLE_REPORT];
+    const check = comparePrescreen(r.prescreenCode, example);
+    if (!check.ok) {
+      GuidedDemo.log(`The pre-screen could not read this study's rules: ${escapeHtml(check.reason)}`);
+      return;
+    }
+    // The pre-screen speaks to the visitor about their own result, so its words are turned
+    // around here: this leg uses an example, and must never read as the visitor's own.
+    const asExample = (t) => String(t).replace(/\bYour\b/g, "The example's").replace(/\byour\b/g, "the example's");
+    GuidedDemo.log(`<b>Pre-screen with an example report, not yours (DMD, one pathogenic variant, exon 44):</b> ${escapeHtml(asExample(check.summary))}` +
+      `${check.barsToAsk.length ? ` ${escapeHtml(check.barsToAsk.map((b) => b.means).join(" "))}` : ""}` +
+      ` <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
   },
 
   askApproval(request) {
@@ -812,15 +851,16 @@ const GuidedDemo = {
     });
   },
 
-  async search(gene, country) {
+  async search(gene, country, condition = "") {
     const params = new URLSearchParams({
-      "query.term": gene,
       "filter.overallStatus": "RECRUITING",
-      "query.locn": country,
       pageSize: "10",
-      fields: "NCTId,BriefTitle,OverallStatus,EligibilityModule",
+      fields: "NCTId,BriefTitle,OverallStatus,EligibilityModule,ArmsInterventionsModule",
       format: "json",
     });
+    if (gene) params.set("query.term", gene);
+    if (country) params.set("query.locn", country);
+    if (condition) params.set("query.cond", condition);
     try {
       const res = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params}`);
       if (!res.ok) return { ok: false, reason: `ClinicalTrials.gov answered ${res.status}` };

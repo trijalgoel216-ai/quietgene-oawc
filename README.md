@@ -33,7 +33,12 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 ```shell
 node --test --test-force-exit tests/*.test.mjs
 ```
-22 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused) with the network switched off, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
+27 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
+
+```shell
+node tests/sites-agree.mjs
+```
+Reads TrialNode's published reader and checks that both sites still turn the same study into the same prescreenCode, and that this site's pre-screen accepts it. The two sites share one reader, so if one changes without the other the pre-screen quietly stops working. With no network it says so and exits 0.
 
 ```shell
 node tests/contrast.mjs
