@@ -264,3 +264,33 @@ test("the guided demo's rare-disease leg reads a gene-therapy study's own rules 
   // Nothing was written to the visitor's own vault.
   assert.equal(App.STATE.markers.some((m) => m.gene === "DMD"), false);
 });
+
+test("an exon rule is read even where the study names no kind of variant", async () => {
+  const { geneticRules, prescreenCode } = await import("../prescreen.js");
+  // NCT07587242, a recruiting exon-44-skipping study, read from ClinicalTrials.gov on
+  // 22 Dec 2026. Its one genetic rule names an exon and no kind of variant.
+  const r = geneticRules([
+    "Key Inclusion Criteria:",
+    "* Ambulatory males with clinical and genetic diagnosis of DMD",
+    "* Acceptable genetic test confirming dystrophin gene mutation amenable to exon 44 skipping",
+    "Key Exclusion Criteria:",
+    "* Previous treatment cell or gene therapy.",
+  ].join("\n"));
+  const code = prescreenCode("NCT07587242", r.rules, r.therapyNotes);
+  assert.match(code, /DMD /);
+  assert.match(code, /exon-in:44-44/);
+  assert.match(code, /bars:a_gene_therapy_already_received/);
+  // A report naming exon 44 fits; one naming exon 53 does not.
+  assert.equal(App.page.checkPrescreen(code) && comparePrescreenVerdict(code, 44), "gene_rules_met");
+  assert.equal(comparePrescreenVerdict(code, 53), "gene_rules_not_met");
+});
+
+function comparePrescreenVerdict(code, exon) {
+  const before = App.STATE.markers;
+  App.STATE.markers = [{ gene: "DMD", genotype: `exon ${exon}`, phenotype: "One pathogenic variant", report: "one_pathogenic", exon }];
+  try {
+    return App.page.checkPrescreen(code).verdict;
+  } finally {
+    App.STATE.markers = before;
+  }
+}
