@@ -237,7 +237,13 @@
           <ul id="audit-log" class="audit-list" aria-label="Activity log"></ul>
         </section>
 
-        <section class="card">
+                <section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
+          <h2 id="partner-h"><span>Is the partner still the site we checked?</span><button type="button" id="partner-check-btn" class="btn-primary">Check TrialNode</button></h2>
+          <p style="font-size:12px; color:#475569; margin:0 0 6px;">Fencing a reply stops it giving the assistant orders. It does not tell you whether the partner still publishes the files that were checked. Its manifest says what its agents can do, and its network file holds the instructions it gives them. Both are pinned by SHA-256 here, fetched and re-hashed in this browser, with no AI key. <button type="button" id="partner-tamper-btn" class="btn-secondary" style="font-size:11px;padding:3px 8px;">Show a changed file</button></p>
+          <div id="partner-trust" aria-live="polite"></div>
+        </section>
+
+<section class="card">
           <h2><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
           <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 10 attack and normal cases, in this browser, with no AI key.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
