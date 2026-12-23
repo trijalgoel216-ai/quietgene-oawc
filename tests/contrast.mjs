@@ -40,6 +40,8 @@ const pairs = [
   ["reuse badge, error", "#b91c1c", "#f8fafc", 4.5],
   ["reuse badge, button label", "#ffffff", "#1d4ed8", 4.5],
   ["reuse snippet, code on dark", "#e2e8f0", "#0f172a", 4.5],
+  ["reuse badge, a bar it cannot answer", "#334155", "#f8fafc", 4.5],
+  ["reuse badge, link to the study's criteria", "#1d4ed8", "#f8fafc", 4.5],
 ];
 let failures = 0;
 for (const [name, fg, bg, need] of pairs) {
