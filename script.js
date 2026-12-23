@@ -1,5 +1,6 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
 import { renderBoundaryMap } from "./boundary-map.js";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js";
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
 
 export { lookupDrugGene };
@@ -251,6 +252,9 @@ export class App {
   // True once the page has a usable AI key, so the model is hosted rather than absent.
   // site.js sets it from the runtime's own test; the boundary map reads it.
   static keyConnected = false;
+  // The partner check's verdict for this visit. It starts unchecked on every load, so a
+  // pass is never inherited from a saved vault: it has to be earned again.
+  static partnerTrust = { verdict: "unchecked", results: [] };
 
   static saveState() {
     if (typeof localStorage === "undefined") return;
@@ -313,10 +317,44 @@ export class App {
 
   // Called by the runtime with each partner reply before the model reads it.
   static screenPartnerReply(host, reply) {
+    // A reply is fenced for what it says; this is about who said it. If the partner's
+    // published files are not the ones that were checked, its words do not reach the
+    // model at all, because those files are what its agents were told to do.
+    if (App.partnerTrust.verdict === "changed" && /trialnode/i.test(String(host))) {
+      App.logGuard(`REFUSED a reply from ${host}: its published files are not the ones that were checked.`);
+      return "[TrialNode's reply was not passed on. Its published files no longer match the ones this browser checked, so nothing from it reached the assistant.]";
+    }
     const verdict = InjectionScreen.screen(reply);
     if (!verdict.suspicious) return reply;
     App.logGuard(`FENCED a reply from ${host}: it tried to give the assistant orders.`);
     return InjectionScreen.fence(typeof reply === "string" ? reply : JSON.stringify(reply));
+  }
+
+  /**
+   * Fetch TrialNode's pinned files, hash them here, and compare. No key is needed.
+   *
+   * :param tamper: True to alter one byte of what came back, which is the demo of a
+   *     changed partner. Nothing is sent anywhere either way: the files are public.
+   * :return: The verdict, which is also stored for the reply gate.
+   */
+  static async checkPartnerTrust({ tamper = false } = {}) {
+    const fetchImpl = tamper
+      ? async (url, init) => {
+          const response = await fetch(url, init);
+          const text = await response.text();
+          // One space added. A hash has no idea what the change meant, which is the point.
+          return { ok: response.ok, status: response.status, text: async () => `${text} ` };
+        }
+      : fetch.bind(globalThis);
+    const outcome = await checkPinned(fetchImpl, crypto.subtle, PINNED);
+    App.partnerTrust = tamper ? { ...outcome, tamper: true } : outcome;
+    App.logAudit(
+      tamper
+        ? "Tamper demo: one byte was added to TrialNode's files before hashing, and the check refused them."
+        : `Partner check: TrialNode's published files read ${outcome.verdict}.`
+    );
+    App.render();
+    return App.partnerTrust;
   }
 
   // Deterministic checks a judge can run without a key. Each runs the real guard code.
@@ -614,9 +652,29 @@ export class App {
     },
   };
 
+  /** Draw the partner check's result, or what it would mean before it has run. */
+  static renderPartnerTrust() {
+    const box = document.querySelector("#partner-trust");
+    if (!box) return;
+    const { verdict, results, tamper } = App.partnerTrust;
+    if (verdict === "unchecked") {
+      box.innerHTML = `<p class="bm-note" style="margin:0;">Not checked on this visit. Until it passes, a reply from TrialNode is fenced as data like any other; once it fails, nothing from TrialNode reaches the assistant at all.</p>`;
+      return;
+    }
+    const rows = results.map((r) => {
+      const mark = r.state === "same" ? "match" : r.state === "changed" ? "CHANGED" : "could not read";
+      const got = r.actual ? `<br><code style="font-size:10px;">got ${escapeHtml(r.actual)}</code>` : "";
+      return `<tr><th scope="row">${escapeHtml(r.name)}</th><td>${escapeHtml(r.what)}</td><td><b>${mark}</b><br><code style="font-size:10px;">pinned ${escapeHtml(r.sha256.slice(0, 16))}…</code>${got}</td></tr>`;
+    }).join("");
+    box.innerHTML = `<p style="font-size:13px;margin:0 0 6px;">${tamper ? "<b>Tamper demo.</b> " : ""}${escapeHtml(explain(verdict, results))}</p>
+      <table class="bm-table"><thead><tr><th scope="col">File</th><th scope="col">What it decides</th><th scope="col">Result</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="bm-note" style="margin:6px 0 0;">Replies from TrialNode ${mayReachModel(verdict) ? "may reach the assistant." : "do not reach the assistant while this stands."}</p>`;
+  }
+
   static render() {
     if (typeof document === "undefined") return;
     renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
+    App.renderPartnerTrust();
 
     const markersEl = document.querySelector("#marker-list");
     if (markersEl) {
@@ -994,6 +1052,21 @@ if (typeof document !== "undefined") {
   };
   document.querySelector("#view-patient")?.addEventListener("click", () => setView(false));
   document.querySelector("#view-coordinator")?.addEventListener("click", () => setView(true));
+
+  const partnerBtn = document.querySelector("#partner-check-btn");
+  if (partnerBtn) {
+    partnerBtn.addEventListener("click", async () => {
+      partnerBtn.disabled = true;
+      try { await App.checkPartnerTrust(); } finally { partnerBtn.disabled = false; }
+    });
+  }
+  const tamperBtn = document.querySelector("#partner-tamper-btn");
+  if (tamperBtn) {
+    tamperBtn.addEventListener("click", async () => {
+      tamperBtn.disabled = true;
+      try { await App.checkPartnerTrust({ tamper: true }); } finally { tamperBtn.disabled = false; }
+    });
+  }
 
   const testsBtn = document.querySelector("#safety-tests-btn");
   if (testsBtn) {
