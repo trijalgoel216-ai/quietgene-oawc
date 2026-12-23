@@ -94,7 +94,15 @@
         #doctor-sheet th, #doctor-sheet td { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; font-size: 10pt; }
         #doctor-sheet .sheet-note { font-size: 10pt; margin-top: 12px; }
       }
-    </style>
+        .bm-name { font-size: 13px; font-weight: 600; fill: #0f172a; }
+    .bm-note { font-size: 11px; fill: #475569; }
+    .bm-wire { font-size: 10px; fill: #0f766e; }
+    .bm-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .bm-table caption { text-align: left; font-size: 12px; color: #475569; padding-bottom: 6px; }
+    .bm-table th, .bm-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
+    .bm-table code { font-size: 11px; word-break: break-word; }
+    .bm-table .bm-note { color: #475569; fill: none; }
+</style>
   </head>
   <body>
     <header>
@@ -118,6 +126,16 @@
       </div>
       <p style="margin: 10px 0 0; font-size: 13px; color: #475569;"><b>Why it matters:</b> fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
     </header>
+
+    <section class="card" style="margin-bottom:14px;" aria-labelledby="boundary-h">
+      <h2 id="boundary-h"><span>What has crossed the line out of this browser</span></h2>
+      <p style="font-size:13px; margin:0 0 8px; color:#475569;">The study's rules come to your data, so your data does not go to the study. This picture is drawn from what has really been sent on this device, not from a script of what should happen: with nothing sent yet, every line is dashed and says so.</p>
+      <div id="boundary-map"></div>
+      <details style="margin-top:6px;">
+        <summary style="font-size:13px; cursor:pointer;">The same thing in words, with the exact text sent</summary>
+        <div id="boundary-table" style="margin-top:8px;"></div>
+      </details>
+    </section>
 
     <section class="card coordinator-only" style="margin-bottom:14px;">
       <h2><span>What TrialNode receives (trial coordinator view)</span></h2>

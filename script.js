@@ -1,4 +1,5 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
+import { renderBoundaryMap } from "./boundary-map.js";
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
 
 export { lookupDrugGene };
@@ -56,6 +57,8 @@ function defaultState() {
     activeShareToken: "TOK-BIO-2026-994",
     partnerDirectoryUrl: "https://trialnode-agent.github.io/trialnode-oawc",
     lastOutboundPredicate: "None sent yet — waiting for user consent",
+    // Every request that really left, newest last. The boundary map draws only from this.
+    sentLog: [],
     auditEvents: [
       "Vault ready in this browser: name, sharing token and AI key stay here.",
     ],
@@ -245,6 +248,9 @@ export const ReceiptSigner = {
 
 export class App {
   static STATE = loadState();
+  // True once the page has a usable AI key, so the model is hosted rather than absent.
+  // site.js sets it from the runtime's own test; the boundary map reads it.
+  static keyConnected = false;
 
   static saveState() {
     if (typeof localStorage === "undefined") return;
@@ -300,6 +306,8 @@ export class App {
   static recordSent(text, destination) {
     App.STATE.sentCount = (App.STATE.sentCount || 0) + 1;
     App.STATE.lastOutboundPredicate = `${String(text)}  (to ${destination})`;
+    if (!Array.isArray(App.STATE.sentLog)) App.STATE.sentLog = [];
+    App.STATE.sentLog.push({ at: new Date().toISOString(), destination: String(destination), text: String(text) });
     App.logGuard(`SENT to ${destination}: "${String(text).slice(0, 90)}"`);
   }
 
@@ -344,6 +352,12 @@ export class App {
       const st = App.STATE;
       const sharingAllowed = st.shareAnonymizedMarkers && !!st.activeShareToken;
       App.logAudit("Vault read by the assistant: markers and settings only; name, alias and token value withheld.");
+      // With a key connected the model is hosted, so this read leaves the browser. It is
+      // recorded here, at the read itself, so the boundary map cannot claim otherwise.
+      if (App.keyConnected) {
+        const summary = st.markers.map((m) => [m.gene, m.genotype, m.phenotype].filter(Boolean).join(" ")).join("; ");
+        App.recordSent(`get_site_state -> markers (${summary}) and settings`, "your AI provider (hosted model)");
+      }
       return {
         version: st.version,
         markers: st.markers.map(({ gene, genotype, phenotype, report, exon, source }) => ({ gene, genotype, phenotype, ...(report ? { report, ...(exon ? { exon } : {}), ...(source ? { source } : {}) } : {}) })),
@@ -601,6 +615,7 @@ export class App {
 
   static render() {
     if (typeof document === "undefined") return;
+    renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected);
 
     const markersEl = document.querySelector("#marker-list");
     if (markersEl) {

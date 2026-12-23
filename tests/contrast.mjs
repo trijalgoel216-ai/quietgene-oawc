@@ -23,6 +23,14 @@ const pairs = [
   ["remove x button on a new card", "#64748b", "#eff6ff", 3],
   ["security test table header", "#475569", "#ffffff", 4.5],
   ["focus ring", "#1d4ed8", "#f8fafc", 3],
+  ["boundary map, this browser", "#0f172a", "#f0f9ff", 4.5],
+  ["boundary map, what the box holds", "#475569", "#f0f9ff", 4.5],
+  ["boundary map, a site contacted", "#0f172a", "#f0fdfa", 4.5],
+  ["boundary map, what that site is", "#475569", "#f0fdfa", 4.5],
+  ["boundary map, a site not yet contacted", "#0f172a", "#f8fafc", 4.5],
+  ["boundary map, the request on the wire", "#0f766e", "#ffffff", 4.5],
+  ["boundary map, a live arrow", "#0f766e", "#ffffff", 3],
+  ["boundary map, a dormant arrow", "#64748b", "#ffffff", 3],
 ];
 let failures = 0;
 for (const [name, fg, bg, need] of pairs) {
