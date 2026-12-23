@@ -5,6 +5,21 @@ BioPassport is a private genomics vault and an agentic website for the Open Agen
 - **Live site:** https://trijalgoel216-ai.github.io/biopassport-oawc/
 - **Demo data:** "Elena Rossi" and her results are made up. The trial search is real.
 
+## Put the pre-screen on your own site
+
+The part that reads a study's own gene rules is one file with no dependencies, and it is
+the same file TrialNode runs. Any site can drop it in with one script tag, and the
+visitor's answer stays in their browser:
+
+```html
+<div data-prescreen-nct="NCT07627971"></div>
+<script type="module"
+  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"></script>
+```
+
+[PRESCREEN.md](PRESCREEN.md) has the code format, the API and exactly what leaves the
+browser in each case. A live badge runs near the foot of the site.
+
 ## Why
 Fewer than a third (31%) of trials reach their recruitment target ([McDonald et al., Trials 2006](https://pubmed.ncbi.nlm.nih.gov/16603070/)). Many people already hold a DNA test result that could match them to a study, but genetic data cannot be changed once it leaks.
 

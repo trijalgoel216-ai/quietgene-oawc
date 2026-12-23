@@ -31,6 +31,15 @@ const pairs = [
   ["boundary map, the request on the wire", "#0f766e", "#ffffff", 4.5],
   ["boundary map, a live arrow", "#0f766e", "#ffffff", 3],
   ["boundary map, a dormant arrow", "#64748b", "#ffffff", 3],
+  ["reuse badge, heading", "#0f172a", "#f8fafc", 4.5],
+  ["reuse badge, what leaves", "#475569", "#f8fafc", 4.5],
+  ["reuse badge, a reason", "#334155", "#f8fafc", 4.5],
+  ["reuse badge, rules met", "#15803d", "#f8fafc", 4.5],
+  ["reuse badge, rules not met", "#b91c1c", "#f8fafc", 4.5],
+  ["reuse badge, cannot tell", "#92400e", "#f8fafc", 4.5],
+  ["reuse badge, error", "#b91c1c", "#f8fafc", 4.5],
+  ["reuse badge, button label", "#ffffff", "#1d4ed8", 4.5],
+  ["reuse snippet, code on dark", "#e2e8f0", "#0f172a", 4.5],
 ];
 let failures = 0;
 for (const [name, fg, bg, need] of pairs) {

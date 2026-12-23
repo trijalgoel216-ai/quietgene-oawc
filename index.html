@@ -6,6 +6,7 @@
     <title>BioPassport — Privacy-Preserving Genomics Vault</title>
     <link rel="stylesheet" href="assistant.css">
     <script type="module" src="script.js"></script>
+    <script type="module" src="prescreen-badge.js"></script>
     <script type="module" src="site.js"></script>
     <style>
       :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
@@ -109,6 +110,21 @@
     .hdr-more { margin-top: 10px; font-size: 13px; }
     .hdr-more > summary { cursor: pointer; color: #1d4ed8; font-weight: 600; }
     .hdr-controls { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    
+    .reuse-snippet { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 11px; line-height: 1.5; margin: 0; }
+    .prescreen-badge { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; font-size: 13px; }
+    .prescreen-badge .pb-head { margin: 0 0 8px; font-weight: 600; color: #0f172a; }
+    .prescreen-badge .pb-q { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .prescreen-badge .pb-q > span { font-weight: 600; min-width: 70px; }
+    .prescreen-badge select { flex: 1; padding: 5px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 12px; }
+    .prescreen-badge button { background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+    .prescreen-badge .pb-note { font-size: 11px; color: #475569; margin: 6px 0 0; }
+    .prescreen-badge .pb-why { font-size: 12px; color: #334155; margin: 4px 0 0; }
+    .prescreen-badge .pb-err { font-size: 12px; color: #b91c1c; margin: 0; }
+    .prescreen-badge .pb-verdict { font-weight: 700; margin: 10px 0 0; }
+    .prescreen-badge .pb-gene_rules_met { color: #15803d; }
+    .prescreen-badge .pb-gene_rules_not_met { color: #b91c1c; }
+    .prescreen-badge .pb-cannot_tell, .prescreen-badge .pb-no_gene_rule { color: #92400e; }
     </style>
   </head>
   <body>
@@ -247,7 +263,17 @@
           <ul id="audit-log" class="audit-list" aria-label="Activity log"></ul>
         </section>
 
-                <section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
+                <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
+          <h2 id="reuse-h"><span>Put this pre-screen on your own site</span></h2>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">The part that reads a study's own gene rules is one file with no dependencies, and it is the same file TrialNode runs. Any site can drop it in, and the visitor's answer stays in their browser. <a href="PRESCREEN.md">How it works and what leaves</a>.</p>
+          <pre class="reuse-snippet"><code>&lt;div data-prescreen-nct="NCT07627971"&gt;&lt;/div&gt;
+&lt;script type="module"
+  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"&gt;&lt;/script&gt;</code></pre>
+          <p style="font-size:12px; color:#475569; margin:8px 0 6px;">Here it is running, with the study's rules written into the page, so this one makes no network request at all:</p>
+          <div data-prescreen-code="NCT07627971 GJB2 var-in:biallelic,pathogenic bars:a_gene_therapy_already_received"></div>
+        </section>
+
+        <section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
           <h2 id="partner-h"><span>Is the partner still the site we checked?</span><button type="button" id="partner-check-btn" class="btn-primary">Check TrialNode</button></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 6px;">Fencing a reply stops it giving the assistant orders. It does not tell you whether the partner still publishes the files that were checked. Its manifest says what its agents can do, and its network file holds the instructions it gives them. Both are pinned by SHA-256 here, fetched and re-hashed in this browser, with no AI key. <button type="button" id="partner-tamper-btn" class="btn-secondary" style="font-size:11px;padding:3px 8px;">Show a changed file</button></p>
           <div id="partner-trust" aria-live="polite"></div>
