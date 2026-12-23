@@ -813,6 +813,23 @@ export const GuidedDemo = {
     document.querySelector("#guided-log").append(li);
   },
 
+  /**
+   * Where the results on screen actually came from. The demo vault is made up, so
+   * saying they came from a DNA file would be untrue on a first visit.
+   */
+  whereFrom(markers = []) {
+    return markers.some((m) => m.fromFile)
+      ? "They came from a DNA file read in this tab and were never uploaded."
+      : "These are the demo vault's made-up results. Load your own DNA file and 4 positions are read from it in this tab, with the file never stored or sent.";
+  },
+
+  /** With no key no model is involved at all, so the line must not imply one is. */
+  modelLine(keyConnected) {
+    return keyConnected
+      ? "What your AI provider's model reads:"
+      : "What an AI model would read, if you connected a key (none is connected, so no model sees anything in this demo):";
+  },
+
   async run() {
     if (GuidedDemo.running) return;
     GuidedDemo.running = true;
@@ -820,8 +837,8 @@ export const GuidedDemo = {
     try {
       const state = App.page.getState();
       const markerList = state.markers.map((m) => `${m.gene} ${m.genotype} → ${m.phenotype}`).join("; ");
-      GuidedDemo.log(`<b>Your results, read from this browser:</b> ${escapeHtml(markerList)}. They came from a DNA file read in this tab and were never uploaded.`);
-      GuidedDemo.log(`<b>What the AI model may read:</b> those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. The name, the alias and the token's value are not in it.`);
+      GuidedDemo.log(`<b>Your results, read from this browser:</b> ${escapeHtml(markerList)}. ${GuidedDemo.whereFrom(App.STATE.markers)}`);
+      GuidedDemo.log(`<b>${GuidedDemo.modelLine(App.keyConnected)}</b> those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. The name, the alias and the token's value are not in it.`);
       const pgx = App.page.lookupGuidance({ gene: "CYP2C19", drug: "clopidogrel" });
       GuidedDemo.log(pgx.found
         ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.genotype || "")} → ${escapeHtml(pgx.phenotype)}; for clopidogrel ${escapeHtml(pgx.indication || "")}, CPIC says: "${escapeHtml(pgx.guidance)}" (${escapeHtml(pgx.strength || "")} recommendation) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
