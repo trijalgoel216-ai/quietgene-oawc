@@ -112,8 +112,8 @@
       <p style="margin: 0; font-size: 14px; color: #475569;">Find recruiting clinical trials that match your DNA test results, without giving anyone your name. Your name, your sharing token and your AI key stay in this browser. Only a gene name and a country leave, and only after you approve each request to <a href="https://trialnode-agent.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site.</p>
       <p style="margin: 12px 0 2px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:9px 16px;">Run guided demo (60 seconds, no AI key)</button></p>
       <div class="steps">
-        <div class="step"><b>1.</b> Your DNA results stay in this browser.</div>
-        <div class="step"><b>2.</b> You approve exactly what leaves: a gene and a country.</div>
+        <div class="step"><b>1.</b> Your DNA file stays in this browser. Only 4 positions are read from it.</div>
+        <div class="step"><b>2.</b> You approve exactly what goes to the trial site: a gene and a country.</div>
         <div class="step"><b>3.</b> Real recruiting trials come back from ClinicalTrials.gov, and your browser checks each study's own gene rules.</div>
       </div>
       <p style="margin: 10px 0 0; font-size: 13px; color: #475569;"><b>Why it matters:</b> fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
@@ -234,7 +234,7 @@
             <li><b>Its medicine table is small.</b> CYP2C19 with clopidogrel, citalopram, escitalopram and sertraline, and SLCO1B1 with simvastatin. Anything else returns "no entry" rather than a guess.</li>
             <li><b>It cannot enrol you, contact a study team, or send your results anywhere.</b> Only a gene name and a country, or a study's public ID, ever leave, and only after you approve each request.</li>
             <li><b>It is not a medical record.</b> What you put in stays in this browser's storage. Clearing your browser data clears it, and nothing is backed up.</li>
-            <li><b>The AI part needs your own provider key,</b> and the model can be wrong about anything it is not reading from this page's tools. Everything the guided demo shows runs in plain code, with no model involved.</li>
+            <li><b>The AI part needs your own provider key,</b> and the model can be wrong about anything it is not reading from this page's tools. With a key connected the model runs on your provider's servers, not in this browser, so the markers it reads and the pre-screen verdict are sent to that provider under your own account. Your name, your token and the raw file are never sent there. With no key no AI provider is involved at all: the guided demo and the security tests run in plain code here, and the only thing that leaves is what you approve on a consent card, a gene name and a country to the trial site.</li>
           </ul>
         </section>
       </aside>
