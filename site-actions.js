@@ -33,7 +33,7 @@ class SiteActions {
 
     actions.register({
       name: "check_prescreen",
-      description: "Compare a study's gene rules with the visitor's markers, in this browser, in code. Pass prescreenCode exactly as TrialNode gave it, such as \"NCT05926271 CYP2C19 in:normal ex:poor,intermediate\". Returns verdict, summary and each gene's outcome. Nothing is sent anywhere.",
+      description: "Compare a study's gene rules with the visitor's markers, in this browser, in code. Pass prescreenCode exactly as TrialNode gave it, such as \"NCT05926271 CYP2C19 in:normal ex:poor,intermediate\". Returns verdict, summary and each gene's outcome. The comparison runs in this browser; no site other than this one is sent it.",
       effect: "read",
       inputSchema: {
         type: "object",
