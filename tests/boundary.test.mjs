@@ -81,3 +81,23 @@ test("rendering writes both the picture and its table into the page", async () =
   // A page without the section must not throw, so the map can be added to one site first.
   renderBoundaryMap({ querySelector: () => null }, [], false);
 });
+
+test("the wire label stays short enough not to run into the box", () => {
+  const long = "a".repeat(300);
+  const lanes = lanesFrom([{ at: "x", destination: "trialnode", text: long }], false);
+  const wire = lanes.find((l) => l.id === "trialnode").wire;
+  assert.ok(wire.length <= 26, `wire label was ${wire.length} characters`);
+  // The whole request is still available where there is room for it.
+  assert.match(mapTable(lanes), new RegExp("a{100}"));
+});
+
+test("requests made before this view existed are declared, not hidden", async () => {
+  const { renderBoundaryMap } = await import("../boundary-map.js");
+  const nodes = { "#boundary-map": { innerHTML: "" }, "#boundary-table": { innerHTML: "" } };
+  const doc = { querySelector: (sel) => nodes[sel] || null };
+  renderBoundaryMap(doc, [], false, 4);
+  assert.match(nodes["#boundary-table"].innerHTML, /4 earlier requests went before this view existed/);
+  // With the log and the count in step, no such line appears.
+  renderBoundaryMap(doc, [{ at: "x", destination: "trialnode", text: "one" }], false, 1);
+  assert.doesNotMatch(nodes["#boundary-table"].innerHTML, /earlier request/);
+});

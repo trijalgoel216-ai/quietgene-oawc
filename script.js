@@ -615,7 +615,7 @@ export class App {
 
   static render() {
     if (typeof document === "undefined") return;
-    renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected);
+    renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
 
     const markersEl = document.querySelector("#marker-list");
     if (markersEl) {
