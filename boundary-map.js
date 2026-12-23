@@ -58,7 +58,17 @@ export function lanesFrom(log = [], keyConnected = false) {
       events: others, count: others.length, last: others[others.length - 1],
     });
   }
-  return lanes.map((lane) => ({ ...lane, note: noteFor(lane, keyConnected) }));
+  return lanes.map((lane) => ({ ...lane, note: noteFor(lane, keyConnected), wire: wireLabel(lane, keyConnected) }));
+}
+
+/**
+ * The few words that sit on the wire itself. The wire is short, so this is short: the
+ * whole sentence is in the lane's note and the whole request is in the table.
+ */
+function wireLabel(lane, keyConnected) {
+  if (lane.count) return short(lane.last.text, 26);
+  if (lane.id === "provider") return keyConnected ? "key connected, not read yet" : "no key connected";
+  return "nothing sent";
 }
 
 /** The one line under a lane's name, in plain words. */
@@ -100,7 +110,7 @@ export function mapSvg(lanes = []) {
     const live = lane.count > 0;
     const stroke = live ? "#0f766e" : "#64748b";
     const dash = live ? "" : ' stroke-dasharray="4 4"';
-    const label = live ? esc(short(lane.last.text)) : esc(lane.note);
+    const label = esc(lane.wire);
     return `
     <line x1="150" y1="${y}" x2="300" y2="${y}" stroke="${stroke}" stroke-width="${live ? 2 : 1.5}"${dash} />
     <polygon points="300,${y - 4} 308,${y} 300,${y + 4}" fill="${stroke}" />
@@ -124,7 +134,7 @@ export function mapSvg(lanes = []) {
  * :param lanes: Lanes from lanesFrom().
  * :return: HTML for a table that stands on its own.
  */
-export function mapTable(lanes = []) {
+export function mapTable(lanes = [], priorCount = 0) {
   const rows = lanes.map((lane) => {
     const text = lane.count
       ? `<code>${esc(lane.last.text)}</code>`
@@ -136,6 +146,7 @@ export function mapTable(lanes = []) {
     <thead><tr><th scope="col">Site</th><th scope="col">Requests</th><th scope="col">Most recent, exactly as sent</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
+  ${priorCount > 0 ? `<p class="bm-note" style="margin:8px 0 0;">${priorCount} earlier request${priorCount === 1 ? "" : "s"} went before this view existed, so ${priorCount === 1 ? "it is" : "they are"} counted in the guard log below rather than itemised here.</p>` : ""}
   <p class="bm-note" style="margin:8px 0 0;">What stayed here: ${STAYS.map((s) => esc(s)).join(" ")}</p>`;
 }
 
@@ -146,12 +157,15 @@ export function mapTable(lanes = []) {
  * :param log: The recorded outbound events.
  * :param keyConnected: True when an AI key is connected.
  */
-export function renderBoundaryMap(doc, log, keyConnected) {
+export function renderBoundaryMap(doc, log, keyConnected, sentCount = 0) {
   if (!doc) return;
   const picture = doc.querySelector("#boundary-map");
   const table = doc.querySelector("#boundary-table");
   if (!picture && !table) return;
   const lanes = lanesFrom(log, keyConnected);
+  // A vault saved before this view existed has a count but no log. Say so rather than
+  // let the picture and the guard log disagree in front of a visitor.
+  const prior = Math.max(0, Number(sentCount || 0) - (Array.isArray(log) ? log.length : 0));
   if (picture) picture.innerHTML = mapSvg(lanes);
-  if (table) table.innerHTML = mapTable(lanes);
+  if (table) table.innerHTML = mapTable(lanes, prior);
 }
