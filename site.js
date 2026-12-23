@@ -58,6 +58,10 @@ export class AssistantMount {
       // Each partner reply is screened for prompt injection before the model reads it.
       booted.engine.onPartnerReply = (host, reply) => App.screenPartnerReply(host, reply);
       const needsKey = AssistantMount.needsKey(booted.engine);
+      // The boundary map shows the AI provider as a real destination only when a key is
+      // connected, because that is when the model reads the vault from off this device.
+      App.keyConnected = !needsKey;
+      App.render();
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
         : "Assistant connected to this page.";
