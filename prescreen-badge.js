@@ -94,9 +94,16 @@ export function badgeHtml({ heading, leaves, questions = [], result = null, erro
       : Object.entries(REPORT_ANSWERS).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
     return `<label class="pb-q"><span>${esc(q.gene)}</span><select data-q="${i}"><option value="">Not answered</option>${options}</select></label>`;
   }).join("");
+  const bars = (result?.barsToAsk || []).map((b) => `<li>${esc(b.bar)}: ${esc(b.means)}</li>`).join("");
   const verdict = result
     ? `<p class="pb-verdict pb-${esc(result.verdict)}">${esc(VERDICT_WORDS[result.verdict] || result.verdict)}</p>` +
+      (result.summary ? `<p class="pb-why">${esc(result.summary)}</p>` : "") +
       (result.genes || []).map((g) => `<p class="pb-why">${esc(g.says)}</p>`).join("") +
+      // A bar decides entry before any gene result does, and nothing here can answer one.
+      // Leaving them out would turn "fits the gene rule" into a verdict it is not.
+      (bars ? `<p class="pb-why"><b>This study also sets a bar this check cannot answer:</b></p><ul class="pb-bars">${bars}</ul>` : "") +
+      (result.stillToCheck ? `<p class="pb-note">${esc(result.stillToCheck)}</p>` : "") +
+      (result.eligibilityUrl ? `<p class="pb-note"><a href="${esc(result.eligibilityUrl)}" target="_blank" rel="noopener">The study's own criteria</a></p>` : "") +
       `<p class="pb-note">Checked in this browser. Your answers were not sent anywhere.</p>`
     : "";
   return `<p class="pb-head">${esc(heading)}</p>${fields}<p><button type="button" data-pb-run>Check in my browser</button></p><p class="pb-note">${esc(leaves)}</p>${verdict}`;
@@ -116,13 +123,16 @@ export async function mountBadge(el, fetchImpl = fetch) {
     return null;
   }
   let code = intent.value;
-  let heading = "Does this study's gene rule fit you?";
+  const named = parsePrescreenCode(intent.value);
+  // Name the study. On someone else's page the visitor has no other way to tell which
+  // study this badge is about.
+  let heading = `Does ${named?.nctId || intent.value}'s gene rule fit you?`;
   if (intent.source === "registry") {
     el.innerHTML = `<p class="pb-head">Reading ${esc(intent.value)} from ClinicalTrials.gov…</p>`;
     try {
       const got = await codeFromRegistry(intent.value, fetchImpl);
       code = got.code;
-      heading = got.study.title ? `Does this study's gene rule fit you? ${got.study.title}` : heading;
+      heading = got.study.title ? `Does ${got.study.nctId} fit you? ${got.study.title}` : heading;
     } catch (err) {
       el.innerHTML = badgeHtml({ error: `Could not read ${intent.value} from ClinicalTrials.gov (${err.message}). Nothing about you was sent.` });
       return null;

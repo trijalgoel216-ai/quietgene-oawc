@@ -95,3 +95,29 @@ test("a study with no gene rule asks nothing and claims nothing", () => {
   const html = badgeHtml({ heading: "h", leaves: "l", questions: [], result: { verdict: "no_gene_rule", genes: [] } });
   assert.match(html, /names no gene rule to check/);
 });
+
+test("a bar the check cannot answer is shown, not swallowed by a clean verdict", () => {
+  const html = badgeHtml({
+    heading: "h", leaves: "l", questions: [],
+    result: {
+      verdict: "gene_rules_met",
+      summary: "Your gene results fit NCT07627971's gene rules.",
+      genes: [{ says: "Your GJB2 report says biallelic and pathogenic." }],
+      barsToAsk: [{ bar: "a gene therapy already received", means: "People who have had a gene therapy before cannot usually join this study." }],
+      stillToCheck: "This study also sets 1 bar that nothing in this browser can answer.",
+      eligibilityUrl: "https://clinicaltrials.gov/study/NCT07627971#participation-criteria",
+    },
+  });
+  assert.match(html, /a bar this check cannot answer/);
+  assert.match(html, /gene therapy already received/);
+  assert.match(html, /nothing in this browser can answer/);
+  assert.match(html, /clinicaltrials\.gov\/study\/NCT07627971/);
+});
+
+test("the verdict names the study, so a badge on another page is not anonymous", () => {
+  const html = badgeHtml({
+    heading: "h", leaves: "l", questions: [],
+    result: { verdict: "gene_rules_met", summary: "Your gene results fit NCT07627971's gene rules.", genes: [] },
+  });
+  assert.match(html, /NCT07627971/);
+});
