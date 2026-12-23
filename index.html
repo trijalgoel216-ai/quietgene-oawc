@@ -102,29 +102,39 @@
     .bm-table th, .bm-table td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
     .bm-table code { font-size: 11px; word-break: break-word; }
     .bm-table .bm-note { color: #475569; fill: none; }
-</style>
+
+    .brand { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
+    .lede { margin: 0; font-size: 15px; color: #334155; line-height: 1.5; }
+    .demo-note { margin: 0 0 10px; }
+    .hdr-more { margin-top: 10px; font-size: 13px; }
+    .hdr-more > summary { cursor: pointer; color: #1d4ed8; font-weight: 600; }
+    .hdr-controls { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    </style>
   </head>
   <body>
     <header>
-      <div class="top-row">
-        <span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span class="persona" role="group" aria-label="View as">
-            <button type="button" id="view-patient" aria-pressed="true">Patient view</button>
-            <button type="button" id="view-coordinator" aria-pressed="false">Trial coordinator view</button>
-          </span>
-          <button type="button" id="reset-demo-btn" class="btn-reset">Reset Demo Vault</button>
-        </div>
-      </div>
-      <h1>BioPassport: your private genomics vault</h1>
-      <p style="margin: 0; font-size: 14px; color: #475569;">Find recruiting clinical trials that match your DNA test results, without giving anyone your name. Your name, your sharing token, your AI key and your raw DNA file stay in this browser. To <a href="https://trialnode-agent.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site, only a gene name and a country go, and only after you approve each request. With an AI key connected, your markers also go to your own AI provider. The picture below shows what has really left.</p>
-      <p style="margin: 12px 0 2px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:9px 16px;">Run guided demo (60 seconds, no AI key)</button></p>
+      <p class="brand">BioPassport</p>
+      <h1>Find clinical trials that match your DNA, without giving your DNA away</h1>
+      <p class="lede">Your DNA file is read in this browser. To the trial site only a gene name and a country go, and only after you approve each request. With your own AI key connected, your markers also go to your AI provider. The picture below is drawn from what has really left this device.</p>
+      <p style="margin: 14px 0 6px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:10px 18px;">Run the 60-second demo (no AI key needed)</button></p>
+      <p class="demo-note"><span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span></p>
       <div class="steps">
         <div class="step"><b>1.</b> Your DNA file stays in this browser. Only 4 positions are read from it.</div>
         <div class="step"><b>2.</b> You approve exactly what goes to the trial site: a gene and a country.</div>
         <div class="step"><b>3.</b> Real recruiting trials come back from ClinicalTrials.gov, and your browser checks each study's own gene rules.</div>
       </div>
-      <p style="margin: 10px 0 0; font-size: 13px; color: #475569;"><b>Why it matters:</b> fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
+      <details class="hdr-more">
+        <summary>Why this matters, and what stays in the browser</summary>
+        <p style="margin: 8px 0 0; font-size: 13px; color: #475569;">Fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
+        <p style="margin: 8px 0 0; font-size: 13px; color: #475569;">Your name, your sharing token, your AI key and your raw DNA file stay in this browser and go to no one. <a href="https://trialnode-agent.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site, receives only a gene name and a country. With an AI key connected, the markers the assistant reads go to your own AI provider under your own account.</p>
+      </details>
+      <div class="top-row hdr-controls">
+        <span class="persona" role="group" aria-label="View as">
+          <button type="button" id="view-patient" aria-pressed="true">Patient view</button>
+          <button type="button" id="view-coordinator" aria-pressed="false">Trial coordinator view</button>
+        </span>
+        <button type="button" id="reset-demo-btn" class="btn-reset">Reset Demo Vault</button>
+      </div>
     </header>
 
     <section class="card" style="margin-bottom:14px;" aria-labelledby="boundary-h">
