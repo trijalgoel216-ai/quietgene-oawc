@@ -45,7 +45,7 @@ export function laneFor(destination) {
  * :param keyConnected: True when an AI key is connected, so the model is hosted.
  * :return: Array of lanes with their events and a plain-words note.
  */
-export function lanesFrom(log = [], keyConnected = false) {
+export function lanesFrom(log = [], keyConnected = false, prior = 0) {
   const events = Array.isArray(log) ? log : [];
   const lanes = KNOWN.map((lane) => {
     const mine = events.filter((e) => laneFor(e.destination) === lane.id);
@@ -58,24 +58,27 @@ export function lanesFrom(log = [], keyConnected = false) {
       events: others, count: others.length, last: others[others.length - 1],
     });
   }
-  return lanes.map((lane) => ({ ...lane, note: noteFor(lane, keyConnected), wire: wireLabel(lane, keyConnected) }));
+  return lanes.map((lane) => ({ ...lane, note: noteFor(lane, keyConnected, prior), wire: wireLabel(lane, keyConnected, prior) }));
 }
 
 /**
  * The few words that sit on the wire itself. The wire is short, so this is short: the
  * whole sentence is in the lane's note and the whole request is in the table.
  */
-function wireLabel(lane, keyConnected) {
+function wireLabel(lane, keyConnected, prior = 0) {
   if (lane.count) return short(lane.last.text, 26);
   if (lane.id === "provider") return keyConnected ? "key connected, not read yet" : "no key connected";
-  return "nothing sent";
+  return prior > 0 ? "not recorded here" : "nothing sent";
 }
 
 /** The one line under a lane's name, in plain words. */
-function noteFor(lane, keyConnected) {
+function noteFor(lane, keyConnected, prior = 0) {
   if (lane.count) {
     const once = lane.count === 1 ? "1 request" : `${lane.count} requests`;
     return `${once} went, each one after you approved it`;
+  }
+  if (lane.id !== "provider" && prior > 0) {
+    return "Nothing recorded here, though earlier requests went before this view existed";
   }
   if (lane.id === "provider") {
     return keyConnected
@@ -162,10 +165,18 @@ export function renderBoundaryMap(doc, log, keyConnected, sentCount = 0) {
   const picture = doc.querySelector("#boundary-map");
   const table = doc.querySelector("#boundary-table");
   if (!picture && !table) return;
-  const lanes = lanesFrom(log, keyConnected);
-  // A vault saved before this view existed has a count but no log. Say so rather than
-  // let the picture and the guard log disagree in front of a visitor.
+  // A vault saved before this view existed has a count but no log. Say so under the
+  // picture, where it is read, rather than let the lines and the guard log below them
+  // disagree in front of a visitor.
   const prior = Math.max(0, Number(sentCount || 0) - (Array.isArray(log) ? log.length : 0));
-  if (picture) picture.innerHTML = mapSvg(lanes);
+  const lanes = lanesFrom(log, keyConnected, prior);
+  if (picture) picture.innerHTML = mapSvg(lanes) + priorLine(prior);
   if (table) table.innerHTML = mapTable(lanes, prior);
+}
+
+/** The visible sentence about requests this view could not record. Empty when there are none. */
+export function priorLine(prior = 0) {
+  if (!prior) return "";
+  const n = `${prior} earlier request${prior === 1 ? "" : "s"}`;
+  return `<p class="bm-note" style="margin:6px 0 0;">${n} went from this browser before this view existed, so ${prior === 1 ? "it is" : "they are"} not on the lines above. The guard log further down still lists ${prior === 1 ? "it" : "them"}.</p>`;
 }
