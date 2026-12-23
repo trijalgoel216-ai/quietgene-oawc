@@ -117,7 +117,7 @@
         </div>
       </div>
       <h1>BioPassport: your private genomics vault</h1>
-      <p style="margin: 0; font-size: 14px; color: #475569;">Find recruiting clinical trials that match your DNA test results, without giving anyone your name. Your name, your sharing token and your AI key stay in this browser. Only a gene name and a country leave, and only after you approve each request to <a href="https://trialnode-agent.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site.</p>
+      <p style="margin: 0; font-size: 14px; color: #475569;">Find recruiting clinical trials that match your DNA test results, without giving anyone your name. Your name, your sharing token, your AI key and your raw DNA file stay in this browser. To <a href="https://trialnode-agent.github.io/trialnode-oawc/" target="_blank" rel="noopener">TrialNode</a>, the partner trial-search site, only a gene name and a country go, and only after you approve each request. With an AI key connected, your markers also go to your own AI provider. The picture below shows what has really left.</p>
       <p style="margin: 12px 0 2px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:9px 16px;">Run guided demo (60 seconds, no AI key)</button></p>
       <div class="steps">
         <div class="step"><b>1.</b> Your DNA file stays in this browser. Only 4 positions are read from it.</div>
@@ -250,7 +250,7 @@
             <li><b>It does not tell you whether you can join a study.</b> It compares a study's own written rules about gene results with your result. Age, diagnosis, medicines and everything else on the study page are untouched, and the study team decides who joins.</li>
             <li><b>It does not prescribe or diagnose.</b> The CPIC lines are quoted from the guideline, for the setting the guideline names. Any change to a medicine is for the prescribing doctor.</li>
             <li><b>Its medicine table is small.</b> CYP2C19 with clopidogrel, citalopram, escitalopram and sertraline, and SLCO1B1 with simvastatin. Anything else returns "no entry" rather than a guess.</li>
-            <li><b>It cannot enrol you, contact a study team, or send your results anywhere.</b> Only a gene name and a country, or a study's public ID, ever leave, and only after you approve each request.</li>
+            <li><b>It cannot enrol you or contact a study team.</b> To a partner site, only a gene name and a country, or a study's public ID, ever go, and only after you approve each request. Your results themselves go to no partner site at all; with an AI key connected they go to your own AI provider, as the next line says.</li>
             <li><b>It is not a medical record.</b> What you put in stays in this browser's storage. Clearing your browser data clears it, and nothing is backed up.</li>
             <li><b>The AI part needs your own provider key,</b> and the model can be wrong about anything it is not reading from this page's tools. With a key connected the model runs on your provider's servers, not in this browser, so the markers it reads and the pre-screen verdict are sent to that provider under your own account. Your name, your token and the raw file are never sent there. With no key no AI provider is involved at all: the guided demo and the security tests run in plain code here, and the only thing that leaves is what you approve on a consent card, a gene name and a country to the trial site.</li>
           </ul>

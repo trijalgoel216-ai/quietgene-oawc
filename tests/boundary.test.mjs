@@ -101,3 +101,17 @@ test("requests made before this view existed are declared, not hidden", async ()
   renderBoundaryMap(doc, [{ at: "x", destination: "trialnode", text: "one" }], false, 1);
   assert.doesNotMatch(nodes["#boundary-table"].innerHTML, /earlier request/);
 });
+
+test("with earlier requests on record, no lane claims nothing was sent", async () => {
+  const { renderBoundaryMap, priorLine } = await import("../boundary-map.js");
+  const lanes = lanesFrom([], false, 2);
+  const registry = lanes.find((l) => l.id === "clinicaltrials");
+  assert.doesNotMatch(registry.note, /^Nothing sent yet$/);
+  assert.match(registry.note, /earlier requests went before this view existed/);
+  assert.equal(registry.wire, "not recorded here");
+  // The sentence is visible with the picture, not folded away inside the table.
+  const nodes = { "#boundary-map": { innerHTML: "" }, "#boundary-table": { innerHTML: "" } };
+  renderBoundaryMap({ querySelector: (sel) => nodes[sel] || null }, [], false, 2);
+  assert.match(nodes["#boundary-map"].innerHTML, /2 earlier requests went from this browser/);
+  assert.equal(priorLine(0), "");
+});

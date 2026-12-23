@@ -402,7 +402,8 @@ export class App {
     },
 
     // Compare a study's gene rules (TrialNode's prescreenCode) with the markers in this
-    // browser. Runs here, in code; the visitor's result is never sent anywhere.
+    // browser. The comparison runs here, in code, and the markers it reads go to no
+    // partner site; with a key connected the verdict is read by the hosted model.
     checkPrescreen(code) {
       const result = comparePrescreen(code, App.STATE.markers);
       if (result.ok) {
@@ -668,7 +669,7 @@ export class App {
       helpEl.textContent = isRevoked
         ? "External TrialNode matching is locked until you issue a new scoped token."
         : isOn
-          ? "Ready: only a gene name and a country can leave, and only after you approve each request."
+          ? "Ready: to a partner site, only a gene name and a country can go, and only after you approve each request. With an AI key connected, your markers also go to your own AI provider."
           : "Paused: Outbound TrialNode calls are blocked until you resume sharing.";
     }
 
@@ -701,7 +702,7 @@ export class App {
     const sentEl = document.querySelector("#wire-sent");
     if (sentEl) {
       sentEl.textContent =
-        "LAST REQUEST SENT TO TRIALNODE (exact text):\n" + App.STATE.lastOutboundPredicate +
+        "LAST REQUEST SENT FROM THIS BROWSER (exact text):\n" + App.STATE.lastOutboundPredicate +
         (App.STATE.guardEvents.length ? "\n\nGUARD DECISIONS:\n" + App.STATE.guardEvents.slice(0, 4).join("\n") : "");
     }
 

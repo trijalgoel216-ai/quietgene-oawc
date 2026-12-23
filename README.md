@@ -1,6 +1,6 @@
 # BioPassport
 
-BioPassport is a private genomics vault and an agentic website for the Open Agentic Web Challenge. It explains what your DNA test results mean for a medicine, using CPIC guidelines, and finds **real recruiting clinical trials** through its partner site [TrialNode](https://github.com/trijalgoel216-ai/trialnode-oawc), sending only a gene and a country, and only after you approve each request.
+BioPassport is a private genomics vault and an agentic website for the Open Agentic Web Challenge. It explains what your DNA test results mean for a medicine, using CPIC guidelines, and finds **real recruiting clinical trials** through its partner site [TrialNode](https://github.com/trijalgoel216-ai/trialnode-oawc), sending TrialNode only a gene and a country, and only after you approve each request. With an AI key connected the assistant's model is hosted, so the markers it reads go to that provider under your own account; with no key no model is involved.
 
 - **Live site:** https://trijalgoel216-ai.github.io/biopassport-oawc/
 - **Demo data:** "Elena Rossi" and her results are made up. The trial search is real.
@@ -33,7 +33,7 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 ```shell
 node --test --test-force-exit tests/*.test.mjs
 ```
-39 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
+40 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
 
 ```shell
 node tests/sites-agree.mjs
