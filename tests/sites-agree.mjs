@@ -18,9 +18,10 @@ import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen } fro
 // TRIALNODE_READER points this at another copy, which is how the check itself is tested.
 const TRIALNODE = process.env.TRIALNODE_READER || "https://trialnode-agent.github.io/trialnode-oawc/prescreen.js";
 
-// Criteria copied word for word from three recruiting studies, 21 Dec 2026: one that
-// picks by how fast a medicine is processed, one that picks by what a report found, and
-// one gene therapy with bars that decide entry first.
+// Criteria copied word for word from four recruiting studies: one that picks by how fast
+// a medicine is processed, one that picks by what a report found, and one gene therapy
+// with bars that decide entry first (all read 21 Dec 2026), plus the exon-44 study that
+// exposed a reader bug on 22 Dec, which is the study this check exists for.
 const CASES = [
   {
     nctId: "NCT05926271",
@@ -39,6 +40,12 @@ const CASES = [
     criteria: "Inclusion Criteria:\n\n* Negative for AAV antibodies.\n\nExclusion Criteria:\n\n* Current or prior treatment with an approved or investigational gene transfer drug.\n* Established clinical diagnosis of DMD that is associated with any deletion mutation invariant or variant predicted to not express exons 1 to 11 or, exons 42 to 45, or exons 57 to 69, inclusive, in the DMD gene as documented by a genetic report",
     markers: [{ gene: "DMD", report: "one_pathogenic", exon: 44 }],
     expectVerdict: "gene_rules_not_met",
+  },
+  {
+    nctId: "NCT07587242",
+    criteria: "Key Inclusion Criteria:\n\n* Ambulatory males with clinical and genetic diagnosis of DMD\n* Acceptable genetic test confirming dystrophin gene mutation amenable to exon 44 skipping\n\nKey Exclusion Criteria:\n\n* Previous treatment cell or gene therapy.",
+    markers: [{ gene: "DMD", report: "one_pathogenic", exon: 44 }],
+    expectVerdict: "gene_rules_met",
   },
 ];
 

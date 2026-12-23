@@ -33,7 +33,7 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 ```shell
 node --test --test-force-exit tests/*.test.mjs
 ```
-27 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
+28 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, and the chat's rendering of star alleles.
 
 ```shell
 node tests/sites-agree.mjs
