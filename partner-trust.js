@@ -102,7 +102,8 @@ export function explain(verdict, results = []) {
     return "TrialNode is publishing the same files that were checked, so its replies are allowed through to the assistant.";
   }
   if (verdict === "changed") {
-    return `${moved.join(" and ")} is not the file that was checked, so nothing from TrialNode reaches the assistant until someone looks at what changed. A change is not proof of an attack: the site may simply have been updated, and the hash on record then has to be made again on purpose.`;
+    const many = moved.length > 1;
+    return `${moved.join(" and ")} ${many ? "are not the files" : "is not the file"} that ${many ? "were" : "was"} checked, so nothing from TrialNode reaches the assistant until someone looks at what changed. A change is not proof of an attack: the site may simply have been updated, and the hash on record then has to be made again on purpose.`;
   }
   return `${missing.join(" and ")} could not be read just now, so this browser cannot tell whether TrialNode has changed. It will not pass replies to the assistant on a maybe.`;
 }

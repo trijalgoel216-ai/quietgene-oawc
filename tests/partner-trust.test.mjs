@@ -87,3 +87,12 @@ test("both of TrialNode's pinned files are named, with a full-length hash each",
     assert.ok(pin.what.length > 10, "each pinned file says what it decides");
   }
 });
+
+test("two changed files are described in the plural", async () => {
+  const pins = [await pinFor("agent-manifest.json", "a"), await pinFor("trialnode.network.json", "b")];
+  const { verdict, results } = await checkPinned(async () => served("something else"), subtle, pins);
+  assert.equal(verdict, "changed");
+  const said = explain(verdict, results);
+  assert.match(said, /are not the files that were checked/);
+  assert.doesNotMatch(said, /is not the file that was checked/);
+});
