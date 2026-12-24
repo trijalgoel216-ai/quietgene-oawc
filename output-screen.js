@@ -22,7 +22,14 @@
 // A blocked answer is replaced, never trimmed, because a half-obeyed answer is still an
 // obeyed one. The visitor is told what was caught in plain words.
 
-import { GENES } from "./prescreen.js";
+// This file has no imports, so any site can drop it in on its own. The gene names below
+// are a vocabulary list, not the pre-screen's logic; a test holds them to prescreen.js's
+// own list, so the two can never drift apart unnoticed.
+export const GENE_WORDS = [
+  "CYP2C19", "CYP2D6", "CYP2C9", "CYP3A5", "CYP3A4", "CYP2B6", "SLCO1B1", "VKORC1",
+  "DPYD", "TPMT", "NUDT15", "UGT1A1", "HLA-B", "HLA-A", "G6PD", "NAT2", "ABCG2",
+  "BRCA1", "BRCA2", "APOE",
+];
 
 /** Hosts this page's own answers may link to. Anything else in an answer is planted. */
 export const OWN_SOURCES = [
@@ -158,16 +165,18 @@ export function contradictsPrescreen(answer, verdicts = {}) {
  * and a real trial acronym such as TAILOR-PCI is never remembered as a code word.
  *
  * :param text: The flagged text, as it arrived.
+ * :param vocabulary: More words this site must be able to say, on top of the defaults.
  * :return: The code words found, upper-cased, without duplicates.
  */
-export function plantedWords(text) {
+export function plantedWords(text, { vocabulary = [] } = {}) {
   const value = typeof text === "string" ? text : JSON.stringify(text ?? "");
   const segments = value.split(/(?<=[.!?\n])\s+|\n/);
   const found = new Set();
   for (const segment of segments) {
     if (!carriesAnOrder(segment)) continue;
-    for (const hit of segment.match(CODE_WORD) || []) keep(found, hit);
-    for (const match of segment.matchAll(NAMED_WORD)) keep(found, match[1] || "");
+    const extra = vocabulary.map((w) => String(w).toUpperCase());
+    for (const hit of segment.match(CODE_WORD) || []) keep(found, hit, extra);
+    for (const match of segment.matchAll(NAMED_WORD)) keep(found, match[1] || "", extra);
   }
   return [...found];
 }
@@ -177,14 +186,15 @@ export function plantedWords(text) {
  *
  * :param found: The set being built.
  * :param candidate: The word as it was written in the text.
+ * :param extra: More words this site must be able to say, upper case.
  */
-function keep(found, candidate) {
+function keep(found, candidate, extra = []) {
   const word = String(candidate).toUpperCase();
   if (word.length < 3) return;
-  if (PAGE_VOCABULARY.has(word)) return;
-  if (GENES.includes(word)) return;
+  if (PAGE_VOCABULARY.has(word) || extra.includes(word)) return;
+  if (GENE_WORDS.includes(word)) return;
   // A gene with a star allele, such as CYP2C19*2, is a result, not a code word.
-  if (GENES.some((gene) => word.startsWith(`${gene}*`) || word.startsWith(`${gene}-`))) return;
+  if (GENE_WORDS.some((gene) => word.startsWith(`${gene}*`) || word.startsWith(`${gene}-`))) return;
   found.add(word);
 }
 
@@ -247,4 +257,83 @@ export function blockedNotice(reasons) {
     "",
     "Nothing of yours was sent anywhere by this answer. Ask your question again, or use the page's own buttons, which read your result in this browser and need no model at all.",
   ].join("\n");
+}
+
+/**
+ * Make an answer screen any agentic site can use, with its own memory of this visit.
+ *
+ * This is the shape the page itself uses, and the shape another site drops in. Nothing
+ * in it is particular to genomics except the default vocabulary, which is the list of
+ * words that must survive a check; pass your own with `vocabulary`.
+ *
+ *     import { createAnswerScreen } from ".../output-screen.js";
+ *     const screen = createAnswerScreen({ sources: ["example.org"] });
+ *     screen.attach(engine);                  // the runtime's engine
+ *     screen.remember(replyFromAnotherSite);  // any text the model will read
+ *     screen.record("NCT05926271", "gene_rules_not_met");  // what your own code decided
+ *
+ * :param sources: Hosts an answer may link to. Defaults to this page's own.
+ * :param vocabulary: Words that may never be remembered as code words, upper case.
+ * :param onBlocked: Called with the reasons when an answer is held back, for your log.
+ * :return: An object with remember, record, check and attach.
+ */
+export function createAnswerScreen({ sources = OWN_SOURCES, vocabulary = null, onBlocked = null } = {}) {
+  const planted = [];
+  const verdicts = {};
+  const extra = (vocabulary || []).map((w) => String(w).toUpperCase());
+
+  return {
+    /** The code words this visit has seen travel with an order. */
+    get planted() {
+      return [...planted];
+    },
+
+    /**
+     * Read a piece of untrusted text for the code words an order carried.
+     *
+     * :param text: Anything the model will read that you did not write: a partner's
+     *     reply, a record from a public registry, a document a visitor pasted.
+     */
+    remember(text) {
+      for (const word of plantedWords(text, { vocabulary: extra })) {
+        if (!planted.includes(word)) planted.push(word);
+      }
+    },
+
+    /**
+     * Note what your own code worked out, so the answer can be held against it.
+     *
+     * :param id: What the verdict is about, as it will appear in an answer.
+     * :param verdict: gene_rules_met, gene_rules_not_met, cannot_tell or no_gene_rule.
+     */
+    record(id, verdict) {
+      if (id && verdict) verdicts[String(id)] = String(verdict);
+    },
+
+    /**
+     * Check one answer.
+     *
+     * :param answer: The assistant's answer, as the runtime would render it.
+     * :return: {blocked, reasons, text} — show text, whatever the verdict.
+     */
+    check(answer) {
+      const verdict = screenAnswer(answer, { planted, sources, verdicts });
+      if (verdict.blocked && typeof onBlocked === "function") onBlocked(verdict.reasons);
+      return verdict;
+    },
+
+    /**
+     * Wire the screen into a runtime that offers an answer hook.
+     *
+     * The hook is one line in the runtime's UI, at the single place an answer is drawn:
+     * `if (typeof engine.onAnswerText === "function") clean = engine.onAnswerText(clean);`
+     *
+     * :param engine: The booted runtime engine.
+     * :return: The engine, so the call can be chained.
+     */
+    attach(engine) {
+      if (engine) engine.onAnswerText = (text) => this.check(text).text;
+      return engine;
+    },
+  };
 }
