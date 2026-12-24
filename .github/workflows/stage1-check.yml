@@ -90,3 +90,5 @@ jobs:
         run: node tests/sites-agree.mjs
       - name: Check the colour contrast
         run: node tests/contrast.mjs
+      - name: Check the runtime is the organisers' own, but for the edits it names
+        run: node tests/runtime-untouched.mjs

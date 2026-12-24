@@ -347,7 +347,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // The Connect buttons need an https page (or this computer's own address) in its own tab.
   const canConnect = OpenRouterConnect.isAvailable();
   const canConnectOtari = OtariConnect.isAvailable();
-  const connectNames = [canConnectOtari && "Connect with Otari", canConnect && "Connect with OpenRouter"].filter(Boolean).join(" or ");
+  const connectNames = [canConnectOtari && "Connect with Otari (US or EU)", canConnect && "Connect with OpenRouter"].filter(Boolean).join(" or ");
   const setupMessage = connectNames
     ? `To start, connect an AI provider. In ⚙ ${AI_MODEL_SETTINGS_LABEL}, select ${connectNames}. Or choose a provider, create a key on its site, paste it into the API key field and select Save and start. Your key is saved in this browser.`
     : `To start, add an AI provider key. In ⚙ ${AI_MODEL_SETTINGS_LABEL}, choose a provider, create a key on its site, and paste it into the API key field. Then select Save and start. Your key is saved in this browser.`;
@@ -391,11 +391,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       <div class="ns-start-actions">
         <button id="ns-apply">Save and start</button>
         ${canConnectOtari ? `<span class="ns-or">or</span>
-        <button id="ns-connect-otari" type="button">Connect with Otari</button>` : ""}
+        <button id="ns-connect-otari" type="button">Connect with Otari (US)</button>
+        <button id="ns-connect-otari-eu" type="button">Connect with Otari (EU)</button>` : ""}
         ${canConnect ? `<span class="ns-or">or</span>
         <button id="ns-connect-openrouter" type="button">Connect with OpenRouter</button>` : ""}
       </div>
-      ${canConnectOtari ? `<div class="ns-hint">Connect with Otari: sign in to otari.ai and approve a key for this site, with nothing to copy. You choose its spending limit and when it expires.</div>` : ""}
+      ${canConnectOtari ? `<div class="ns-hint">Connect with Otari: pick the region your Otari account is in, sign in to otari.ai and approve a key for this site, with nothing to copy. You choose its spending limit and when it expires.</div>` : ""}
       ${canConnect ? `<div class="ns-hint">Connect with OpenRouter: sign in and approve a key for this site, with nothing to copy. It uses a free model, which has a daily limit.</div>` : ""}
       <details class="ns-settings-advanced">
         <summary>Advanced settings (optional)</summary>
@@ -669,10 +670,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (!result) throw new Error("The agent turn ended without a result.");
       turnStatusController.finalAnswerStarted();
       let clean = visibleText(result.text);
-      // BioPassport addition to the runtime: the page may check the answer itself before
-      // it is shown. Set engine.onAnswerText to a function that takes the text and
-      // returns what should be shown. This is the only place an answer is rendered, so a
-      // held-back answer has no second path to the screen.
+      // BioPassport edit: the page may check the answer itself before it is shown. Set
+      // engine.onAnswerText to a function that takes the text and returns what should be
+      // shown. This is the only place an answer is rendered, so a held-back answer has no
+      // second path to the screen. See README.md, "BioPassport edits".
       if (typeof engine.onAnswerText === "function") clean = engine.onAnswerText(clean);
       // Always show the cleaned text — never the raw answer or retained streamed text
       // (which could be an AAOSA envelope / cruse-ui JSON). Empty is fine: widgets carry the turn.
@@ -1443,9 +1444,14 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     "click",
     OpenRouterConnect.connect.bind(OpenRouterConnect, keyLabel, setProfileHint),
   );
+  // An Otari account belongs to one region, and each region has its own sign-in.
   root.querySelector("#ns-connect-otari")?.addEventListener(
     "click",
-    OtariConnect.connect.bind(OtariConnect, setProfileHint),
+    OtariConnect.connect.bind(OtariConnect, setProfileHint, "us"),
+  );
+  root.querySelector("#ns-connect-otari-eu")?.addEventListener(
+    "click",
+    OtariConnect.connect.bind(OtariConnect, setProfileHint, "eu"),
   );
   profileEl.addEventListener("change", () => {
     const id = profileEl.value;
