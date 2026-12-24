@@ -42,6 +42,11 @@ const pairs = [
   ["reuse snippet, code on dark", "#e2e8f0", "#0f172a", 4.5],
   ["reuse badge, a bar it cannot answer", "#334155", "#f8fafc", 4.5],
   ["trial list, a genetic test or unclear kind", "#475569", "#ffffff", 4.5],
+  ["counter number, plain", "#0f172a", "#f8fafc", 4.5],
+  ["counter number, nothing has left", "#15803d", "#f8fafc", 4.5],
+  ["counter number, something has left", "#b91c1c", "#f8fafc", 4.5],
+  ["counter label", "#334155", "#f8fafc", 4.5],
+  ["counter note", "#475569", "#f8fafc", 4.5],
   ["reuse badge, link to the study's criteria", "#1d4ed8", "#f8fafc", 4.5],
 ];
 let failures = 0;
