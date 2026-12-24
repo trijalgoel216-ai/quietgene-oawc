@@ -319,10 +319,10 @@
           <ul style="font-size:13px; color:#334155; margin:0; padding-left:18px; line-height:1.6;">
             <li><a href="agent-manifest.json">agent-manifest.json</a> — what the three agents are and what each may do.</li>
             <li><a href="biopassport.network.json">biopassport.network.json</a> — the instructions the agents are given, and the six website actions.</li>
-            <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
+            <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 166 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 169 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>
@@ -348,7 +348,7 @@ screen.attach(engine);                   // one line in the runtime, see the pag
 screen.remember(replyFromAnotherSite);   // text the model will read that you did not write</code></pre>
 
           <h3 style="font-size:13px; margin:14px 0 4px;">3. A CPIC lookup for any agent</h3>
-          <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site's bridge answers <code>lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line and its source out. It reads the public table only and never a visitor's vault. It is listed in <a href="agent-mcp.json">agent-mcp.json</a> as an MCP tool.</p>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site answers <code>website_lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line, its strength and its source out. It reads the public table only and never a visitor's vault. It is declared in <a href="biopassport.network.json">biopassport.network.json</a> and given to the <code>pgx_explainer</code> agent in <a href="agent-manifest.json">agent-manifest.json</a>. <a href="CPIC-LOOKUP.md">What it answers, and what it will not do</a>.</p>
         </section>
 
         <section class="card">

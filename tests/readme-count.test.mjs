@@ -80,3 +80,49 @@ test("the README's count of security cases is the number the runner has", async 
     `README says ${stated[1]} cases; the counter says ${GUARD_CASES}.`
   );
 });
+
+// ---- What the page says a file holds, against what that file holds. ----
+//
+// The page told a judge that the CPIC lookup was "listed in agent-mcp.json as an MCP
+// tool". That file declares no tools at all and says available: false, so a judge who
+// followed the link found the opposite of what the sentence promised. A claim about a
+// file a reader can open in one click is the cheapest kind to disprove.
+
+test("the page's claim about agent-mcp.json matches that file", () => {
+  const page = readFileSync(join(here, "..", "index.html"), "utf8");
+  const mcp = JSON.parse(readFileSync(join(here, "..", "agent-mcp.json"), "utf8"));
+  const declaresTools = Array.isArray(mcp.tools) && mcp.tools.length > 0;
+  if (!declaresTools) {
+    for (const claim of ["as an MCP tool", "the same actions as MCP tools", "listed in <a href=\"agent-mcp.json\""]) {
+      assert.ok(!page.includes(claim), `agent-mcp.json declares no tools, so the page must not say "${claim}"`);
+    }
+    assert.match(page, /declares no tools/, "the page should say plainly that it declares none");
+    assert.match(page, /available: false/, "and quote what the file actually says");
+  }
+  assert.ok(mcp.available === declaresTools || mcp.available === false,
+    "a file that advertises no endpoint should not claim to be available");
+});
+
+test("every shared piece the page offers links a document that exists", () => {
+  const page = readFileSync(join(here, "..", "index.html"), "utf8");
+  const panel = page.slice(page.indexOf("Three pieces you can take"));
+  const docs = [...panel.matchAll(/href="([A-Z-]+\.md)"/g)].map((m) => m[1]);
+  assert.equal(new Set(docs).size, 3, `expected one document per piece, found ${docs.join(", ")}`);
+  for (const doc of new Set(docs)) {
+    const text = readFileSync(join(here, "..", doc), "utf8");
+    assert.ok(text.length > 400, `${doc} is too short to tell anyone how to use the piece`);
+  }
+});
+
+test("the CPIC document's table is the table the code holds", async () => {
+  const { DRUG_GENE_RULES } = await import("../cpic.js");
+  const doc = readFileSync(join(here, "..", "CPIC-LOOKUP.md"), "utf8");
+  const pairs = [...new Set(DRUG_GENE_RULES.map((r) => `${r.gene} | ${r.drug}`))];
+  for (const pair of pairs) {
+    assert.ok(doc.includes(`| ${pair} |`), `the document is missing the pair ${pair}`);
+  }
+  const claimed = doc.match(/(\d+) rows across (?:\d+) genes and (\d+) gene–medicine pairs/);
+  assert.ok(claimed, "the document should say how many rows and pairs the table has");
+  assert.equal(Number(claimed[1]), DRUG_GENE_RULES.length, "the row count is stale");
+  assert.equal(Number(claimed[2]), pairs.length, "the pair count is stale");
+});
