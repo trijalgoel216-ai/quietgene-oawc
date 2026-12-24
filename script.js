@@ -918,13 +918,13 @@ export class App {
 
     if (pillEl) {
       pillEl.className = `status-pill ${isRevoked ? "status-revoked" : isOn ? "status-on" : "status-off"}`;
-      pillEl.textContent = isRevoked ? "✕ TOKEN REVOKED" : isOn ? "● SHARING ON" : "❚❚ SHARING PAUSED";
+      pillEl.textContent = isRevoked ? "Token revoked" : isOn ? "Sharing is on" : "Sharing is paused";
     }
 
     if (tokenEl) {
       tokenEl.textContent = isRevoked
         ? `Token: REVOKED (v${App.STATE.version})`
-        : `Active Token: ${App.STATE.activeShareToken} (v${App.STATE.version})`;
+        : `Your sharing token: ${App.STATE.activeShareToken} (version ${App.STATE.version})`;
     }
 
     if (helpEl) {
@@ -948,7 +948,7 @@ export class App {
     const blockedEl = document.querySelector("#wire-blocked");
     if (blockedEl) {
       blockedEl.textContent =
-        "KEPT IN THIS BROWSER (never sent to TrialNode or the AI model):\n" +
+        "Kept in this browser, and sent to no one:\n" +
         JSON.stringify(
           {
             name: App.STATE.privateFullName.replace(" (NEVER SHARED EXTERNALLY)", ""),
@@ -964,8 +964,8 @@ export class App {
     const sentEl = document.querySelector("#wire-sent");
     if (sentEl) {
       sentEl.textContent =
-        "LAST REQUEST SENT FROM THIS BROWSER (exact text):\n" + App.STATE.lastOutboundPredicate +
-        (chainLines(App.STATE.guardLog).length ? "\n\nGUARD DECISIONS:\n" + chainLines(App.STATE.guardLog).slice(0, 4).join("\n") : "");
+        "The last request this browser sent, word for word:\n" + App.STATE.lastOutboundPredicate +
+        (chainLines(App.STATE.guardLog).length ? "\n\nWhat the guard decided:\n" + chainLines(App.STATE.guardLog).slice(0, 4).join("\n") : "");
     }
 
     const countryEl = document.querySelector("#country-select");
@@ -1076,7 +1076,7 @@ export const GuidedDemo = {
         GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
       }
       await GuidedDemo.rareDiseaseLeg();
-      GuidedDemo.log('Next: load your own raw DNA file (or the made-up sample) in "Your Local Genomic Markers", press "Run security tests" to see attacks blocked, or press "Trial coordinator view" to see what the partner received.');
+      GuidedDemo.log('Next: load your own raw DNA file (or the made-up sample) under "Your results", press "Run security tests" to see attacks blocked, or press "Trial coordinator view" to see what the partner received.');
     } finally {
       GuidedDemo.running = false;
     }

@@ -172,7 +172,7 @@
           <button type="button" id="view-patient" aria-pressed="true">Patient view</button>
           <button type="button" id="view-coordinator" aria-pressed="false">Trial coordinator view</button>
         </span>
-        <button type="button" id="reset-demo-btn" class="btn-reset">Reset Demo Vault</button>
+        <button type="button" id="reset-demo-btn" class="btn-reset">Start the demo again</button>
       </div>
     </header>
 
@@ -221,8 +221,8 @@
       <aside class="sticky-vault">
         <section class="card">
           <h2>
-            <span>Your Local Genomic Markers</span>
-            <span style="font-size: 11px; font-weight: 500; color: #64748b;">Saved in browser</span>
+            <span>Your results</span>
+            <span style="font-size: 11px; font-weight: 500; color: #64748b;">Read and kept in this browser</span>
           </h2>
           <ul id="marker-list" class="marker-grid"></ul>
           <button type="button" id="doctor-sheet-btn" class="btn-reset" style="margin-bottom:8px;">Sheet for your doctor (print or save as PDF)</button>
@@ -267,8 +267,8 @@
 
         <section class="card">
           <h2>
-            <span>Sharing and privacy inspector</span>
-            <span id="sharing-pill" class="status-pill status-on">● SHARING ON</span>
+            <span>What can be shared, and with whom</span>
+            <span id="sharing-pill" class="status-pill status-on">Sharing is on</span>
           </h2>
           <div class="control-box">
             <div id="token-status" style="font-weight: 600; font-size: 13px; margin-bottom: 4px;">Loading vault…</div>
@@ -286,7 +286,7 @@
             <div class="wire-box wire-blocked" id="wire-blocked"></div>
             <div class="wire-box wire-sent" id="wire-sent"></div>
           </div>
-          <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">Activity log:</strong>
+          <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">What this page did, most recent first:</strong>
           <ul id="audit-log" class="audit-list" aria-label="Activity log"></ul>
         </section>
 
