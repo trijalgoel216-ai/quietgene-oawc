@@ -1,6 +1,6 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
 import { renderBoundaryMap } from "./boundary-map.js";
-import { renderCounters } from "./counters.js";
+import { renderCounters, renderImpact } from "./counters.js";
 import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js";
 import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js";
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
@@ -532,6 +532,18 @@ export class App {
       const result = comparePrescreen(code, App.STATE.markers);
       if (result.ok) {
         App.STATE.lastPrescreen = { nctId: result.nctId, verdict: result.verdict, summary: result.summary };
+        // A running tally of what this browser has pre-screened against the visitor's own
+        // result. Only this path counts: the guided demo's rare-disease leg compares an
+        // example report, and calling that "your result" would not be true.
+        const tally = App.STATE.prescreenTally || { total: 0, ruledOut: 0, fits: 0, cannotTell: 0, seen: [] };
+        if (!tally.seen.includes(result.nctId)) {
+          tally.seen.push(result.nctId);
+          tally.total += 1;
+          if (result.verdict === "gene_rules_not_met") tally.ruledOut += 1;
+          else if (result.verdict === "gene_rules_met") tally.fits += 1;
+          else if (result.verdict === "cannot_tell") tally.cannotTell += 1;
+        }
+        App.STATE.prescreenTally = tally;
         App.logAudit(`Pre-screen of ${result.nctId} ran in this browser: ${result.verdict.replace(/_/g, " ")}. Your result was not sent.`);
       }
       return result;
@@ -766,6 +778,7 @@ export class App {
     if (typeof document === "undefined") return;
     renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
     renderCounters(document, App.STATE, App.STATE.markers, App.keyConnected);
+    renderImpact(document, App.STATE.prescreenTally);
     App.renderPartnerTrust();
     App.renderLogChain();
 

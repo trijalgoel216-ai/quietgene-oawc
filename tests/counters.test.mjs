@@ -139,3 +139,37 @@ test("the security runner really has that many cases, and they all pass", async 
   const failed = rows.filter((r) => !r.pass).map((r) => r.name);
   assert.deepEqual(failed, [], `these cases do not pass: ${failed.join("; ")}`);
 });
+
+test("nothing pre-screened means no sentence at all", async () => {
+  const { impactLine } = await import("../counters.js");
+  assert.equal(impactLine({ total: 0 }), "");
+  assert.equal(impactLine(null), "");
+  assert.equal(impactLine(undefined), "");
+});
+
+test("the sentence says only what the page can show, never a saving", async () => {
+  // Rivals show money recovered. Nothing here can know what a visitor saved in hours,
+  // money or journeys, so the sentence claims none of it.
+  const { impactLine } = await import("../counters.js");
+  for (const tally of [{ total: 3, ruledOut: 2, fits: 1 }, { total: 1, ruledOut: 0, fits: 1 }, { total: 4, ruledOut: 2, fits: 1, cannotTell: 1 }]) {
+    const line = impactLine(tally);
+    assert.doesNotMatch(line, /hour|minute|money|\$|saved|savings|trip|journey|travel|wasted/i, line);
+    assert.match(line, /the study team still decides who joins/i);
+  }
+});
+
+test("the counts in the sentence add up to the studies read", async () => {
+  const { impactLine } = await import("../counters.js");
+  assert.match(impactLine({ total: 3, ruledOut: 2, fits: 1 }), /gene rules of 3 studies/);
+  assert.match(impactLine({ total: 3, ruledOut: 2, fits: 1 }), /does not fit 2 and it fits 1/);
+  // One left over is named rather than quietly dropped.
+  assert.match(impactLine({ total: 4, ruledOut: 2, fits: 1, cannotTell: 1 }), /1 asks for something this passport does not hold/);
+  assert.match(impactLine({ total: 2, ruledOut: 0, fits: 0, cannotTell: 2 }), /they ask for something this passport does not hold/);
+});
+
+test("one study is written in the singular", async () => {
+  const { impactLine } = await import("../counters.js");
+  assert.match(impactLine({ total: 1, ruledOut: 1 }), /gene rules of 1 study\b/);
+  assert.match(impactLine({ total: 1, ruledOut: 1 }), /does not fit it\b/);
+  assert.match(impactLine({ total: 1, fits: 1 }), /it fits it\b/);
+});

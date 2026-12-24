@@ -70,6 +70,7 @@
       .sitenav a:hover, .sitenav a:focus { color: #1d4ed8; text-decoration: underline; }
       .try-break { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #334155; }
       .sitenav .nav-brand { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; margin-right: auto; }
+      .impact-line { margin: 10px 0 0; padding: 9px 12px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; font-size: 14px; color: #14532d; }
       .why { margin: 10px 0 0; font-size: 13px; color: #334155; line-height: 1.6; max-width: 78ch; }
       .counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
       @media (max-width: 700px) { .counters { grid-template-columns: repeat(2, 1fr); } }
@@ -160,6 +161,7 @@
       <p style="margin: 14px 0 6px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:10px 18px;">Run the 60-second demo (no AI key needed)</button></p>
       <p class="demo-note"><span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span></p>
       <div class="counters" id="counters" aria-label="What this page has done so far"></div>
+      <p class="impact-line" id="impact-line" aria-live="polite" hidden></p>
       <details class="hdr-more">
         <summary>Why this matters, and what stays in the browser</summary>
         <p style="margin: 8px 0 0; font-size: 13px; color: #475569;">Fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
@@ -328,7 +330,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 113 automated checks and 47 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 117 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>
