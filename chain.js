@@ -70,8 +70,14 @@ export function lines(log) {
 export async function verifyChain(log, subtle) {
   const { entries, head, total } = normalize(log);
   const linked = entries.filter((e) => !e.unchained);
+  const legacy = entries.length - linked.length;
+  // Lines from a vault saved before the chain existed are shown in the log but were never
+  // hashed. Filtering them out quietly would make the check look like it covered them.
+  const legacyNote = legacy
+    ? ` ${legacy} older ${legacy === 1 ? "line was" : "lines were"} written before this page chained its log, so ${legacy === 1 ? "it is" : "they are"} shown but cannot be checked.`
+    : "";
   if (!linked.length) {
-    return { ok: true, checked: 0, reason: "Nothing has been written to this log yet." };
+    return { ok: true, checked: 0, legacy, reason: `Nothing chained has been written to this log yet.${legacyNote}` };
   }
   // entries are newest first, so walk them oldest first.
   const oldestFirst = [...linked].reverse();
@@ -90,13 +96,18 @@ export async function verifyChain(log, subtle) {
     return { ok: false, checked: linked.length, brokenAt: linked[0].seq, reason: "The newest entry is not the head of the chain, so an entry was removed from the end." };
   }
   const dropped = total - linked.length;
+  const many = linked.length !== 1;
+  const kept = many
+    ? `All ${linked.length} chained entries are consecutive and unchanged`
+    : "The one chained entry is unchanged";
   return {
     ok: true,
     checked: linked.length,
     dropped,
+    legacy,
     reason: dropped > 0
-      ? `The ${linked.length} entries kept here are consecutive and unchanged. ${dropped} older ${dropped === 1 ? "entry has" : "entries have"} fallen out of the window this page keeps, and cannot be checked from here.`
-      : `All ${linked.length} entries are consecutive and unchanged, and none has fallen out of the window.`,
+      ? `${kept}. ${dropped} older ${dropped === 1 ? "entry has" : "entries have"} fallen out of the window this page keeps, and cannot be checked from here.${legacyNote}`
+      : `${kept}, and none has fallen out of the window.${legacyNote}`,
   };
 }
 

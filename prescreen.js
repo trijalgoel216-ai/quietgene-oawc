@@ -323,6 +323,37 @@ export function prescreenCode(nctId, rules, therapyNotes = []) {
   return [nctId, ...parts].join(" ");
 }
 
+
+// A study's GENETIC intervention can be a therapy or a test. Only the name says which, so
+// this reads the name and says plainly when it cannot tell, rather than guessing.
+//   NCT06943586 "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" is a test, even
+//   though the word therapy is in it. NCT05262803 "CYP2C19*2/*3" is a genotype, so a test.
+const THERAPY_NAMES = /\bgene therapy|\bcell therapy|gene transfer|\bAAV\b|adeno-?associated|lentivir|\bvector\b|transduc|\bCAR[- ]?T\b|CRISPR|gene editing|antisense|oligonucleotide|\bsiRNA\b|\bmRNA\b/i;
+const TEST_NAMES = /genotyp|sequenc|pharmacogen|\bassay\b|\btesting\b|\bpanel\b|screening|\bvariant/i;
+// A bare allele or marker as the intervention's name, such as "CYP2C19*2/*3" or "rs4244285".
+const MARKER_NAME = /\*\d+|\brs\d{3,}\b/i;
+
+/**
+ * Decide what a study's GENETIC interventions are.
+ *
+ * :param interventions: The study's interventions, as ClinicalTrials.gov lists them.
+ * :return: {isGeneTherapy, geneticKind} where geneticKind is "gene_or_cell_therapy",
+ *     "genetic_test", "unclear", or "" when the study lists no GENETIC intervention.
+ */
+export function geneticKind(interventions = [], title = "") {
+  const names = interventions.filter((i) => i?.type === "GENETIC").map((i) => String(i.name || ""));
+  if (!names.length) return { isGeneTherapy: false, geneticKind: "" };
+  // A product code tells you nothing on its own: NCT06138639 lists SGT-003, and only the
+  // study's own title says it is a gene therapy. Both are the study's words, not a guess,
+  // so both are read. A therapy guided by a genotype is still a therapy, so a therapy
+  // phrase anywhere wins. The therapy phrases are specific: the bare word "therapy"
+  // appears in plenty of test names and decides nothing.
+  const words = [...names, String(title || "")];
+  if (words.some((n) => THERAPY_NAMES.test(n))) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
+  if (words.some((n) => TEST_NAMES.test(n) || MARKER_NAME.test(n))) return { isGeneTherapy: false, geneticKind: "genetic_test" };
+  return { isGeneTherapy: false, geneticKind: "unclear" };
+}
+
 export function readStudy(study) {
   const p = study?.protocolSection || {};
   const id = p.identificationModule?.nctId || "";
@@ -339,9 +370,10 @@ export function readStudy(study) {
     geneticRules: rules,
     otherGeneMentions: otherMentions,
     therapyNotes,
-    // ClinicalTrials.gov's own word for a gene or cell therapy is the intervention type
-    // GENETIC. This is read from the study record, never guessed from the title.
-    isGeneTherapy: interventions.some((i) => i.type === "GENETIC"),
+    // ClinicalTrials.gov files genotyping and sequencing under the same intervention type
+    // as gene therapy, GENETIC, so the type alone cannot tell them apart. Calling a
+    // CYP2C19 genotyping study a gene therapy would be a real error to show a patient.
+    ...geneticKind(interventions, p.identificationModule?.briefTitle),
     prescreenCode: prescreenCode(id, rules, therapyNotes),
     hasGeneticRule: rules.length > 0,
     hasPhenotypeRule: rules.some((r) => r.kind === "phenotype"),

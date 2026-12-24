@@ -976,7 +976,9 @@ export const GuidedDemo = {
     const tidy = (t) => (t.length >= 200 ? `${t.replace(/\s+\S*$/, "")}…` : t);
     const quote = r.geneticRules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} "${escapeHtml(tidy(g.text))}"`).join("; ");
     GuidedDemo.log(`<a href="https://clinicaltrials.gov/study/${study.id}" target="_blank" rel="noopener">${escapeHtml(study.id)}</a> ${escapeHtml(study.title)}` +
-      `${r.isGeneTherapy ? ' <span class="ok">gene or cell therapy</span>' : ""}` +
+      `${r.geneticKind === "gene_or_cell_therapy" ? ' <span class="ok">gene or cell therapy</span>' : ""}` +
+      `${r.geneticKind === "genetic_test" ? ' <span class="muted">genetic test</span>' : ""}` +
+      `${r.geneticKind === "unclear" ? ' <span class="muted">genetic, kind not stated</span>' : ""}` +
       `${quote ? `<br>Its own rules about a genetic report: it ${quote}.` : "<br>It lists no rule a genetic report can answer."}` +
       `${r.therapyNotes.length ? `<br><b>Decided before any gene result:</b> ${r.therapyNotes.map((n) => escapeHtml(n.kind)).join("; ")}.` : ""}`);
     const example = [GuidedDemo.EXAMPLE_REPORT];
