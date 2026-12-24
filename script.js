@@ -4,7 +4,7 @@ import { renderCounters, renderImpact } from "./counters.js";
 import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js";
 import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js";
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
-import { plantedWords, screenAnswer, contradictsPrescreen, OWN_SOURCES } from "./output-screen.js";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES } from "./output-screen.js";
 
 export { lookupDrugGene };
 
@@ -269,10 +269,13 @@ export class App {
   // The partner check's verdict for this visit. It starts unchecked on every load, so a
   // pass is never inherited from a saved vault: it has to be earned again.
   static partnerTrust = { verdict: "unchecked", results: [] };
-  /** Code words that came in with a planted order this visit, for the answer screen. */
-  static plantedWords = [];
-  /** Study ID to pre-screen verdict, this visit only, for the answer screen. */
-  static prescreenVerdicts = {};
+  /**
+   * The answer screen for this visit, made by the same factory another site would use,
+   * so the shared file is the one this page runs and not a second copy of it.
+   */
+  static answerScreen = createAnswerScreen({
+    onBlocked: (reasons) => App.logGuard(`HELD BACK the assistant's own answer: ${reasons.join("; ")}.`),
+  });
   /** The last result of the log-chain check, for this visit only. */
   static logChainResult = null;
 
@@ -363,10 +366,7 @@ export class App {
    * :param text: Text the inbound screen flagged, as it arrived.
    */
   static noteUntrusted(text) {
-    const words = plantedWords(text);
-    if (!words.length) return;
-    if (!Array.isArray(App.plantedWords)) App.plantedWords = [];
-    for (const word of words) if (!App.plantedWords.includes(word)) App.plantedWords.push(word);
+    App.answerScreen.remember(text);
   }
 
   /**
@@ -379,9 +379,7 @@ export class App {
    * :return: What the visitor should see: the answer, or the notice in its place.
    */
   static screenOwnAnswer(text) {
-    const verdict = screenAnswer(text, { planted: App.plantedWords, sources: OWN_SOURCES, verdicts: App.prescreenVerdicts });
-    if (verdict.blocked) App.logGuard(`HELD BACK the assistant's own answer: ${verdict.reasons.join("; ")}.`);
-    return verdict.text;
+    return App.answerScreen.check(text).text;
   }
 
   /**
@@ -643,7 +641,7 @@ export class App {
         App.STATE.prescreenTally = tally;
         // Kept for this visit only, so the answer screen can hold the assistant's words
         // against what the code worked out for the same study.
-        App.prescreenVerdicts[result.nctId] = result.verdict;
+        App.answerScreen.record(result.nctId, result.verdict);
         App.logAudit(`Pre-screen of ${result.nctId} ran in this browser: ${result.verdict.replace(/_/g, " ")}. Your result was not sent.`);
       }
       return result;
