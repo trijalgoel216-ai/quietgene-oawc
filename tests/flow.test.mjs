@@ -3,6 +3,7 @@
 // Run: node --test --test-force-exit tests/
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { StubDocument } from "./stub_document.mjs";
 import { StubOption } from "./stub_option.mjs";
@@ -313,4 +314,36 @@ test("with no key the demo says plainly that no model sees anything", async () =
   const withKey = GuidedDemo.modelLine(true);
   assert.match(withKey, /your AI provider's model reads/);
   assert.doesNotMatch(withKey, /would read/);
+});
+
+// ---- No wording may be true only while the site is used one way. ----
+//
+// The panel that lists the name, alias, token and API key once said they were "sent to
+// no one". Three of the four never leave; the key is what signs in to the visitor's own
+// AI provider, so with a key connected that sentence was false. The page has one rule
+// about this kind of claim, and these checks hold it.
+
+test("the kept-here label does not claim the API key is sent to no one", async () => {
+  const { KEPT_HERE_LABEL } = await import("../script.js");
+  assert.doesNotMatch(KEPT_HERE_LABEL, /sent to no ?one|never leaves|nothing leaves/i);
+  assert.match(KEPT_HERE_LABEL, /key does leave/i, "it must say the key leaves");
+  assert.match(KEPT_HERE_LABEL, /your own AI provider/i, "and say where it goes");
+});
+
+test("the kept-here label is the one the panel shows", async () => {
+  const { App, KEPT_HERE_LABEL } = await import("../script.js");
+  const source = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  assert.match(source, /\$\{KEPT_HERE_LABEL\}/, "the panel must use the exported label, not a copy");
+  assert.ok(App, "script.js should still export App");
+});
+
+test("the boundary map's never-leaves list leaves the key out, because the key leaves", async () => {
+  const { STAYS } = await import("../boundary-map.js");
+  assert.doesNotMatch(STAYS.join(" "), /\bkey\b/i);
+});
+
+test("no page text says the AI key is never sent", () => {
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const claims = page.match(/[^.<>]*\bkey\b[^.<>]*(never sent|never leaves|sent to no ?one)[^.<>]*/gi) || [];
+  assert.deepEqual(claims, [], `these sentences claim the key never leaves: ${claims.join(" | ")}`);
 });
