@@ -395,3 +395,39 @@ test("every button the next steps name is really on the page", async () => {
     assert.ok(page.includes(label), `the next steps name "${label}", which is not on the page`);
   }
 });
+
+// ---- The comparison the demo draws, which is the site's whole idea. ----
+//
+// Matching on a server means the server receives the result. The demo builds that
+// request and lets this page's own guard refuse it in front of the visitor. If the
+// guard ever stopped refusing it, the demo would show a comparison that no longer
+// holds, so the guarantee is held here rather than in the sentence.
+
+test("the request a server-side matcher would need is always refused by the real guard", async () => {
+  const { GuidedDemo, EgressGuard, App } = await import("../script.js");
+  const markerSets = [
+    [{ gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" }],
+    [{ gene: "CYP2C19", genotype: "*2/*17", phenotype: "Intermediate Metabolizer" },
+     { gene: "SLCO1B1", genotype: "rs4149056 T;C", phenotype: "Decreased Function" }],
+    [{ gene: "GJB2", genotype: "from a genetic report", phenotype: "Two pathogenic variants" }],
+  ];
+  for (const markers of markerSets) {
+    const text = GuidedDemo.resultSideRequest({ markers, searchCountry: "Netherlands" });
+    const verdict = EgressGuard.check(text, "trialnode-agent.github.io", {
+      ...App.STATE, shareAnonymizedMarkers: true, activeShareToken: "TOK-BIO-2026-994",
+    });
+    assert.equal(verdict.allowed, false, `the guard let through: ${text}`);
+    assert.ok(verdict.reasons.length > 0, "and it should say why");
+  }
+});
+
+test("the comparison names no other site and carries the visitor's own country", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const text = GuidedDemo.resultSideRequest({
+    markers: [{ gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" }],
+    searchCountry: "Italy",
+  });
+  assert.match(text, /Italy/, "it should use the country the visitor chose");
+  assert.match(text, /CYP2C19 \*2\/\*2 Poor Metabolizer/, "and carry the result, which is the point");
+  assert.doesNotMatch(text, /TrialNode|RxGuard|github\.io|http/i, "and name no site at all");
+});
