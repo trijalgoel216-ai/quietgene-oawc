@@ -107,3 +107,17 @@ test("the tiles are escaped before they reach the page", () => {
   assert.match(html, /a &amp; b/);
   assert.doesNotMatch(html, /<b>/);
 });
+
+test("requests that went before the count existed are named, not covered by the zero", () => {
+  // A vault saved earlier has a count but no text to search. A zero that silently
+  // covered those would be exactly the false reassurance this number exists to avoid.
+  const [withPrior] = countersFrom({ sentLog: [], sentCount: 5 }, MARKERS);
+  assert.equal(withPrior.value, "0");
+  assert.match(withPrior.note, /5 earlier requests went before this count existed and cannot be checked/);
+  assert.doesNotMatch(withPrior.note, /Nothing has been sent from this page yet/);
+  const [mixed] = countersFrom({ sentLog: [{ text: "CYP2C19" }], sentCount: 3 }, MARKERS);
+  assert.match(mixed.note, /the 1 request this page has sent/);
+  assert.match(mixed.note, /2 earlier requests/);
+  const [fresh] = countersFrom({ sentLog: [], sentCount: 0 }, MARKERS);
+  assert.match(fresh.note, /Nothing has been sent from this page yet/);
+});

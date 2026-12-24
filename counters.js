@@ -47,16 +47,23 @@ function toOwnProvider(entry) {
  * What the big first number says, in three states.
  * :return: {value, label, note, tone}
  */
-function firstTile(sentLog, markers, keyConnected) {
+function firstTile(sentLog, markers, keyConnected, sentCount = 0) {
   const words = resultWords(markers);
   const carrying = words.length ? sentLog.filter((e) => carriesResult(e, words)) : [];
   const elsewhere = carrying.filter((e) => !toOwnProvider(e));
   const toProvider = carrying.filter(toOwnProvider);
   const sent = sentLog.length;
   const requests = sent === 1 ? "1 request" : `${sent} requests`;
+  // A vault saved before this count existed has requests behind it with no text to
+  // search. Claiming a zero that covers them would be the false reassurance this number
+  // exists to avoid, so the unchecked ones are named.
+  const prior = Math.max(0, Number(sentCount || 0) - sent);
+  const older = prior ? ` ${prior} earlier ${prior === 1 ? "request" : "requests"} went before this count existed and cannot be checked.` : "";
   const checked = sent
-    ? `Checked against the ${requests} this page has sent, the assistant's reads included.`
-    : "Nothing has been sent from this page yet.";
+    ? `Checked against the ${requests} this page has sent, the assistant's reads included.${older}`
+    : prior
+      ? `Nothing has been sent since this count was added.${older}`
+      : "Nothing has been sent from this page yet.";
   const typed = keyConnected ? " What you type in the chat box goes to your AI provider in your own words, and is not counted here." : "";
 
   if (elsewhere.length) {
@@ -98,7 +105,7 @@ export function countersFrom(state = {}, markers = null, keyConnected = false) {
   const sentLog = Array.isArray(state.sentLog) ? state.sentLog : [];
   const mk = markers || state.markers || [];
   return [
-    firstTile(sentLog, mk, keyConnected),
+    firstTile(sentLog, mk, keyConnected, state.sentCount),
     {
       id: "positions",
       value: String(POSITIONS_READ),
