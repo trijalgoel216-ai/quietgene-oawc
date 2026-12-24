@@ -104,6 +104,8 @@
     .bm-table code { font-size: 11px; word-break: break-word; }
     .bm-table .bm-note { color: #475569; fill: none; }
 
+    .add-by-hand { margin-top: 10px; }
+    .add-by-hand > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #1d4ed8; }
     .brand { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
     .lede { margin: 0; font-size: 15px; color: #334155; line-height: 1.5; }
     .demo-note { margin: 0 0 10px; }
@@ -215,6 +217,9 @@
           <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:8px;">Search trials in
             <select id="country-select"></select>
           </label>
+        <details class="add-by-hand">
+          <summary>Add a result by hand, including what a genetic report found</summary>
+          <p class="hint" style="margin:8px 0 6px">For a result no consumer DNA file holds: one from a laboratory, or what a genetic report says. The second form is the one rare-disease and gene-therapy trials pick people by.</p>
           <form id="add-marker-form" class="form-row">
             <input id="gene-input" type="text" aria-label="Gene" placeholder="Gene (e.g., HLA-B*57:01)" required>
             <input id="genotype-input" type="text" aria-label="Genotype" placeholder="Genotype (*1/*57:01)" required>
@@ -238,6 +243,7 @@
             </select>
             <button type="submit" class="btn-primary">+ Add</button>
           </form>
+        </details>
         </section>
 
         <section class="card">
