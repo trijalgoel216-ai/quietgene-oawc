@@ -421,7 +421,18 @@ export class App {
       const found = readRawGenotypes(text);
       const { markers, missing } = callFromGenotypes(found);
       if (!markers.length) {
-        return { ok: false, reason: "No CYP2C19 or SLCO1B1 positions were found. Use a 23andMe or AncestryDNA raw data text file." };
+        // A file can hold one of the four positions and still make no result: a CYP2C19
+        // call needs rs4244285 and rs12248560 together. Saying "none were found" there
+        // would be untrue and would leave the person with nothing to act on.
+        const read = Object.keys(found).length;
+        return {
+          ok: false,
+          positionsRead: read,
+          missing,
+          reason: read
+            ? `Read ${read} of the 4 positions, but that is not enough for a result. A CYP2C19 result needs rs4244285 and rs12248560 together, and an SLCO1B1 result needs rs4149056. Not in this file: ${missing.join(", ")}. The file was not stored or sent.`
+            : "No CYP2C19 or SLCO1B1 positions were found. Use a 23andMe or AncestryDNA raw data text file. The file was not stored or sent.",
+        };
       }
       const genes = new Set(markers.map((m) => m.gene));
       App.STATE.markers.forEach((m) => { m.isNew = false; });
