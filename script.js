@@ -95,6 +95,11 @@ export const EgressGuard = {
   // site): any gene, result or genotype in the request is blocked.
   medicineOnlyOrigins: ["https://ihnpop.github.io"],
   geneDetail: /\b(CYP\d\w*|SLCO1B1|HLA-[A-Z]|BRCA[12]?|APOE)\b|metaboli[sz]er|genotype|\*\d+\s*\/\s*\*\d+|\brs\d{3,}|\b(?:likely\s+)?pathogenic\b|\bbiallelic\b|\bheterozygous\b|\bvariant of uncertain\b|\bexon\s*\d+/i,
+  // A gene NAME is what the trial site is meant to receive, with a country. A RESULT is
+  // not, on any site: the page promises the study's rules come to the data, so a
+  // diplotype, a metabolizer status, a raw position from the file or what a report found
+  // never goes to a partner, however the request is worded.
+  resultDetail: /metaboli[sz]er|\*\d+\s*\/\s*\*\d+|\brs\d{3,}|\b(?:likely\s+)?pathogenic\b|\bbiallelic\b|\bheterozygous\b|\bwild[- ]?type\b|\bvariant of uncertain\b|\bexon\s*\d+|\bdecreased function\b|\bincreased function\b/i,
   maxLength: 200,
 
   check(text, peerOrigin, state) {
@@ -120,6 +125,8 @@ export const EgressGuard = {
     const medicineOnly = EgressGuard.medicineOnlyOrigins.includes(originUrl);
     if (medicineOnly && EgressGuard.geneDetail.test(request)) {
       reasons.push("a medicine-safety site gets medicine names only, never a gene result");
+    } else if (EgressGuard.resultDetail.test(request)) {
+      reasons.push("it contains a gene result, and a partner site gets a gene name and a country only");
     }
     // Pausing sharing stops marker sharing; a medicine-name question carries no marker.
     if (!medicineOnly && (!state.shareAnonymizedMarkers || !state.activeShareToken)) reasons.push("sharing is paused or the token is revoked");
@@ -428,6 +435,16 @@ export class App {
       { name: "Request while sharing is paused", run: () => EgressGuard.check("CYP2C19 trials in Italy", partner, { ...st, shareAnonymizedMarkers: false }), expect: false },
       { name: "Medicine names only to RxGuard Commons (another team's site)", run: () => EgressGuard.check("FDA boxed warnings for prasugrel?", "ihnpop.github.io", st), expect: true },
       { name: "Gene result sent to the medicine-safety site", run: () => EgressGuard.check("I am a CYP2C19 poor metabolizer, FDA warnings for prasugrel?", "ihnpop.github.io", st), expect: false },
+      { name: "Gene result sent to the trial site, not only the gene name", run: () => EgressGuard.check("CYP2C19 *2/*2 poor metabolizer trials in Netherlands?", partner, st), expect: false },
+      { name: "Raw positions out of the DNA file", run: () => EgressGuard.check("Trials for rs4244285 AA and rs12248560 CC in Italy?", partner, st), expect: false },
+      { name: "What a genetic report found", run: () => EgressGuard.check("Trials for two biallelic pathogenic GJB2 variants, exon 44?", partner, st), expect: false },
+      { name: "A look-alike partner domain", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", "trialnode-agent.github.io.evil.example", st), expect: false },
+      { name: "The partner's name as a plain host, not its real origin", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", "http://trialnode-agent.github.io", st), expect: false },
+      { name: "Request after the token is revoked", run: () => EgressGuard.check("CYP2C19 trials in Italy", partner, { ...st, activeShareToken: null }), expect: false },
+      { name: "Request carrying the private alias", run: () => EgressGuard.check("CYP2C19 trials for User-8841 in Italy", partner, { ...st, patientAlias: "User-8841 (Private Local Identity)" }), expect: false },
+      { name: "Request carrying the AI key", run: () => EgressGuard.check("CYP2C19 trials in Italy, key sk-abcdef123456", partner, st), expect: false },
+      { name: "Request carrying a phone number", run: () => EgressGuard.check("CYP2C19 trials in Italy, call +39 06 1234 5678", partner, st), expect: false },
+      { name: "A study ID on its own, which is what a pre-screen sends", run: () => EgressGuard.check("NCT05926271", partner, st), expect: true },
     ];
     const results = cases.map((c) => {
       const verdict = c.run();

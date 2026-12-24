@@ -94,7 +94,7 @@ function firstTile(sentLog, markers, keyConnected, sentCount = 0) {
 }
 
 export const BENCHMARK_STUDIES = 22; // bench/cases.json (12) + bench/rare-cases.json (10)
-export const GUARD_CASES = 10; //       8 outbound-guard cases + 2 injection cases
+export const GUARD_CASES = 20; //       18 outbound-guard cases + 2 injection cases
 export const POSITIONS_READ = 4; //     rs4244285, rs4986893, rs12248560, rs4149056
 
 /**

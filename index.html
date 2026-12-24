@@ -68,7 +68,9 @@
       .sitenav { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding: 0 0 10px; margin: 0 0 12px; border-bottom: 1px solid #e2e8f0; }
       .sitenav a { font-size: 13px; color: #334155; text-decoration: none; }
       .sitenav a:hover, .sitenav a:focus { color: #1d4ed8; text-decoration: underline; }
+      .try-break { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #334155; }
       .sitenav .nav-brand { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; margin-right: auto; }
+      .why { margin: 10px 0 0; font-size: 13px; color: #334155; line-height: 1.6; max-width: 78ch; }
       .counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
       @media (max-width: 700px) { .counters { grid-template-columns: repeat(2, 1fr); } }
       .ct { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
@@ -77,10 +79,6 @@
       .ct-bad { color: var(--red); }
       .ct-l { font-size: 12px; color: #334155; margin-top: 2px; }
       .ct-note { font-size: 11px; color: #475569; margin-top: 4px; }
-      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-      @media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
-      .step { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
-      .step b { color: var(--blue); }
       .persona { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 999px; overflow: hidden; }
       .persona button { border-radius: 0; background: #fff; color: #334155; }
       .persona button[aria-pressed="true"] { background: var(--blue); color: #fff; }
@@ -157,14 +155,10 @@
         <a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">Source</a>
       </nav>
       <h1>Find clinical trials that match your DNA, without giving your DNA away</h1>
-      <p class="lede">Your DNA file is read in this browser. To the trial site only a gene name and a country go, and only after you approve each request. With your own AI key connected, your markers also go to your AI provider. The picture below is drawn from what has really left this device.</p>
+      <p class="lede">Your DNA file is read in this browser. To the trial site only a gene name and a country go, and only after you approve each request. With your own AI key connected, your markers also go to your AI provider.</p>
+      <p class="why">A CYP2C19 result changes the standard advice on clopidogrel, and it is common: <b>57% of 44,396 British South Asians</b> in the Genes &amp; Health study carry one that does (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>). Meanwhile fewer than a third of trials reach their recruitment target (<a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). The people who could answer both already hold the result, and will not hand it over.</p>
       <p style="margin: 14px 0 6px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:10px 18px;">Run the 60-second demo (no AI key needed)</button></p>
       <p class="demo-note"><span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span></p>
-      <div class="steps">
-        <div class="step"><b>1.</b> Your DNA file stays in this browser. Only 4 positions are read from it.</div>
-        <div class="step"><b>2.</b> You approve exactly what goes to the trial site: a gene and a country.</div>
-        <div class="step"><b>3.</b> Real recruiting trials come back from ClinicalTrials.gov, and your browser checks each study's own gene rules.</div>
-      </div>
       <div class="counters" id="counters" aria-label="What this page has done so far"></div>
       <details class="hdr-more">
         <summary>Why this matters, and what stays in the browser</summary>
@@ -313,13 +307,14 @@
 
         <section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
           <h2 id="partner-h"><span>Is the partner still the site we checked?</span><button type="button" id="partner-check-btn" class="btn-primary">Check TrialNode</button></h2>
-          <p style="font-size:12px; color:#475569; margin:0 0 6px;">Fencing a reply stops it giving the assistant orders. It does not tell you whether the partner still publishes the files that were checked. Its manifest says what its agents can do, and its network file holds the instructions it gives them. Both are pinned by SHA-256 here, fetched and re-hashed in this browser, with no AI key. <button type="button" id="partner-tamper-btn" class="btn-secondary" style="font-size:11px;padding:3px 8px;">Show a changed file</button></p>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">Fencing a reply stops it giving the assistant orders. It does not tell you whether the partner still publishes the files that were checked. Its manifest says what its agents can do, and its network file holds the instructions it gives them. Both are pinned by SHA-256 here, fetched and re-hashed in this browser, with no AI key.</p>
+          <p class="try-break" style="margin:0 0 8px;"><b>Try to break it:</b> <button type="button" id="partner-tamper-btn" class="btn-primary">Change one byte of TrialNode's files</button> <span style="font-size:12px; color:#475569;">The files are fetched for real, one byte is added before hashing, and the check refuses them. Nothing on TrialNode is touched.</span></p>
           <div id="partner-trust" aria-live="polite"></div>
         </section>
 
 <section class="card" aria-labelledby="security-h">
           <h2 id="security-h"><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
-          <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 10 attack and normal cases, in this browser, with no AI key.</p>
+          <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 20 attack and normal cases, in this browser, with no AI key.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
         </section>
 
@@ -333,7 +328,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 112 automated checks and 45 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 114 automated checks and 47 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>
