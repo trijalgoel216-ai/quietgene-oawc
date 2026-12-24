@@ -149,3 +149,39 @@ export function renderCounters(doc, state, markers, keyConnected = false) {
   if (!host) return;
   host.innerHTML = countersHtml(countersFrom(state, markers, keyConnected));
 }
+
+/**
+ * What the pre-screen has actually read for this visitor, in one sentence.
+ *
+ * Only what the tool can show: how many studies' own gene rules were read here, and what
+ * those rules say about this visitor's result. No hours, money or journeys saved, because
+ * nothing on this page can know any of those. Counted from pre-screens run against the
+ * visitor's own result, never from the guided demo's example report. With nothing
+ * pre-screened there is no sentence at all.
+ *
+ * :param tally: {total, ruledOut, fits, cannotTell}
+ * :return: the sentence, or "" when there is nothing true to say.
+ */
+export function impactLine(tally) {
+  const total = Number(tally?.total || 0);
+  if (!total) return "";
+  const ruledOut = Number(tally?.ruledOut || 0);
+  const fits = Number(tally?.fits || 0);
+  const open = total - ruledOut - fits;
+  const studies = total === 1 ? "1 study" : `${total} studies`;
+  const head = `Read in this browser against your own result: the gene rules of ${studies}, written by the studies themselves.`;
+  const parts = [];
+  if (ruledOut) parts.push(`your result does not fit ${ruledOut === total ? (total === 1 ? "it" : "any of them") : ruledOut}`);
+  if (fits) parts.push(`it fits ${fits === total ? (total === 1 ? "it" : "all of them") : fits}`);
+  if (open) parts.push(`${open === total ? (total === 1 ? "it asks" : "they ask") : `${open} ask${open === 1 ? "s" : ""}`} for something this passport does not hold`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  return `${head} By them, ${list}. The study team still decides who joins.`;
+}
+
+export function renderImpact(doc, tally) {
+  const host = doc?.querySelector?.("#impact-line");
+  if (!host) return;
+  const text = impactLine(tally);
+  host.textContent = text;
+  host.hidden = !text;
+}

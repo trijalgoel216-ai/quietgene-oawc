@@ -51,6 +51,7 @@ const pairs = [
   ["section link, hovered", "#1d4ed8", "#ffffff", 4.5],
   ["try to break it, on its amber panel", "#334155", "#fef3c7", 4.5],
   ["try to break it, the note beside the button", "#475569", "#fef3c7", 4.5],
+  ["what the pre-screen did for you", "#14532d", "#f0fdf4", 4.5],
   ["reuse badge, link to the study's criteria", "#1d4ed8", "#f8fafc", 4.5],
 ];
 let failures = 0;
