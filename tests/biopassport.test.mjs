@@ -75,3 +75,23 @@ test("DPYD rows are quoted from the CPIC 2017 fluoropyrimidine guideline", () =>
   // The site reads no DPYD position from a raw file, so it never calls this phenotype itself.
   assert.equal(cpicRule("DPYD", "poor metabolizer", "capecitabine").found, false);
 });
+
+test("a file with one position says what is missing, not that nothing was found", async () => {
+  const { App } = await import("../script.js");
+  const result = App.page.importRawText("rs4244285\t10\t1\tAA");
+  assert.equal(result.ok, false);
+  assert.equal(result.positionsRead, 1);
+  assert.match(result.reason, /Read 1 of the 4 positions/);
+  assert.match(result.reason, /needs rs4244285 and rs12248560 together/);
+  assert.match(result.reason, /rs12248560/);
+  assert.doesNotMatch(result.reason, /No CYP2C19 or SLCO1B1 positions were found/);
+  assert.match(result.reason, /not stored or sent/);
+});
+
+test("a file with none of the positions still says the file was not kept", async () => {
+  const { App } = await import("../script.js");
+  const result = App.page.importRawText("Dear Sir,\nthis is my CV.");
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /No CYP2C19 or SLCO1B1 positions were found/);
+  assert.match(result.reason, /not stored or sent/);
+});
