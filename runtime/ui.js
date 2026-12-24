@@ -668,7 +668,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       }
       if (!result) throw new Error("The agent turn ended without a result.");
       turnStatusController.finalAnswerStarted();
-      const clean = visibleText(result.text);
+      let clean = visibleText(result.text);
+      // BioPassport addition to the runtime: the page may check the answer itself before
+      // it is shown. Set engine.onAnswerText to a function that takes the text and
+      // returns what should be shown. This is the only place an answer is rendered, so a
+      // held-back answer has no second path to the screen.
+      if (typeof engine.onAnswerText === "function") clean = engine.onAnswerText(clean);
       // Always show the cleaned text — never the raw answer or retained streamed text
       // (which could be an AAOSA envelope / cruse-ui JSON). Empty is fine: widgets carry the turn.
       if (!currentBot) currentBot = addBubble(msgs, "bot", clean);

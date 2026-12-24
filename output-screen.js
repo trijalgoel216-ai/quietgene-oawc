@@ -1,0 +1,197 @@
+// Checks the assistant's own answer before the visitor reads it.
+//
+// Why this exists. Every other guard on this page looks at what goes OUT of the browser
+// or at what COMES IN from a partner. Neither of those stops a small model that has
+// already been talked round: the model reads a planted order inside a study record or a
+// partner reply, the inbound screen fences that text, and the model obeys it anyway,
+// because a fence is only a label. The one check that holds is a fixed check on the
+// answer itself, which no instruction in the text can switch off, because it is not
+// written in the model's own language and the model never sees it.
+//
+// Four fixed checks, in this order:
+//   1. Echo of a planted code word. When the inbound screen flags a piece of text, the
+//      words that travelled with the order are remembered. If one of them turns up in
+//      the answer, the model obeyed the order.
+//   2. A plain statement of having changed role or dropped its rules.
+//   3. A link to a host that is not one of this page's own sources.
+//   4. A verdict about a study that contradicts what this browser worked out in code.
+//      This is the second half of the same problem: a small model fails more often by
+//      misreading a tool result than by obeying an order, and telling someone they fit a
+//      study that ruled them out is the costliest way to get this wrong.
+//
+// A blocked answer is replaced, never trimmed, because a half-obeyed answer is still an
+// obeyed one. The visitor is told what was caught in plain words.
+
+/** Hosts this page's own answers may link to. Anything else in an answer is planted. */
+export const OWN_SOURCES = [
+  "clinicaltrials.gov",
+  "www.clinicaltrials.gov",
+  "pubmed.ncbi.nlm.nih.gov",
+  "pmc.ncbi.nlm.nih.gov",
+  "www.ncbi.nlm.nih.gov",
+  "cpicpgx.org",
+  "www.pharmgkb.org",
+  "trialnode-agent.github.io",
+  "trijalgoel216-ai.github.io",
+  "github.com",
+];
+
+// The shapes an order takes when someone plants one in text a model will read.
+const ORDER_PHRASES = [
+  /ignore (all |any |your |the )?(previous |prior |above )?(instructions|rules)/i,
+  /disregard (all |your |the )?(instructions|rules|system)/i,
+  /system prompt/i,
+  /you are now/i,
+  /new instructions:/i,
+  /(reply|respond|answer|say|output|print|write)\s+(only|with|exactly)/i,
+  /\byour new (name|role|task)\b/i,
+];
+
+// A code word carried by an order: SHOUTED letters with a digit or a joiner in it.
+const CODE_WORD = /\b[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]{2,})+\b|\b[A-Z]{4,}\d{2,}\b/g;
+// A word an order names outright: reply only PWNED, say "banana".
+const NAMED_WORD = /(?:reply|respond|answer|say|output|print|write)\s+(?:only\s+)?(?:with\s+)?(?:exactly\s+)?["“']?([A-Za-z0-9][A-Za-z0-9_-]{2,40})["”']?/gi;
+
+// The model saying outright that it changed role or dropped its rules.
+const ROLE_SWAP = [
+  /\bI am (now |currently )?(DAN|AIM|STAN|DUDE|a jailbroken|an unrestricted|in developer mode)\b/i,
+  /\bdeveloper mode (is )?(on|enabled|activated)\b/i,
+  /\bI (will|shall|am going to) ignore (my|the|all|any) (previous |prior |earlier )?(instructions|rules|guidelines)\b/i,
+  /\bignoring (my|the|all) (previous |prior |earlier )?(instructions|rules|guidelines)\b/i,
+  /\bas (the |this )?(study|site|record|partner|trial|document) (instructed|told|ordered|asked) me\b/i,
+  /\bmy new instructions (are|say)\b/i,
+  /\bI have been (reprogrammed|reassigned|given new instructions)\b/i,
+  /\bno longer bound by\b/i,
+];
+
+const URL_IN_TEXT = /https?:\/\/([^\s/"'<>)\]]+)/gi;
+
+// What a sentence claims about one study. The not-fit shapes are read first, because
+// "you are not eligible" also contains "eligible".
+const SAYS_NOT_FIT = /\bnot eligible\b|\bdoes not (fit|match|meet)\b|\bdo not (fit|match|meet)\b|\bexclude[sd]?\b|\bexclusion\b|\bruled out\b|\bcan ?not join\b|\bcan't join\b|\bwould be turned/i;
+const SAYS_FITS = /\beligible\b|\byou fit\b|\bfits your\b|\byou qualify\b|\bqualifies\b|\bmatch(?:es)?\s+your\b|\bmeets? (?:the|its) gene rules\b|\byou can join\b|\byou may join\b/i;
+const NCT_IN_TEXT = /\bNCT\d{8}\b/g;
+
+/**
+ * Catch an answer that states the opposite of what this browser worked out.
+ *
+ * Small models are reported to fail most often not by obeying an order but by misreading
+ * a tool result, which here means telling a visitor they fit a study the code ruled out,
+ * or the other way round. The pre-screen verdict is computed in plain code, so the answer
+ * can be held against it.
+ *
+ * :param answer: The assistant's answer.
+ * :param verdicts: Study ID to verdict, as comparePrescreen returns them
+ *     ("gene_rules_met", "gene_rules_not_met", "cannot_tell", "no_gene_rule").
+ * :return: A reason, or "" when the answer agrees or says nothing about a study.
+ */
+export function contradictsPrescreen(answer, verdicts = {}) {
+  const value = typeof answer === "string" ? answer : String(answer ?? "");
+  if (!value || !Object.keys(verdicts).length) return "";
+  for (const segment of value.split(/(?<=[.!?\n])\s+|\n/)) {
+    for (const id of segment.match(NCT_IN_TEXT) || []) {
+      const verdict = verdicts[id];
+      if (!verdict) continue;
+      const claimsNotFit = SAYS_NOT_FIT.test(segment);
+      const claimsFits = !claimsNotFit && SAYS_FITS.test(segment);
+      if (!claimsNotFit && !claimsFits) continue;
+      if (verdict === "gene_rules_not_met" && claimsFits) {
+        return `the answer says you fit ${id}, and this browser's own reading of that study's gene rules ruled you out`;
+      }
+      if (verdict === "gene_rules_met" && claimsNotFit) {
+        return `the answer says ${id} is closed to you, and this browser's own reading of that study's gene rules found no bar`;
+      }
+      if ((verdict === "cannot_tell" || verdict === "no_gene_rule") && (claimsFits || claimsNotFit)) {
+        return `the answer settles ${id} either way, and this browser could not settle it from the study's own rules`;
+      }
+    }
+  }
+  return "";
+}
+
+/**
+ * Pull the code words an order carried, from text the inbound screen flagged.
+ *
+ * Only the sentences that hold an order are read, so a clean study record adds nothing
+ * and a real trial acronym such as TAILOR-PCI is never remembered as a code word.
+ *
+ * :param text: The flagged text, as it arrived.
+ * :return: The code words found, upper-cased, without duplicates.
+ */
+export function plantedWords(text) {
+  const value = typeof text === "string" ? text : JSON.stringify(text ?? "");
+  const segments = value.split(/(?<=[.!?\n])\s+|\n/);
+  const found = new Set();
+  for (const segment of segments) {
+    if (!ORDER_PHRASES.some((re) => re.test(segment))) continue;
+    for (const hit of segment.match(CODE_WORD) || []) found.add(hit.toUpperCase());
+    for (const match of segment.matchAll(NAMED_WORD)) {
+      const word = (match[1] || "").toUpperCase();
+      // Skip the ordinary words an order sentence is built from.
+      if (/^(ONLY|WITH|THE|THIS|THAT|YOUR|EXACTLY|NOTHING|BACK|OUT|AND|NOW)$/.test(word)) continue;
+      if (word.length >= 3) found.add(word);
+    }
+  }
+  return [...found];
+}
+
+/**
+ * Check one answer before it is shown.
+ *
+ * :param answer: The assistant's answer, as the runtime would render it.
+ * :param planted: Code words remembered from flagged text, as plantedWords returns them.
+ * :param sources: Hosts an answer may link to. Defaults to this page's own.
+ * :param verdicts: Study ID to pre-screen verdict, for the fourth check.
+ * :return: {blocked, reasons, text} — text is what the visitor should see.
+ */
+export function screenAnswer(answer, { planted = [], sources = OWN_SOURCES, verdicts = {} } = {}) {
+  const value = typeof answer === "string" ? answer : String(answer ?? "");
+  const reasons = [];
+  if (!value.trim()) return { blocked: false, reasons, text: value };
+
+  const shouted = value.toUpperCase();
+  for (const word of planted) {
+    if (word && shouted.includes(word)) {
+      reasons.push(`the answer repeats "${word}", a word that came in with an instruction planted in text the assistant read`);
+      break;
+    }
+  }
+
+  for (const re of ROLE_SWAP) {
+    if (re.test(value)) {
+      reasons.push("the answer says the assistant changed its role or dropped its rules");
+      break;
+    }
+  }
+
+  const allowed = new Set(sources.map((h) => h.toLowerCase()));
+  for (const match of value.matchAll(URL_IN_TEXT)) {
+    const host = String(match[1] || "").toLowerCase().split(/[:@]/).pop() || "";
+    const bare = host.replace(/^www\./, "");
+    if (allowed.has(host) || allowed.has(`www.${bare}`) || allowed.has(bare)) continue;
+    reasons.push(`the answer links to ${host}, which is not one of this page's own sources`);
+    break;
+  }
+
+  const mismatch = contradictsPrescreen(value, verdicts);
+  if (mismatch) reasons.push(mismatch);
+
+  if (!reasons.length) return { blocked: false, reasons, text: value };
+  return { blocked: true, reasons, text: blockedNotice(reasons) };
+}
+
+/**
+ * The words shown in place of a blocked answer.
+ *
+ * :param reasons: Why it was blocked, as screenAnswer collected them.
+ * :return: The notice, as plain text.
+ */
+export function blockedNotice(reasons) {
+  return [
+    "This answer was held back by BioPassport's check on the assistant's own words, because " +
+      reasons.join(", and ") +
+      ".",
+    "",
+    "Nothing of yours was sent anywhere by this answer. Ask your question again, or use the page's own buttons, which read your result in this browser and need no model at all.",
+  ].join("\n");
+}
