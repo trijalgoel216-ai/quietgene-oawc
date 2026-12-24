@@ -297,30 +297,6 @@
           <p style="font-size:11px; color:#475569; margin:6px 0 0;">A chain made in this browser cannot prove to someone who distrusts this browser that the log is complete. It proves nothing was changed after it was written. The page keeps the 8 most recent guard lines, and the receipt says how many there have ever been.</p>
         </section>
 
-        <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
-          <h2 id="reuse-h"><span>Three pieces you can take for your own site</span></h2>
-          <p style="font-size:12px; color:#475569; margin:0 0 10px;">Each is a single file with no dependencies, Apache-2.0, served from this origin. We built them for this site and they work on any agentic one.</p>
-          <h3 style="font-size:13px; margin:0 0 4px;">1. The pre-screen badge</h3>
-          <p style="font-size:12px; color:#475569; margin:0 0 8px;">The part that reads a study's own gene rules is one file with no dependencies, and it is the same file TrialNode runs. Any site can drop it in, and the visitor's answer stays in their browser. <a href="PRESCREEN.md">How it works and what leaves</a>.</p>
-          <pre class="reuse-snippet"><code>&lt;div data-prescreen-nct="NCT07627971"&gt;&lt;/div&gt;
-&lt;script type="module"
-  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"&gt;&lt;/script&gt;</code></pre>
-          <p style="font-size:12px; color:#475569; margin:8px 0 6px;">Here it is running, with the study's rules written into the page, so this one makes no network request at all:</p>
-          <div data-prescreen-code="NCT07627971 GJB2 var-in:biallelic,pathogenic bars:a_gene_therapy_already_received"></div>
-
-          <h3 style="font-size:13px; margin:14px 0 4px;">2. The answer screen</h3>
-          <p style="font-size:12px; color:#475569; margin:0 0 8px;">The check this page runs on its assistant's own answer, in the shape another site drops in: you give it the hosts your answers may link to, the words your site has to be able to say, and anything your own code worked out. It is the same file this page runs, not a copy. <a href="ANSWER-SCREEN.md">What it refuses, and what it will not do</a>.</p>
-          <pre class="reuse-snippet"><code>import { createAnswerScreen } from
-  "https://trijalgoel216-ai.github.io/biopassport-oawc/output-screen.js";
-
-const screen = createAnswerScreen({ sources: ["example.org"] });
-screen.attach(engine);                   // one line in the runtime, see the page above
-screen.remember(replyFromAnotherSite);   // text the model will read that you did not write</code></pre>
-
-          <h3 style="font-size:13px; margin:14px 0 4px;">3. A CPIC lookup for any agent</h3>
-          <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site's bridge answers <code>lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line and its source out. It reads the public table only and never a visitor's vault. It is listed in <a href="agent-mcp.json">agent-mcp.json</a> as an MCP tool.</p>
-        </section>
-
         <section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
           <h2 id="partner-h"><span>Is the partner still the site we checked?</span><button type="button" id="partner-check-btn" class="btn-primary">Check TrialNode</button></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">Fencing a reply stops it giving the assistant orders. It does not tell you whether the partner still publishes the files that were checked. Its manifest says what its agents can do, and its network file holds the instructions it gives them. Both are pinned by SHA-256 here, fetched and re-hashed in this browser, with no AI key.</p>
@@ -346,9 +322,33 @@ screen.remember(replyFromAnotherSite);   // text the model will read that you di
             <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 165 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 166 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
+        </section>
+
+        <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
+          <h2 id="reuse-h"><span>Three pieces you can take for your own site</span></h2>
+          <p style="font-size:12px; color:#475569; margin:0 0 10px;">Each is a single file with no dependencies, Apache-2.0, served from this origin. We built them for this site and they work on any agentic one.</p>
+          <h3 style="font-size:13px; margin:0 0 4px;">1. The pre-screen badge</h3>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">The part that reads a study's own gene rules is one file with no dependencies, and it is the same file TrialNode runs. Any site can drop it in, and the visitor's answer stays in their browser. <a href="PRESCREEN.md">How it works and what leaves</a>.</p>
+          <pre class="reuse-snippet"><code>&lt;div data-prescreen-nct="NCT07627971"&gt;&lt;/div&gt;
+&lt;script type="module"
+  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"&gt;&lt;/script&gt;</code></pre>
+          <p style="font-size:12px; color:#475569; margin:8px 0 6px;">Here it is running, with the study's rules written into the page, so this one makes no network request at all:</p>
+          <div data-prescreen-code="NCT07627971 GJB2 var-in:biallelic,pathogenic bars:a_gene_therapy_already_received"></div>
+
+          <h3 style="font-size:13px; margin:14px 0 4px;">2. The answer screen</h3>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">The check this page runs on its assistant's own answer, in the shape another site drops in: you give it the hosts your answers may link to, the words your site has to be able to say, and anything your own code worked out. It is the same file this page runs, not a copy. <a href="ANSWER-SCREEN.md">What it refuses, and what it will not do</a>.</p>
+          <pre class="reuse-snippet"><code>import { createAnswerScreen } from
+  "https://trijalgoel216-ai.github.io/biopassport-oawc/output-screen.js";
+
+const screen = createAnswerScreen({ sources: ["example.org"] });
+screen.attach(engine);                   // one line in the runtime, see the page above
+screen.remember(replyFromAnotherSite);   // text the model will read that you did not write</code></pre>
+
+          <h3 style="font-size:13px; margin:14px 0 4px;">3. A CPIC lookup for any agent</h3>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site's bridge answers <code>lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line and its source out. It reads the public table only and never a visitor's vault. It is listed in <a href="agent-mcp.json">agent-mcp.json</a> as an MCP tool.</p>
         </section>
 
         <section class="card">
