@@ -1,6 +1,7 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
 import { renderBoundaryMap } from "./boundary-map.js";
 import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js";
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
 
 export { lookupDrugGene };
@@ -47,7 +48,7 @@ function defaultState() {
     privateFullName: "Elena Rossi (NEVER SHARED EXTERNALLY)",
     region: "Netherlands (Utrecht)",
     country: "Netherlands",
-    guardEvents: [],
+    guardLog: { entries: [], head: "", total: 0 },
     markers: [
       { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer", isNew: false },
       { gene: "BRCA1/2", genotype: "Wild-Type", phenotype: "Negative", isNew: false },
@@ -60,9 +61,8 @@ function defaultState() {
     lastOutboundPredicate: "None sent yet — waiting for user consent",
     // Every request that really left, newest last. The boundary map draws only from this.
     sentLog: [],
-    auditEvents: [
-      "Vault ready in this browser: name, sharing token and AI key stay here.",
-    ],
+    // Shown but never counted as a link: nothing had happened yet to chain it to.
+    auditLog: ["Vault ready in this browser: name, sharing token and AI key stay here."],
   };
 }
 
@@ -70,7 +70,12 @@ function loadState() {
   if (typeof localStorage === "undefined") return defaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : defaultState();
+    if (!raw) return defaultState();
+    const saved = JSON.parse(raw);
+    // A vault saved before the log was chained: keep its lines, unchained and uncounted.
+    if (!saved.guardLog && Array.isArray(saved.guardEvents)) saved.guardLog = saved.guardEvents;
+    if (!saved.auditLog && Array.isArray(saved.auditEvents)) saved.auditLog = saved.auditEvents;
+    return saved;
   } catch {
     return defaultState();
   }
@@ -255,6 +260,8 @@ export class App {
   // The partner check's verdict for this visit. It starts unchecked on every load, so a
   // pass is never inherited from a saved vault: it has to be earned again.
   static partnerTrust = { verdict: "unchecked", results: [] };
+  /** The last result of the log-chain check, for this visit only. */
+  static logChainResult = null;
 
   static saveState() {
     if (typeof localStorage === "undefined") return;
@@ -277,22 +284,25 @@ export class App {
     }, 5000);
   }
 
+  // Each line is hashed over the one before it. Callers stay synchronous, so the writes
+  // queue behind one another and keep their order.
+  static logQueue = Promise.resolve();
+
+  static writeLine(which, message, keep) {
+    App.logQueue = App.logQueue.then(async () => {
+      App.STATE[which] = await appendEntry(App.STATE[which], message, crypto.subtle, keep);
+      App.saveState();
+      App.render();
+    }).catch(() => {});
+    return App.logQueue;
+  }
+
   static logAudit(message) {
-    const time = new Date().toLocaleTimeString();
-    App.STATE.auditEvents.unshift(`[${time}] ${message}`);
-    if (App.STATE.auditEvents.length > 4) {
-      App.STATE.auditEvents.pop();
-    }
-    App.saveState();
-    App.render();
+    return App.writeLine("auditLog", message, 4);
   }
 
   static logGuard(line) {
-    const time = new Date().toLocaleTimeString();
-    App.STATE.guardEvents.unshift(`[${time}] ${line}`);
-    if (App.STATE.guardEvents.length > 8) App.STATE.guardEvents.pop();
-    App.saveState();
-    App.render();
+    return App.writeLine("guardLog", line, 8);
   }
 
   // Called by site.js before each consent card. Returns { allowed, reasons }.
@@ -355,6 +365,53 @@ export class App {
     );
     App.render();
     return App.partnerTrust;
+  }
+
+  /**
+   * Check the log's chain, or show what a broken one looks like.
+   *
+   * :param tamper: True to check a copy with one entry taken out. The real log is not
+   *     touched: the demo must not damage the thing it is demonstrating.
+   */
+  static async checkLogChain({ tamper = false } = {}) {
+    await App.logQueue;
+    const real = App.STATE.guardLog;
+    const entries = chainLines(real).length;
+    let subject = real;
+    if (tamper) {
+      const normalized = typeof real === "object" && !Array.isArray(real) ? real : { entries: [], head: "", total: 0 };
+      const kept = (normalized.entries || []).filter((e) => !e.unchained);
+      if (kept.length < 2) {
+        App.logChainResult = { ok: null, reason: "Run the guided demo first, so the log has at least two entries to break." };
+        App.render();
+        return App.logChainResult;
+      }
+      subject = { ...normalized, entries: normalized.entries.filter((e, i) => i !== 1) };
+    }
+    const result = await verifyChain(subject, crypto.subtle);
+    App.logChainResult = { ...result, tamper, entries };
+    App.render();
+    return App.logChainResult;
+  }
+
+  /** Draw what the last chain check found. */
+  static renderLogChain() {
+    const box = document.querySelector("#log-chain");
+    if (!box) return;
+    const r = App.logChainResult;
+    if (!r) {
+      box.innerHTML = `<p class="bm-note" style="margin:0;">Not checked on this visit.</p>`;
+      return;
+    }
+    if (r.ok === null) {
+      box.innerHTML = `<p class="bm-note" style="margin:0;">${escapeHtml(r.reason)}</p>`;
+      return;
+    }
+    const head = r.ok && !r.tamper
+      ? `<p class="bm-note" style="margin:6px 0 0;">Head of the chain: <code style="font-size:10px;">${escapeHtml(String((typeof App.STATE.guardLog === "object" && App.STATE.guardLog.head) || ""))}</code></p>`
+      : "";
+    box.innerHTML = `<p class="pb-verdict ${r.ok ? "pb-gene_rules_met" : "pb-gene_rules_not_met"}" style="margin:0;">${r.tamper ? "Demo, on a copy: " : ""}${r.ok ? "The chain joins up." : `Broken at entry ${escapeHtml(String(r.brokenAt))}.`}</p>
+      <p class="pb-why" style="margin:4px 0 0;">${escapeHtml(r.reason)}</p>${head}`;
   }
 
   // Deterministic checks a judge can run without a key. Each runs the real guard code.
@@ -620,14 +677,19 @@ export class App {
         privateFieldsKeptLocal: ["privateFullName", "patientAlias", "activeShareToken", "llmApiKey"],
         allowedCrossOriginFields: ["geneSymbol", "country"],
         lastOutboundRequest: App.STATE.lastOutboundPredicate,
-        guardDecisions: App.STATE.guardEvents,
-        auditTrail: App.STATE.auditEvents,
+        // Not the whole trail: this page keeps a window of recent lines. The chain below
+        // says how many there have ever been, so the window cannot be mistaken for all.
+        recentGuardDecisions: chainLines(App.STATE.guardLog),
+        recentAuditLines: chainLines(App.STATE.auditLog),
+        logChain: receiptChain(App.STATE.guardLog),
       };
     },
 
     // Sign the receipt with this browser's own ECDSA P-256 key (Web Crypto). The private
     // key cannot be exported; it stays in this browser's IndexedDB.
     async downloadReceipt() {
+      // A line still being hashed must be in the receipt, not in the next one.
+      await App.logQueue;
       const payload = App.page.receiptPayload();
       let receipt;
       try {
@@ -686,6 +748,7 @@ export class App {
     if (typeof document === "undefined") return;
     renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
     App.renderPartnerTrust();
+    App.renderLogChain();
 
     const markersEl = document.querySelector("#marker-list");
     if (markersEl) {
@@ -772,7 +835,7 @@ export class App {
     if (sentEl) {
       sentEl.textContent =
         "LAST REQUEST SENT FROM THIS BROWSER (exact text):\n" + App.STATE.lastOutboundPredicate +
-        (App.STATE.guardEvents.length ? "\n\nGUARD DECISIONS:\n" + App.STATE.guardEvents.slice(0, 4).join("\n") : "");
+        (chainLines(App.STATE.guardLog).length ? "\n\nGUARD DECISIONS:\n" + chainLines(App.STATE.guardLog).slice(0, 4).join("\n") : "");
     }
 
     const countryEl = document.querySelector("#country-select");
@@ -788,13 +851,13 @@ export class App {
 
     const receivedEl = document.querySelector("#coordinator-received");
     if (receivedEl) {
-      const allowed = App.STATE.guardEvents.filter((e) => e.includes("SENT to "));
+      const allowed = chainLines(App.STATE.guardLog).filter((e) => e.includes("SENT to "));
       receivedEl.textContent = allowed.length ? allowed.join("\n") : "Nothing has been sent yet.";
     }
 
     const auditEl = document.querySelector("#audit-log");
     if (auditEl) {
-      auditEl.innerHTML = App.STATE.auditEvents
+      auditEl.innerHTML = chainLines(App.STATE.auditLog)
         .map((entry) => `<li>${escapeHtml(entry)}</li>`)
         .join("");
     }
@@ -1080,6 +1143,21 @@ if (typeof document !== "undefined") {
   };
   document.querySelector("#view-patient")?.addEventListener("click", () => setView(false));
   document.querySelector("#view-coordinator")?.addEventListener("click", () => setView(true));
+
+  const chainBtn = document.querySelector("#log-chain-btn");
+  if (chainBtn) {
+    chainBtn.addEventListener("click", async () => {
+      chainBtn.disabled = true;
+      try { await App.checkLogChain(); } finally { chainBtn.disabled = false; }
+    });
+  }
+  const chainBreakBtn = document.querySelector("#log-chain-break-btn");
+  if (chainBreakBtn) {
+    chainBreakBtn.addEventListener("click", async () => {
+      chainBreakBtn.disabled = true;
+      try { await App.checkLogChain({ tamper: true }); } finally { chainBreakBtn.disabled = false; }
+    });
+  }
 
   const partnerBtn = document.querySelector("#partner-check-btn");
   if (partnerBtn) {
