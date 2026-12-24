@@ -104,6 +104,20 @@ function esc(s) {
  * :param lanes: Lanes from lanesFrom().
  * :return: SVG source. It is decorative: the table carries the same facts.
  */
+/**
+ * One sentence about where the picture stands now. The old wording said "with nothing
+ * sent yet" whatever had been sent, which contradicted the counter at the top of the
+ * page as soon as anything had.
+ */
+export function introLine(lanes = [], priorCount = 0) {
+  const live = lanes.filter((l) => l.count).length;
+  if (!live && !priorCount) return "Nothing has been sent from this page yet, so every line is dashed and says so.";
+  if (!live && priorCount) return "Nothing has been sent since this picture was added, so every line is dashed. The requests that went before it are counted below.";
+  return live === 1
+    ? "One line below is solid, because something really was sent along it."
+    : `${live} lines below are solid, because something really was sent along each.`;
+}
+
 export function mapSvg(lanes = []) {
   const rowH = 58;
   const top = 16;
@@ -170,6 +184,12 @@ export function renderBoundaryMap(doc, log, keyConnected, sentCount = 0) {
   // disagree in front of a visitor.
   const prior = Math.max(0, Number(sentCount || 0) - (Array.isArray(log) ? log.length : 0));
   const lanes = lanesFrom(log, keyConnected, prior);
+  const intro = doc.querySelector("#boundary-intro");
+  if (intro) {
+    intro.textContent =
+      "The study's rules come to your data, so your data does not go to the study. This picture is drawn from what has really been sent on this device, not from a script of what should happen. " +
+      introLine(lanes, prior);
+  }
   if (picture) picture.innerHTML = mapSvg(lanes) + priorLine(prior);
   if (table) table.innerHTML = mapTable(lanes, prior);
 }

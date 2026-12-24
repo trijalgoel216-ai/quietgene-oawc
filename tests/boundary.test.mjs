@@ -125,3 +125,22 @@ test("no label this page writes itself is cut short in the picture", async () =>
   const unnamed = lanesFrom([{ destination: "https://example.org/x", text: "hi", at: 1 }], false, 0).find((l) => l.id === "other");
   assert.ok(!unnamed || unnamed.what.length <= 30);
 });
+
+test("the sentence over the picture says what has been sent, not always 'nothing yet'", async () => {
+  // It read "with nothing sent yet, every line is dashed" however much had been sent,
+  // which contradicted the counter at the top of the page as soon as anything had.
+  const { introLine, lanesFrom } = await import("../boundary-map.js");
+  assert.match(introLine([], 0), /Nothing has been sent from this page yet/);
+  assert.match(introLine([], 5), /since this picture was added/);
+  const oneSent = lanesFrom([{ destination: "https://trialnode-agent.github.io/x", text: "CYP2C19", at: 1 }], false, 0);
+  assert.match(introLine(oneSent, 0), /One line below is solid/);
+  const twoSent = lanesFrom(
+    [
+      { destination: "https://trialnode-agent.github.io/x", text: "CYP2C19", at: 1 },
+      { destination: "https://clinicaltrials.gov/x", text: "NCT1", at: 2 },
+    ],
+    false,
+    0
+  );
+  assert.match(introLine(twoSent, 0), /^2 lines below are solid/);
+});
