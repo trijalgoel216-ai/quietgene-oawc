@@ -126,3 +126,24 @@ test("the CPIC document's table is the table the code holds", async () => {
   assert.equal(Number(claimed[1]), DRUG_GENE_RULES.length, "the row count is stale");
   assert.equal(Number(claimed[2]), pairs.length, "the pair count is stale");
 });
+
+// BioPassport's reader and TrialNode's are not byte for byte the same, and ours has
+// grown further. What holds is that they read a study the same way, which
+// tests/sites-agree.mjs checks against TrialNode's published copy on every build. So
+// nothing we publish may claim the two are one file.
+
+test("nothing claims the two sites run one and the same pre-screen file", () => {
+  const files = ["index.html", "README.md", "PRESCREEN.md"];
+  const claims = [
+    "the same file TrialNode runs",
+    "The same file runs on",
+    "share one reader",
+    "shares one reader",
+  ];
+  for (const name of files) {
+    const text = readFileSync(join(here, "..", name), "utf8");
+    for (const claim of claims) {
+      assert.ok(!text.includes(claim), `${name} says "${claim}", and the two copies differ`);
+    }
+  }
+});

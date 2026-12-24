@@ -6,10 +6,14 @@ visitor's result and compare it on a server. This module does the opposite: it b
 the study's rule to the visitor's browser and compares it there, so the result never
 travels.
 
-The same file runs on [BioPassport](https://trijalgoel216-ai.github.io/biopassport-oawc/)
-and on [TrialNode](https://trialnode-agent.github.io/trialnode-oawc/). `tests/sites-agree.mjs`
-fetches TrialNode's published copy and checks that both sites produce the same
-`prescreenCode` for the same study, so the two cannot drift apart unnoticed.
+[BioPassport](https://trijalgoel216-ai.github.io/biopassport-oawc/) and
+[TrialNode](https://trialnode-agent.github.io/trialnode-oawc/) each run their own copy of
+this reader, and the two copies are not byte for byte the same: BioPassport's has grown
+to cover what a genetic report says, which TrialNode does not need. What is held is that
+they read a study the same way. `tests/sites-agree.mjs` fetches TrialNode's published
+copy on every build and checks that both produce the same `prescreenCode` for the same
+study, over 5 named studies and 138 real intervention names, so the two cannot drift
+apart unnoticed.
 
 ## The one-line way
 

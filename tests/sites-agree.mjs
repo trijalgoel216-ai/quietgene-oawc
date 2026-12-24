@@ -1,6 +1,8 @@
 // Checks that BioPassport and TrialNode still read a study the same way.
 //
-// The two sites share one reader. TrialNode turns a study's criteria into a short
+// Each site runs its own copy of the reader, and the copies are not byte for byte the
+// same. What has to hold is that they read a study the same way. TrialNode turns a
+// study's criteria into a short
 // prescreenCode; BioPassport parses that code in the visitor's browser and compares it
 // with their own result. If one side changes and the other does not, the pre-screen
 // quietly stops working, which is exactly what a test should catch.

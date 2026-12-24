@@ -397,6 +397,17 @@ export function geneticKind(interventions = []) {
   return { isGeneTherapy: false, geneticKind: "unclear" };
 }
 
+/**
+ * Count the words in a study's participation criteria, as the registry wrote them.
+ *
+ * :param text: The eligibilityCriteria string, or nothing.
+ * :return: The number of words, or 0 when the record carries no criteria text.
+ */
+function countWords(text) {
+  const value = typeof text === "string" ? text.trim() : "";
+  return value ? value.split(/\s+/).length : 0;
+}
+
 export function readStudy(study) {
   const p = study?.protocolSection || {};
   const id = p.identificationModule?.nctId || "";
@@ -421,6 +432,10 @@ export function readStudy(study) {
     hasGeneticRule: rules.length > 0,
     hasPhenotypeRule: rules.some((r) => r.kind === "phenotype"),
     hasVariantRule: rules.some((r) => r.kind === "variant"),
+    // How much of the study's own criteria a person would have to read to answer the
+    // gene question themselves. It is counted from the record, not estimated, and it is
+    // 0 when the record carries no criteria text, so nothing is claimed in that case.
+    criteriaWords: countWords(elig.eligibilityCriteria),
     eligibilityUrl: `https://clinicaltrials.gov/study/${id}#participation-criteria`,
   };
 }
