@@ -1024,8 +1024,9 @@ export const GuidedDemo = {
   /** What to do next with your own result: the thing this site is for. */
   NEXT_STEP:
     'Next, with your own result: load your raw DNA file (or the made-up sample) under ' +
-    '"Your results", set the country you would travel to, and press "2. Match CYP2C19 ' +
-    'trials". Then "Sheet for your doctor" prints what you found, with its sources and ' +
+    '"Your results", set the country you would travel to, and press "Run the 60-second ' +
+    'demo" again. It runs on your result and your country, not the demo ones, and needs ' +
+    'no AI key. Then "Sheet for your doctor" prints what you found, with its sources and ' +
     'no name on it.',
   /** And only then, for a visitor who would rather check the page than use it. */
   NEXT_STEP_IF_CHECKING:

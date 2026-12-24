@@ -355,8 +355,24 @@ test("the demo's next step is the thing the site is for, not a panel that inspec
   const inspectors = /Run security tests|Check TrialNode|Check the log|Trial coordinator view|Break a link/;
   assert.doesNotMatch(GuidedDemo.NEXT_STEP, inspectors, "the first next step must not send them to an inspector");
   assert.match(GuidedDemo.NEXT_STEP, /Your results/, "it should name where their own result goes");
-  assert.match(GuidedDemo.NEXT_STEP, /Match CYP2C19 trials/, "and the button that searches with it");
+  assert.match(GuidedDemo.NEXT_STEP, /Run the 60-second demo/, "and the control that searches with it");
   assert.match(GuidedDemo.NEXT_STEP, /Sheet for your doctor/, "and where the journey ends");
+  assert.match(GuidedDemo.NEXT_STEP, /no AI key/, "and that the step needs no key");
+});
+
+// A visitor with no key is every judge who does not connect one. A step that names a
+// control they cannot press is worse than no step at all, so no next step may name one.
+test("no next step names a control that needs an AI key", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  // Every .chip with a data-prompt is driven by the assistant, and script.js disables
+  // all of them whenever the assistant is not idle, which with no key it never is.
+  const keyOnly = [...page.matchAll(/<button[^>]*class="chip"[^>]*data-prompt[^>]*>([^<]+)<\/button>/g)]
+    .map((m) => m[1].trim());
+  assert.ok(keyOnly.length >= 6, `expected the numbered assistant buttons, found ${keyOnly.length}`);
+  const text = `${GuidedDemo.NEXT_STEP} ${GuidedDemo.NEXT_STEP_IF_CHECKING}`;
+  const named = keyOnly.filter((label) => text.includes(label));
+  assert.deepEqual(named, [], `a next step names ${named.join(", ")}, which needs an AI key`);
 });
 
 test("the panels are offered after it, and only to a visitor who wants them", async () => {
@@ -370,7 +386,7 @@ test("every button the next steps name is really on the page", async () => {
   const { GuidedDemo } = await import("../script.js");
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const named = [
-    "Your results", "Match CYP2C19 trials", "Sheet for your doctor",
+    "Your results", "Run the 60-second demo", "Sheet for your doctor",
     "Run security tests", "Check TrialNode", "Check the log",
   ];
   const text = `${GuidedDemo.NEXT_STEP} ${GuidedDemo.NEXT_STEP_IF_CHECKING}`;
