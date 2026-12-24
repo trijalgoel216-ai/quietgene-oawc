@@ -9,11 +9,11 @@
 // someone using a screen reader, and the table is the thing a judge can read aloud.
 
 /** Lanes are drawn in this order, contacted or not, so the picture is stable. */
-const KNOWN = [
+export const KNOWN = [
   { id: "trialnode", name: "TrialNode", what: "the partner trial-search site" },
   { id: "clinicaltrials", name: "ClinicalTrials.gov", what: "the public study registry" },
   { id: "rxguard", name: "RxGuard Commons", what: "another team's medicines site" },
-  { id: "provider", name: "Your AI provider", what: "the hosted model, under your own account" },
+  { id: "provider", name: "Your AI provider", what: "the model, under your account" },
 ];
 
 /** What never leaves, by construction. Each line names the code that keeps it here. */

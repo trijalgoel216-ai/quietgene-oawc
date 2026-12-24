@@ -115,3 +115,13 @@ test("with earlier requests on record, no lane claims nothing was sent", async (
   assert.match(nodes["#boundary-map"].innerHTML, /2 earlier requests went from this browser/);
   assert.equal(priorLine(0), "");
 });
+
+test("no label this page writes itself is cut short in the picture", async () => {
+  // The text actually sent is cut at 26 and says so with an ellipsis, which is honest.
+  // Our own descriptions are not: one of them read "the hosted model, under your …" on
+  // the live site, and a word cut off in the first thing a visitor looks at is a fault.
+  const { KNOWN, lanesFrom } = await import("../boundary-map.js");
+  for (const lane of KNOWN) assert.ok(lane.what.length <= 30, `${lane.id}: "${lane.what}" is ${lane.what.length} characters, over 30`);
+  const unnamed = lanesFrom([{ destination: "https://example.org/x", text: "hi", at: 1 }], false, 0).find((l) => l.id === "other");
+  assert.ok(!unnamed || unnamed.what.length <= 30);
+});
