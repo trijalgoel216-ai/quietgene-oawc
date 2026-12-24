@@ -1,5 +1,6 @@
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
 import { renderBoundaryMap } from "./boundary-map.js";
+import { renderCounters } from "./counters.js";
 import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js";
 import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js";
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
@@ -747,6 +748,7 @@ export class App {
   static render() {
     if (typeof document === "undefined") return;
     renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
+    renderCounters(document, App.STATE, App.STATE.markers);
     App.renderPartnerTrust();
     App.renderLogChain();
 

@@ -64,6 +64,14 @@
       .workspace > * { min-width: 0; }
       #agent-app { max-width: 100%; overflow-x: auto; }
       .demo-banner { display: inline-block; background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+      .counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+      @media (max-width: 700px) { .counters { grid-template-columns: repeat(2, 1fr); } }
+      .ct { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+      .ct-n { font-size: 30px; font-weight: 700; line-height: 1.1; color: #0f172a; }
+      .ct-good { color: var(--green); }
+      .ct-bad { color: var(--red); }
+      .ct-l { font-size: 12px; color: #334155; margin-top: 2px; }
+      .ct-note { font-size: 11px; color: #475569; margin-top: 4px; }
       .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
       @media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
       .step { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
@@ -144,6 +152,7 @@
         <div class="step"><b>2.</b> You approve exactly what goes to the trial site: a gene and a country.</div>
         <div class="step"><b>3.</b> Real recruiting trials come back from ClinicalTrials.gov, and your browser checks each study's own gene rules.</div>
       </div>
+      <div class="counters" id="counters" aria-label="What this page has done so far"></div>
       <details class="hdr-more">
         <summary>Why this matters, and what stays in the browser</summary>
         <p style="margin: 8px 0 0; font-size: 13px; color: #475569;">Fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. BioPassport lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
@@ -299,6 +308,21 @@
           <h2><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
           <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 10 attack and normal cases, in this browser, with no AI key.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
+        </section>
+
+        <section class="card" aria-labelledby="conf-h">
+          <h2 id="conf-h"><span>Is this a conforming open agentic website?</span></h2>
+          <p style="font-size:13px; color:#334155; margin:0 0 8px;">The challenge publishes its own Stage 1 checker. This repository does not carry a copy of it: on every change, the build clones <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener">the organisers' repository</a> and runs their <code>conformance/check_site.mjs</code> twice, against this published site and against the change itself. A change that fails it is not merged. You can read <a href="https://github.com/trijalgoel216-ai/biopassport-oawc/blob/main/.github/workflows/stage1-check.yml" target="_blank" rel="noopener">the workflow</a> and <a href="https://github.com/trijalgoel216-ai/biopassport-oawc/actions" target="_blank" rel="noopener">every run of it</a>.</p>
+          <p style="font-size:13px; color:#334155; margin:0 0 8px;">The files it reads are served from this origin, so you can open any of them now, without taking our word for it:</p>
+          <ul style="font-size:13px; color:#334155; margin:0; padding-left:18px; line-height:1.6;">
+            <li><a href="agent-manifest.json">agent-manifest.json</a> — what the three agents are and what each may do.</li>
+            <li><a href="biopassport.network.json">biopassport.network.json</a> — the instructions the agents are given, and the six website actions.</li>
+            <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
+            <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
+            <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 103 automated checks and 43 colour pairs tested for contrast.</li>
+          </ul>
+          <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>
 
         <section class="card">

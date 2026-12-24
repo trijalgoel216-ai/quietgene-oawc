@@ -7,7 +7,7 @@ checked, so you can tell a measured result from a read of the code.
 
 | What | How | Result |
 | --- | --- | --- |
-| Colour contrast | `node tests/contrast.mjs` scores the page's text and control colour pairs | 38 of 38 meet AA. It found one real failure: the card's "×" remove button was 2.45:1 against the card, below the 3:1 a control needs. It is now #64748b, 4.55:1. The script exits non-zero, so a colour change cannot quietly break this again. |
+| Colour contrast | `node tests/contrast.mjs` scores the page's text and control colour pairs | 43 of 43 meet AA. It found one real failure: the card's "×" remove button was 2.45:1 against the card, below the 3:1 a control needs. It is now #64748b, 4.55:1. The script exits non-zero, so a colour change cannot quietly break this again. |
 | Names and roles of every control | Read the browser's own accessibility tree for the published page | Every control is exposed with a name: each icon-only remove button as "Remove CYP2C19 marker" and so on, the country list as "Search trials in", the three marker fields as Gene, Genotype and Phenotype, both file inputs as "Load my raw DNA file" and "Verify a receipt". None is announced as a bare "button". The demo log is exposed as a log, the feedback bar and the DNA-file result as status. |
 | Reflow | Loaded the published page in a 500px-wide window, again on 22 Dec after the genetic-report form was added | The layout collapses to one column, nothing is cut off, and no sideways scrolling. The breakpoints are 960px (two columns to one), 700px and 600px (the step boxes and the forms). |
 
