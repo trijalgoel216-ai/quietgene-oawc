@@ -47,12 +47,43 @@ test("one request is written in the singular", () => {
   assert.match(two.note, /the 2 requests this page has sent/);
 });
 
-test("the label agrees with the number", () => {
-  const [none] = countersFrom({ sentLog: [], sentCount: 0 }, MARKERS);
-  assert.match(none.label, /results of yours have left/);
-  const [one] = countersFrom({ sentLog: [{ text: "Poor Metabolizer" }], sentCount: 1 }, MARKERS);
-  assert.match(one.label, /result of yours has left/);
-  assert.equal(one.tone, "bad");
+// With an AI key connected, the assistant's read of the vault is recorded as a send with
+// the results written out, so the number has to rise. A reassuring zero there, while the
+// markers really had gone to a provider, would be the worst thing on the page.
+const PROVIDER_READ = {
+  destination: "your AI provider (hosted model)",
+  text: "get_site_state -> markers (CYP2C19 *2/*2 Poor Metabolizer) and settings",
+};
+
+test("the number rises when an AI key is connected and the assistant reads the vault", () => {
+  const [first] = countersFrom({ sentLog: [PROVIDER_READ], sentCount: 1 }, MARKERS, true);
+  assert.equal(first.value, "1");
+  assert.match(first.label, /your own AI provider has read your results/);
+});
+
+test("a read by the visitor's own provider is not coloured as a leak", () => {
+  // It is consented and the page says it happens. Red there would cry wolf.
+  const [first] = countersFrom({ sentLog: [PROVIDER_READ], sentCount: 1 }, MARKERS, true);
+  assert.equal(first.tone, "plain");
+  assert.match(first.note, /Under your own account/);
+  assert.match(first.note, /Nothing has gone to a trial site/);
+});
+
+test("a result reaching anywhere else is still shown as a leak, even beside a provider read", () => {
+  const leak = { destination: "trialnode-agent.github.io", text: "patient is *2/*2 Poor Metabolizer" };
+  const [first] = countersFrom({ sentLog: [PROVIDER_READ, leak], sentCount: 2 }, MARKERS, true);
+  assert.equal(first.tone, "bad");
+  assert.equal(first.value, "1");
+  assert.match(first.label, /went somewhere it should not have/);
+});
+
+test("with a key connected the note says what the number cannot see", () => {
+  // What the visitor types into the chat box goes to their provider in their own words.
+  // This page never records that as a send, so the sentence says so.
+  const [withKey] = countersFrom({ sentLog: [{ text: "CYP2C19" }], sentCount: 1 }, MARKERS, true);
+  assert.match(withKey.note, /chat box/);
+  const [withoutKey] = countersFrom({ sentLog: [{ text: "CYP2C19" }], sentCount: 1 }, MARKERS, false);
+  assert.doesNotMatch(withoutKey.note, /chat box/);
 });
 
 test("the fixed numbers are the ones the page and the suite can back up", () => {
