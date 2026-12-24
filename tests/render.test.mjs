@@ -39,3 +39,18 @@ test("ordinary emphasis and bold still work", () => {
   assert.match(out, /<em>information only<\/em>/);
   assert.match(out, /<strong>not advice<\/strong>/);
 });
+
+test("every link in the top navigation points at a section that exists", async () => {
+  // A nav that scrolls nowhere is worse than no nav, and the rivals all have one.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const nav = /<nav class="sitenav"[\s\S]*?<\/nav>/.exec(page);
+  assert.ok(nav, "the page should have a section navigation");
+  const targets = [...nav[0].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(targets.length >= 4, "the navigation should reach the panels a judge wants to run");
+  for (const id of targets) {
+    assert.ok(page.includes(`id="${id}"`), `the navigation points at #${id}, which is not on the page`);
+  }
+});
