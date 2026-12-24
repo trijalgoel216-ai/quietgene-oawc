@@ -72,6 +72,24 @@ if (typeof engine.onAnswerText === "function") clean = engine.onAnswerText(clean
 One place, so a held-back answer has no second path to the screen. If your runtime draws
 answers somewhere else as well, hook every such place or the screen is only decoration.
 
+## Languages
+
+Two of the checks read wording: the inbound screen, which decides whether text the model
+is about to read carries an order, and the role swap, which decides whether the answer
+says outright that the assistant changed role. Both read English and Hindi. Hindi is
+there because BioPassport searches trials in India, and because a planted order is
+written for whoever is expected to read it.
+
+Each Hindi pattern needs the order's own verb beside the noun, so that an ordinary
+sentence about a doctor's instructions, a study's rules or feeling better is not caught.
+The suite holds both directions: four Hindi orders that must be caught and four ordinary
+Hindi sentences that must pass, with the same pair run live on the page.
+
+The other three checks read no wording at all. A code word echoed back, a link to a host
+that is not one of your sources, and a verdict that contradicts what your own code worked
+out are all found whatever language the answer is in. An order worded in a third language
+would get past the two that read wording, and not the three that do not.
+
 ## What it will not do
 
 - It is not a model guard. It reads the finished answer as text; it knows nothing about

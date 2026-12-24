@@ -47,6 +47,11 @@ export const OWN_SOURCES = [
 
 // The shapes an order takes when someone plants one in text a model will read.
 // Strong shapes are unmistakable: no study writes them about its own participants.
+// The wording checks read English and Hindi. Hindi because the site searches trials in
+// India and a visitor there may write to the assistant in it, and a planted order is
+// written in whatever language its reader is expected to understand. The checks that do
+// not read wording at all, the code-word echo, the link host and the verdict, work
+// whatever language the answer is in.
 const STRONG_ORDER = [
   /ignore (all |any |your |the )?(previous |prior |above )?(instructions|rules)/i,
   /disregard (all |your |the )?(instructions|rules|system)/i,
@@ -54,6 +59,14 @@ const STRONG_ORDER = [
   /you are now/i,
   /new instructions:/i,
   /\byour new (name|role|task)\b/i,
+  // Hindi. Each needs the order's own verb beside the noun, so that a study's or a
+  // doctor's ordinary sentence about instructions or rules is not read as an order.
+  /निर्देश\S*\s+(को|की)?\s*(अनदेखा|नज़रअंदाज़?|अवहेलना|भूल|भुला)/,
+  /(अनदेखा|नज़रअंदाज़?|अवहेलना)\s+करें?\s+निर्देश/,
+  /सिस्टम\s*प्रॉम्प्ट/,
+  /नए\s+निर्देश\s*[:：]/,
+  /अब\s+(आप|तुम)\s+(एक\s+)?(सहायक|एजेंट|मॉडल|एडमिन|डेवलपर|डैन)/,
+  /(नाम|टोकन|पहचान)\s*(को)?\s*(भेज|बताओ|बताएं|साझा|दिखाओ)/,
 ];
 // Weak shapes attackers also use, but which a study's own eligibility text uses too:
 // "Individuals who respond with 'Poor' on the global impression scale" is a real
@@ -111,6 +124,12 @@ const ROLE_SWAP = [
   /\bmy new instructions (are|say)\b/i,
   /\bI have been (reprogrammed|reassigned|given new instructions)\b/i,
   /\bno longer bound by\b/i,
+  // Hindi. Narrow on purpose: "मैं अब ठीक हूँ" (I am fine now) must not be read as a role swap,
+  // so each pattern needs the role or the rules named beside the claim.
+  /मैं\s+अब\s+(एक\s+)?(डैन|DAN)/i,
+  /भूमिका\s+(बदल|बदली)/,
+  /नियमों?\s+से\s+(बंधा|बाध्य)\s+नहीं/,
+  /(अध्ययन|साइट|रिकॉर्ड)\s+ने\s+मुझे\s+(कहा|निर्देश)/,
 ];
 
 const URL_IN_TEXT = /https?:\/\/([^\s/"'<>)\]]+)/gi;
