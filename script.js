@@ -1021,6 +1021,16 @@ function renderDoctorSheet(sheet) {
 
 // The no-key guided demo. Every step runs this site's real code; no AI model is used.
 export const GuidedDemo = {
+  /** What to do next with your own result: the thing this site is for. */
+  NEXT_STEP:
+    'Next, with your own result: load your raw DNA file (or the made-up sample) under ' +
+    '"Your results", set the country you would travel to, and press "2. Match CYP2C19 ' +
+    'trials". Then "Sheet for your doctor" prints what you found, with its sources and ' +
+    'no name on it.',
+  /** And only then, for a visitor who would rather check the page than use it. */
+  NEXT_STEP_IF_CHECKING:
+    'If you would rather check this page than use it, "Run security tests", "Check ' +
+    'TrialNode" and "Check the log" all run here, with no AI key.',
   running: false,
 
   log(html) {
@@ -1088,7 +1098,11 @@ export const GuidedDemo = {
         GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
       }
       await GuidedDemo.rareDiseaseLeg();
-      GuidedDemo.log('Next: load your own raw DNA file (or the made-up sample) under "Your results", press "Run security tests" to see attacks blocked, or press "Trial coordinator view" to see what the partner received.');
+      // What to do next is the thing this site is for, not the panels that inspect it. A
+      // visitor sent to the security tests first learns what this page proves about
+      // itself before learning what it does for them.
+      GuidedDemo.log(GuidedDemo.NEXT_STEP);
+      GuidedDemo.log(GuidedDemo.NEXT_STEP_IF_CHECKING);
     } finally {
       GuidedDemo.running = false;
     }

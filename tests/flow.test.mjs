@@ -347,3 +347,35 @@ test("no page text says the AI key is never sent", () => {
   const claims = page.match(/[^.<>]*\bkey\b[^.<>]*(never sent|never leaves|sent to no ?one)[^.<>]*/gi) || [];
   assert.deepEqual(claims, [], `these sentences claim the key never leaves: ${claims.join(" | ")}`);
 });
+
+// ---- What the page tells a visitor to do next. ----
+
+test("the demo's next step is the thing the site is for, not a panel that inspects it", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const inspectors = /Run security tests|Check TrialNode|Check the log|Trial coordinator view|Break a link/;
+  assert.doesNotMatch(GuidedDemo.NEXT_STEP, inspectors, "the first next step must not send them to an inspector");
+  assert.match(GuidedDemo.NEXT_STEP, /Your results/, "it should name where their own result goes");
+  assert.match(GuidedDemo.NEXT_STEP, /Match CYP2C19 trials/, "and the button that searches with it");
+  assert.match(GuidedDemo.NEXT_STEP, /Sheet for your doctor/, "and where the journey ends");
+});
+
+test("the panels are offered after it, and only to a visitor who wants them", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  assert.match(GuidedDemo.NEXT_STEP_IF_CHECKING, /rather check this page than use it/);
+  assert.match(GuidedDemo.NEXT_STEP_IF_CHECKING, /Run security tests/);
+  assert.match(GuidedDemo.NEXT_STEP_IF_CHECKING, /no AI key/);
+});
+
+test("every button the next steps name is really on the page", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const named = [
+    "Your results", "Match CYP2C19 trials", "Sheet for your doctor",
+    "Run security tests", "Check TrialNode", "Check the log",
+  ];
+  const text = `${GuidedDemo.NEXT_STEP} ${GuidedDemo.NEXT_STEP_IF_CHECKING}`;
+  for (const label of named) {
+    if (!text.includes(label)) continue;
+    assert.ok(page.includes(label), `the next steps name "${label}", which is not on the page`);
+  }
+});
