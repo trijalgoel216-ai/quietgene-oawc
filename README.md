@@ -48,7 +48,7 @@ Fewer than a third (31%) of trials reach their recruitment target ([McDonald et 
 ```shell
 node --test --test-force-exit tests/*.test.mjs
 ```
-67 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, the chat's rendering of star alleles, the origins picture (what it claims before anything has been sent, and that an unknown destination is shown rather than dropped), the partner hash check (a one-byte change refused, an unreachable file not counted as a pass, and the wording never asserting an attack), the reusable badge (both privacy routes, a rubbish attribute naming no study, and host-page text escaped), the guided demo's claims about where the results came from, a DNA file that holds only some of the four positions, and this README's own count of the checks.
+68 checks: the security cases, what the model may read, exact CPIC matching, both raw-file layouts, the sample file, each agent's tools built by the site's own runtime, the consent card before each partner site, the pre-screen with the network switched off (a result listed under a study's exclusion, a fit, no gene rule, a partner's text refused), the rules a rare-disease or gene-therapy study writes (a report with two pathogenic variants, one, an exon a study rules out, and an exclusion this browser cannot answer), the guided demo's rare-disease leg, the doctor sheet, the indication on each CPIC line, the DPYD rows, the chat's rendering of star alleles, the origins picture (what it claims before anything has been sent, and that an unknown destination is shown rather than dropped), the partner hash check (a one-byte change refused, an unreachable file not counted as a pass, and the wording never asserting an attack), the reusable badge (both privacy routes, a rubbish attribute naming no study, and host-page text escaped), the guided demo's claims about where the results came from, a DNA file that holds only some of the four positions, this README's own count of the checks, and the accessibility note's count of the colour pairs.
 
 ```shell
 node tests/sites-agree.mjs
@@ -58,7 +58,7 @@ Reads TrialNode's published reader and checks that both sites still turn the sam
 ```shell
 node tests/contrast.mjs
 ```
-Scores every text and control colour pair the page uses against WCAG 2.1 AA and exits non-zero if one falls below. What was and was not checked for accessibility is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Scores the page's text and control colour pairs against WCAG 2.1 AA and exits non-zero if one falls below. What was and was not checked for accessibility is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Files
 - `agent-manifest.json`, `biopassport.hocon` → `biopassport.network.json` (built with the agentify-website skill)
