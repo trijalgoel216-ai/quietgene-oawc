@@ -66,3 +66,17 @@ test("the benchmark counter says where its studies can be counted", () => {
   assert.ok(stated, "counters.js should state the benchmark size and where it comes from");
   assert.match(stated[2], /cases\.json/, "the comment should name the files the number comes from");
 });
+
+test("the README's count of security cases is the number the runner has", async () => {
+  // The same stale-number flaw as the two above, in the one row no test covered: the
+  // README said 10 while the runner had 20. Every stated count is now held to its source.
+  const readme = readFileSync(join(here, "..", "README.md"), "utf8");
+  const stated = /\| Security tests \| (\d+) attack and normal cases/.exec(readme);
+  assert.ok(stated, "the README should say how many security cases the runner has");
+  const { GUARD_CASES } = await import("../counters.js");
+  assert.equal(
+    Number(stated[1]),
+    Number(GUARD_CASES),
+    `README says ${stated[1]} cases; the counter says ${GUARD_CASES}.`
+  );
+});

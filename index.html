@@ -316,7 +316,8 @@
 
 <section class="card" aria-labelledby="security-h">
           <h2 id="security-h"><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
-          <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 20 attack and normal cases, in this browser, with no AI key.</p>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">Runs the real outbound guard, the prompt-injection screen and the check on the assistant&rsquo;s own answer against 29 attack and normal cases, in this browser, with no AI key.</p>
+          <p style="font-size:12px; color:#475569; margin:0;">Fencing a planted order only labels it. A model small enough to run cheaply can read past the label and obey anyway, and then the order is in the answer, where the inbound and outbound guards never look. So this page checks the answer too, at the one place an answer is drawn on screen: if it repeats a code word that came in with an order, says outright that it changed role, links to a host that is not one of this page&rsquo;s own sources, or tells you something about a study that this browser&rsquo;s own reading of that study&rsquo;s rules contradicts, the answer is replaced and you are told why. The check is fixed code, not an instruction to the model, so nothing written in a study record can switch it off.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
         </section>
 
@@ -330,7 +331,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 117 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 142 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>
@@ -343,6 +344,7 @@
             <li><b>It does not prescribe or diagnose.</b> The CPIC lines are quoted from the guideline, for the setting the guideline names. Any change to a medicine is for the prescribing doctor.</li>
             <li><b>Its medicine table is small.</b> CYP2C19 with clopidogrel, citalopram, escitalopram and sertraline, and SLCO1B1 with simvastatin. Anything else returns "no entry" rather than a guess.</li>
             <li><b>It cannot enrol you or contact a study team.</b> To a partner site, only a gene name and a country, or a study's public ID, ever go, and only after you approve each request. Your results themselves go to no partner site at all; with an AI key connected they go to your own AI provider, as the next line says.</li>
+            <li><b>The answer check has not been run against a live small model here.</b> The check itself is live on this page, and its nine cases are recorded answers of the kind a small model gives once it has obeyed a planted order or misread a tool result, not answers produced by a model run for this page. A different wording of the same attack could get past the four things it looks for.</li>
             <li><b>It is not a medical record.</b> What you put in stays in this browser's storage. Clearing your browser data clears it, and nothing is backed up.</li>
             <li><b>The AI part needs your own provider key,</b> and the model can be wrong about anything it is not reading from this page's tools. With a key connected the model runs on your provider's servers, not in this browser, so the markers it reads and the pre-screen verdict are sent to that provider under your own account. Your name, your token and the raw file are never sent there. With no key no AI provider is involved at all: the guided demo and the security tests run in plain code here, and the only thing that leaves is what you approve on a consent card, a gene name and a country to the trial site.</li>
           </ul>

@@ -57,6 +57,8 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       // Each partner reply is screened for prompt injection before the model reads it.
       booted.engine.onPartnerReply = (host, reply) => App.screenPartnerReply(host, reply);
+      // The assistant's own words are checked too, at the one place they are rendered.
+      booted.engine.onAnswerText = (text) => App.screenOwnAnswer(text);
       const needsKey = AssistantMount.needsKey(booted.engine);
       // The boundary map shows the AI provider as a real destination only when a key is
       // connected, because that is when the model reads the vault from off this device.
