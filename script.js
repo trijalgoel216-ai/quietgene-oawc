@@ -1028,6 +1028,23 @@ export const GuidedDemo = {
     'demo" again. It runs on your result and your country, not the demo ones, and needs ' +
     'no AI key. Then "Sheet for your doctor" prints what you found, with its sources and ' +
     'no name on it.',
+  /**
+   * The same search, worded the way a site that matched on its own servers would need it.
+   *
+   * It carries the visitor's results because a server cannot match on what it has not
+   * been given. It is built only to be refused by this page's own guard, in front of the
+   * visitor, and it is never sent.
+   *
+   * :param state: What the page would let a model read, which holds the markers.
+   * :return: The request text, as that site would have to receive it.
+   */
+  resultSideRequest(state) {
+    const results = (state.markers || [])
+      .map((m) => [m.gene, m.genotype, m.phenotype].filter(Boolean).join(" "))
+      .join(", ");
+    return `Recruiting trials in ${state.searchCountry} for a person whose results are ${results}`;
+  },
+
   /** And only then, for a visitor who would rather check the page than use it. */
   NEXT_STEP_IF_CHECKING:
     'If you would rather check this page than use it, "Run security tests", "Check ' +
@@ -1077,6 +1094,14 @@ export const GuidedDemo = {
         return;
       }
       GuidedDemo.log(`<b>Outbound guard:</b> <span class="ok">PASSED</span> "${escapeHtml(request)}": no name, token, email or key, approved destination. Waiting for your approval.`);
+      // The idea of this site, shown rather than asserted. Matching on a server means the
+      // server has to receive the result, because that is what it matches on. So the same
+      // question, asked that way, is built here and put through this page's own guard. It
+      // is never sent and never logged as an attempt: it is a comparison, drawn in this
+      // browser, that names no other site.
+      const resultSide = GuidedDemo.resultSideRequest(state);
+      const refused = EgressGuard.check(resultSide, "trialnode-agent.github.io", App.STATE);
+      GuidedDemo.log(`<b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {
         GuidedDemo.log("You declined. Nothing left this browser.");
