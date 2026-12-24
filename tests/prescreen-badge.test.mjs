@@ -121,3 +121,47 @@ test("the verdict names the study, so a badge on another page is not anonymous",
   });
   assert.match(html, /NCT07627971/);
 });
+
+// ClinicalTrials.gov files genotyping under the same intervention type as gene therapy,
+// so these cases come from real recruiting studies read on 24 Dec 2026.
+test("a genotyping study is not called a gene therapy", async () => {
+  const { geneticKind } = await import("../prescreen.js");
+  // NCT06943586, "Pharmacogenomics in Stroke: Feasibility of CYP2C19 Testing".
+  const guided = geneticKind([{ type: "GENETIC", name: "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" }]);
+  assert.equal(guided.geneticKind, "genetic_test");
+  assert.equal(guided.isGeneTherapy, false);
+  // NCT05262803 lists the genotype itself as the intervention.
+  assert.equal(geneticKind([{ type: "GENETIC", name: "CYP2C19*2/*3" }]).geneticKind, "genetic_test");
+});
+
+test("a real gene therapy is still called one, even beside a genotype", async () => {
+  const { geneticKind } = await import("../prescreen.js");
+  assert.equal(geneticKind([{ type: "GENETIC", name: "AAV9 gene transfer" }]).isGeneTherapy, true);
+  assert.equal(geneticKind([{ type: "GENETIC", name: "Genotype-selected AAV gene therapy" }]).isGeneTherapy, true);
+  assert.equal(geneticKind([{ type: "GENETIC", name: "Autologous CAR-T cells" }]).isGeneTherapy, true);
+});
+
+test("a product code alone is unclear, but the study's own title decides it", async () => {
+  const { geneticKind } = await import("../prescreen.js");
+  const bare = geneticKind([{ type: "GENETIC", name: "SRP-9001" }]);
+  assert.equal(bare.geneticKind, "unclear");
+  assert.equal(bare.isGeneTherapy, false);
+  // NCT06138639, whose intervention is a product code and whose title says what it is.
+  const titled = geneticKind([{ type: "GENETIC", name: "SGT-003" }], "A Study of SGT-003 Gene Therapy in Duchenne Muscular Dystrophy");
+  assert.equal(titled.isGeneTherapy, true);
+});
+
+test("a title about testing does not turn a test into a therapy", async () => {
+  const { geneticKind } = await import("../prescreen.js");
+  const r = geneticKind(
+    [{ type: "GENETIC", name: "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" }],
+    "Pharmacogenomics in Stroke: Feasibility of CYP2C19 Testing"
+  );
+  assert.equal(r.geneticKind, "genetic_test");
+});
+
+test("a study with no GENETIC intervention claims nothing", async () => {
+  const { geneticKind } = await import("../prescreen.js");
+  assert.deepEqual(geneticKind([{ type: "DRUG", name: "Clopidogrel" }]), { isGeneTherapy: false, geneticKind: "" });
+  assert.deepEqual(geneticKind(), { isGeneTherapy: false, geneticKind: "" });
+});

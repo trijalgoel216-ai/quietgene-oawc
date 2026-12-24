@@ -133,3 +133,29 @@ test("the receipt no longer calls a window of recent lines an audit trail", asyn
   assert.ok("recentAuditLines" in payload);
   assert.match(payload.logChain.note, /keeps only the most recent entries/);
 });
+
+test("one entry is described in the singular", async () => {
+  const log = await logOf("only one thing happened");
+  const result = await verifyChain(log, subtle);
+  assert.match(result.reason, /The one chained entry is unchanged/);
+  assert.doesNotMatch(result.reason, /All 1 /);
+});
+
+test("lines from before the chain are named, not quietly skipped", async () => {
+  const old = ["[7:02] SENT something", "[7:01] PASSED GUARD"];
+  let log = { entries: [...old.map((text) => ({ text, unchained: true }))], head: "", total: 0 };
+  log = await appendEntry(log, "a new, chained line", subtle, 8, "09:00:00");
+  const result = await verifyChain(log, subtle);
+  assert.equal(result.ok, true);
+  assert.equal(result.legacy, 2);
+  assert.match(result.reason, /2 older lines were written before this page chained its log/);
+  assert.match(result.reason, /cannot be checked/);
+});
+
+test("a log with only pre-chain lines says nothing chained has been written", async () => {
+  const result = await verifyChain(["[7:02] an old line"], subtle);
+  assert.equal(result.ok, true);
+  assert.equal(result.checked, 0);
+  assert.match(result.reason, /Nothing chained has been written/);
+  assert.match(result.reason, /1 older line was written before/);
+});
