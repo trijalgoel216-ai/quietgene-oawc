@@ -11,10 +11,11 @@
     <style>
       :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
       body { margin: 0 auto; max-width: 1280px; padding: 16px 16px 40px; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
-      header { background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--blue); border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; }
+      header { background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--blue); border-radius: 10px; padding: 16px 20px 18px; margin-bottom: 18px; }
       .top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
       .badge { display: inline-block; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
-      h1 { margin: 6px 0 2px; font-size: 22px; }
+      h1 { margin: 10px 0 8px; font-size: 30px; line-height: 1.2; letter-spacing: -0.015em; max-width: 22ch; }
+      @media (max-width: 700px) { h1 { font-size: 24px; max-width: none; } }
       .feedback-bar { display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600; font-size: 14px; background: var(--blue-bg); color: var(--blue); border: 1px solid #93c5fd; }
       .workspace { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: start; }
       @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
@@ -64,6 +65,10 @@
       .workspace > * { min-width: 0; }
       #agent-app { max-width: 100%; overflow-x: auto; }
       .demo-banner { display: inline-block; background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+      .sitenav { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding: 0 0 10px; margin: 0 0 12px; border-bottom: 1px solid #e2e8f0; }
+      .sitenav a { font-size: 13px; color: #334155; text-decoration: none; }
+      .sitenav a:hover, .sitenav a:focus { color: #1d4ed8; text-decoration: underline; }
+      .sitenav .nav-brand { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; margin-right: auto; }
       .counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
       @media (max-width: 700px) { .counters { grid-template-columns: repeat(2, 1fr); } }
       .ct { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
@@ -116,7 +121,7 @@
     .add-by-hand { margin-top: 10px; }
     .add-by-hand > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #1d4ed8; }
     .brand { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
-    .lede { margin: 0; font-size: 15px; color: #334155; line-height: 1.5; }
+    .lede { margin: 0; font-size: 15px; color: #334155; line-height: 1.6; max-width: 72ch; }
     .demo-note { margin: 0 0 10px; }
     .hdr-more { margin-top: 10px; font-size: 13px; }
     .hdr-more > summary { cursor: pointer; color: #1d4ed8; font-weight: 600; }
@@ -142,7 +147,15 @@
   </head>
   <body>
     <header>
-      <p class="brand">BioPassport</p>
+      <nav class="sitenav" aria-label="Sections of this page">
+        <span class="nav-brand">BioPassport</span>
+        <a href="#boundary-h">What has left this browser</a>
+        <a href="#chain-h">Check the log</a>
+        <a href="#partner-h">Check the partner</a>
+        <a href="#security-h">Security tests</a>
+        <a href="#conf-h">Conformance</a>
+        <a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">Source</a>
+      </nav>
       <h1>Find clinical trials that match your DNA, without giving your DNA away</h1>
       <p class="lede">Your DNA file is read in this browser. To the trial site only a gene name and a country go, and only after you approve each request. With your own AI key connected, your markers also go to your AI provider. The picture below is drawn from what has really left this device.</p>
       <p style="margin: 14px 0 6px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:10px 18px;">Run the 60-second demo (no AI key needed)</button></p>
@@ -304,8 +317,8 @@
           <div id="partner-trust" aria-live="polite"></div>
         </section>
 
-<section class="card">
-          <h2><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
+<section class="card" aria-labelledby="security-h">
+          <h2 id="security-h"><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
           <p style="font-size:12px; color:#475569; margin:0;">Runs the real outbound guard and the prompt-injection screen against 10 attack and normal cases, in this browser, with no AI key.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
         </section>
@@ -320,7 +333,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — the same actions as MCP tools.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 110 automated checks and 43 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 111 automated checks and 45 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>

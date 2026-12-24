@@ -47,6 +47,8 @@ const pairs = [
   ["counter number, something has left", "#b91c1c", "#f8fafc", 4.5],
   ["counter label", "#334155", "#f8fafc", 4.5],
   ["counter note", "#475569", "#f8fafc", 4.5],
+  ["section links at the top", "#334155", "#ffffff", 4.5],
+  ["section link, hovered", "#1d4ed8", "#ffffff", 4.5],
   ["reuse badge, link to the study's criteria", "#1d4ed8", "#f8fafc", 4.5],
 ];
 let failures = 0;
