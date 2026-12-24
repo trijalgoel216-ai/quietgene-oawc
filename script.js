@@ -6,6 +6,18 @@ import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./c
 import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
 import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES } from "./output-screen.js";
 
+/**
+ * What the four kept-here values are, said so that it holds in every mode.
+ *
+ * Three of them never leave at all. The key does: it is what signs in to the visitor's
+ * own AI provider, so a label that said all four were sent to no one would be false the
+ * moment a key is connected. The page has one rule about this kind of sentence, and it
+ * is that no wording may be true only while the site is used one way.
+ */
+export const KEPT_HERE_LABEL =
+  "Kept in this browser. None of it goes to TrialNode, and none of it is shown to the AI model. " +
+  "Your key does leave, to sign in to your own AI provider, and goes nowhere else:";
+
 export { lookupDrugGene };
 
 const STORAGE_KEY = "biopassport_vault_v5";
@@ -948,7 +960,7 @@ export class App {
     const blockedEl = document.querySelector("#wire-blocked");
     if (blockedEl) {
       blockedEl.textContent =
-        "Kept in this browser, and sent to no one:\n" +
+        `${KEPT_HERE_LABEL}\n` +
         JSON.stringify(
           {
             name: App.STATE.privateFullName.replace(" (NEVER SHARED EXTERNALLY)", ""),
