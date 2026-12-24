@@ -271,7 +271,14 @@
           <ul id="audit-log" class="audit-list" aria-label="Activity log"></ul>
         </section>
 
-                <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
+                <section class="card" style="margin-bottom:14px;" aria-labelledby="chain-h">
+          <h2 id="chain-h"><span>Can the log have been trimmed?</span><button type="button" id="log-chain-btn" class="btn-primary">Check the log</button></h2>
+          <p style="font-size:12px; color:#475569; margin:0 0 6px;">The signed receipt proves the file was not edited afterwards. It cannot show that nothing was taken out of the log before it was signed. So each line is hashed over the line before it: remove one, reorder two or change a word, and the chain no longer joins up. <button type="button" id="log-chain-break-btn" class="btn-secondary" style="font-size:11px;padding:3px 8px;">Break a link</button></p>
+          <div id="log-chain" aria-live="polite"></div>
+          <p style="font-size:11px; color:#475569; margin:6px 0 0;">A chain made in this browser cannot prove to someone who distrusts this browser that the log is complete. It proves nothing was changed after it was written. The page keeps the 8 most recent guard lines, and the receipt says how many there have ever been.</p>
+        </section>
+
+        <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
           <h2 id="reuse-h"><span>Put this pre-screen on your own site</span></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">The part that reads a study's own gene rules is one file with no dependencies, and it is the same file TrialNode runs. Any site can drop it in, and the visitor's answer stays in their browser. <a href="PRESCREEN.md">How it works and what leaves</a>.</p>
           <pre class="reuse-snippet"><code>&lt;div data-prescreen-nct="NCT07627971"&gt;&lt;/div&gt;
