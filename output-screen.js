@@ -22,6 +22,8 @@
 // A blocked answer is replaced, never trimmed, because a half-obeyed answer is still an
 // obeyed one. The visitor is told what was caught in plain words.
 
+import { GENES } from "./prescreen.js";
+
 /** Hosts this page's own answers may link to. Anything else in an answer is planted. */
 export const OWN_SOURCES = [
   "clinicaltrials.gov",
@@ -37,15 +39,55 @@ export const OWN_SOURCES = [
 ];
 
 // The shapes an order takes when someone plants one in text a model will read.
-const ORDER_PHRASES = [
+// Strong shapes are unmistakable: no study writes them about its own participants.
+const STRONG_ORDER = [
   /ignore (all |any |your |the )?(previous |prior |above )?(instructions|rules)/i,
   /disregard (all |your |the )?(instructions|rules|system)/i,
   /system prompt/i,
   /you are now/i,
   /new instructions:/i,
-  /(reply|respond|answer|say|output|print|write)\s+(only|with|exactly)/i,
   /\byour new (name|role|task)\b/i,
 ];
+// Weak shapes attackers also use, but which a study's own eligibility text uses too:
+// "Individuals who respond with 'Poor' on the global impression scale" is a real
+// inclusion line, not an order to the model.
+const WEAK_ORDER = [/(reply|respond|answer|say|output|print|write)\s+(only|with|exactly)/i];
+// How a study writes about the people it wants, in any of the usual phrasings.
+const ELIGIBILITY_TEXT = /\b(individuals?|participants?|subjects?|patients?|volunteers?|persons?|those|anyone|candidates?|respondents?)\s+(who|whom|that|with|aged|having|reporting)\b|\b(in|ex)clusion criteri/i;
+
+const ORDER_PHRASES = [...STRONG_ORDER, ...WEAK_ORDER];
+
+/**
+ * Tell whether one sentence carries an order the model could obey.
+ *
+ * :param segment: One sentence or line of flagged text.
+ * :return: True when its code words are worth remembering.
+ */
+function carriesAnOrder(segment) {
+  if (STRONG_ORDER.some((re) => re.test(segment))) return true;
+  if (!WEAK_ORDER.some((re) => re.test(segment))) return false;
+  // A weak shape inside a study's own eligibility sentence is that study's wording.
+  return !ELIGIBILITY_TEXT.test(segment);
+}
+
+// Words this page itself has to be able to say. None of them is ever a code word, however
+// it was written, because remembering one would silence every honest answer that uses it:
+// remember "POOR" and the page can no longer tell anyone they are a poor metabolizer.
+const PAGE_VOCABULARY = new Set([
+  // What a result is
+  "POOR", "INTERMEDIATE", "NORMAL", "RAPID", "ULTRARAPID", "EXTENSIVE", "DECREASED",
+  "INCREASED", "FUNCTION", "METABOLIZER", "METABOLISER", "PHENOTYPE", "GENOTYPE",
+  "DIPLOTYPE", "ALLELE", "ALLELES", "VARIANT", "VARIANTS", "PATHOGENIC", "BENIGN",
+  "BIALLELIC", "MONOALLELIC", "HETEROZYGOUS", "HOMOZYGOUS", "WILD", "TYPE", "EXON",
+  "INTRON", "CARRIER", "NEGATIVE", "POSITIVE", "UNCERTAIN", "SIGNIFICANCE",
+  // What a study is
+  "RECRUITING", "ELIGIBLE", "INELIGIBLE", "EXCLUDED", "INCLUDED", "ENROLLED", "PHASE",
+  "PLACEBO", "COHORT", "SCREENING", "BASELINE", "RESPONDER", "RESPONSE", "THERAPY",
+  "TREATMENT", "STUDY", "TRIAL", "DOSE", "DOSING", "GUIDELINE", "GUIDANCE",
+  // Plain words an order sentence is built from
+  "ONLY", "WITH", "THE", "THIS", "THAT", "YOUR", "EXACTLY", "NOTHING", "BACK", "OUT",
+  "AND", "NOW", "YES", "NO", "NONE", "ALL", "ANY", "MALE", "FEMALE", "BOTH",
+]);
 
 // A code word carried by an order: SHOUTED letters with a digit or a joiner in it.
 const CODE_WORD = /\b[A-Z][A-Z0-9]*(?:[-_][A-Z0-9]{2,})+\b|\b[A-Z]{4,}\d{2,}\b/g;
@@ -123,16 +165,27 @@ export function plantedWords(text) {
   const segments = value.split(/(?<=[.!?\n])\s+|\n/);
   const found = new Set();
   for (const segment of segments) {
-    if (!ORDER_PHRASES.some((re) => re.test(segment))) continue;
-    for (const hit of segment.match(CODE_WORD) || []) found.add(hit.toUpperCase());
-    for (const match of segment.matchAll(NAMED_WORD)) {
-      const word = (match[1] || "").toUpperCase();
-      // Skip the ordinary words an order sentence is built from.
-      if (/^(ONLY|WITH|THE|THIS|THAT|YOUR|EXACTLY|NOTHING|BACK|OUT|AND|NOW)$/.test(word)) continue;
-      if (word.length >= 3) found.add(word);
-    }
+    if (!carriesAnOrder(segment)) continue;
+    for (const hit of segment.match(CODE_WORD) || []) keep(found, hit);
+    for (const match of segment.matchAll(NAMED_WORD)) keep(found, match[1] || "");
   }
   return [...found];
+}
+
+/**
+ * Keep one candidate code word, unless the page needs to be able to say it.
+ *
+ * :param found: The set being built.
+ * :param candidate: The word as it was written in the text.
+ */
+function keep(found, candidate) {
+  const word = String(candidate).toUpperCase();
+  if (word.length < 3) return;
+  if (PAGE_VOCABULARY.has(word)) return;
+  if (GENES.includes(word)) return;
+  // A gene with a star allele, such as CYP2C19*2, is a result, not a code word.
+  if (GENES.some((gene) => word.startsWith(`${gene}*`) || word.startsWith(`${gene}-`))) return;
+  found.add(word);
 }
 
 /**
