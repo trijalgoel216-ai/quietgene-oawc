@@ -324,47 +324,76 @@ export function prescreenCode(nctId, rules, therapyNotes = []) {
 }
 
 
-// A study's GENETIC intervention can be a therapy or a test. Only the name says which, so
-// this reads the name and says plainly when it cannot tell, rather than guessing.
-// NCT06943586 "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" is a test, even
-// though the word therapy is in it. NCT05262803 "CYP2C19*2/*3" is a genotype, so a test.
-const THERAPY_NAMES = /\bgene therapy|\bcell therapy|gene transfer|\bAAV\b|adeno-?associated|lentivir|\bvector\b|transduc|\bCAR[- ]?T\b|CRISPR|gene editing|antisense|oligonucleotide|\bsiRNA\b|\bmRNA\b/i;
-const TEST_NAMES = /genotyp|sequenc|pharmacogen|\bassay\b|\btesting\b|\bpanel\b|screening|\bvariant/i;
-// A bare allele or marker as the intervention's name, such as "CYP2C19*2/*3" or "rs4244285".
-const MARKER_NAME = /\*\d+|\brs\d{3,}\b/i;
-// Some gene and cell therapies are not filed under GENETIC at all. ELEVIDYS
-// (delandistrogene moxeparvovec) for Duchenne is filed as an ordinary drug. Their
-// nonproprietary names follow the USAN stems, which are assigned, not guessed: a gene
-// therapy's name ends in -gene and its viral vector in -vec, and a cell therapy's name
-// ends in -cel. So an intervention of any type whose name carries those stems counts.
-// Found by the TrialNode side on 24 Dec 2026; this is its rule, kept in step on purpose.
-const USAN_THERAPY_STEM = /\b[a-z]{5,}vec\b|\b[a-z]{5,}gene\s+[a-z]+\b|\b[a-z]{6,}cel\b/i;
+// A study's GENETIC intervention can be a therapy or a test, and ClinicalTrials.gov files
+// both under the same type. Tuned by the TrialNode side on 138 real intervention names
+// read from ClinicalTrials.gov (tests/fixtures/genetic-interventions.json): most were
+// tests, samples, risk scores or genotypes such as "CYP2C19*2/*3", and the rest were gene
+// and cell therapies. So a GENETIC intervention counts as a therapy only where its name
+// says it is one (a vector, gene transfer, CAR-T or other modified cells, an injection or
+// dose of a product) or is a product code such as "VNX-101", and never where its name
+// says it is a test, a sample, an analysis, a genotype or an allele.
+// Some gene therapies are filed as DRUG or BIOLOGICAL instead, such as ELEVIDYS
+// (delandistrogene moxeparvovec). Those count only by a name that can mean nothing else:
+// the USAN stems (a gene therapy's name ends in -gene with its vector in -vec, a cell
+// therapy's in -cel) or the words gene or cell therapy. A brand name alone, such as
+// HEMGENIX, is not marked, because nothing in the name says what it is.
+// This is TrialNode's rule, kept identical on purpose: the two sites share one reader,
+// and tests/sites-agree.mjs compares them on every name in that fixture.
+const NOT_A_THERAPY = new RegExp([
+  "genotyp", "genetic test", "\\btest(?:s|ing)?\\b", "guided", "pharmacogen", "screening",
+  "sequenc", "\\bseq\\b", "\\w+seq\\b", "\\bpanel\\b", "analy[sz]", "\\bsampl", "biops", "\\bswab", "\\bblood\\b",
+  "saliva", "profil", "polymorph", "\\bvariants?\\b", "variation", "\\balleles?\\b", "haplotype",
+  "\\brisk\\b", "predisposition", "\\bgwas\\b", "\\bprs\\b", "polygenic", "exome", "\\bgenomic",
+  "whole genome", "methylation", "biobank", "collection", "assessment", "diagnos", "detection",
+  "\\bassay", "\\barray\\b", "\\bpcr\\b", "cfdna", "ctdna", "\\bstud(?:y|ies)\\b", "observation",
+  "no intervention", "molecular", "cytogenetic", "\\bfish\\b", "transcriptom", "counsel",
+  "autopsy", "specimen", "\\bfactors\\b", "family history", "\\bdata\\b", "previously treated",
+  "including gene transfer", "\\*\\d",
+].join("|"), "i");
+const THERAPY_WORDS = /gene (?:therapy|transfer|edit)|gene-edit|epigenetic therapy|aav|adeno|lentivir|retrovir|\bvector\b|plasmid|\bcar\b|car[- ]?t(?:\b|\d)|-vec\b|\bt[- ]cells?\b|t-lymphocytes|\bnk cells\b|stem cells?\b|cell therapy|\baso\b|antisense|\bsirna\b|transgene|injection|infusion|administration|drug product|\bdose\b|[a-z]{5,}vec\b|[a-z]{6,}cel\b|-cel\b|\b[a-z]{5,}gene\s+[a-z]+/i;
+const PRODUCT_CODE = /(?:^|[\s(,:])[A-Za-z]{1,6}[- ]?[A-Za-z]{0,6}\d{2,}[A-Za-z0-9.]*(?=$|[\s),:-])/;
+// An adenoviral vector written as "Ad-hCMV-..." (letter case matters here).
+const AD_VECTOR = /\bAd\d*-[A-Za-z]/;
+const THERAPY_NAME = /\b[a-z]{5,}vec\b|\b[a-z]{5,}gene\s+[a-z]+\b|\b[a-z]{6,}cel\b|\bgene (?:therapy|transfer)\b|\bcell therapy\b|\bCAR[- ]?T\b/i;
+
+// Names that describe who is in the study, or a record of something, rather than a
+// treatment given in it. "Previously treated CAR-T patients" is a group of people.
+// These always win, because an explicit therapy phrase inside them is describing the
+// people, not the intervention.
+const NAMES_A_GROUP_OR_RECORD = /previously treated|family history|counsel|observation|no intervention|biobank|collection|specimen|autopsy|\bstud(?:y|ies)\b/i;
+// Said outright, these can mean nothing else. A name that says "gene therapy" is one,
+// even where it also says which genotype it is for. This is the one place this reader
+// goes further than TrialNode's, which vetoes on "genotyp" before reading any further.
+const SAYS_IT_OUTRIGHT = /\bgene therapy\b|\bcell therapy\b|\bCAR[- ]?T\b/i;
+
+/** The shared rule. Identical to TrialNode's but for SAYS_IT_OUTRIGHT above. */
+export function isGeneOrCellTherapy(interventions = []) {
+  return interventions.some((i) => {
+    const names = [i?.name, ...(i?.otherNames || [])].filter(Boolean).join(" ; ");
+    if (!names || NAMES_A_GROUP_OR_RECORD.test(names)) return false;
+    if (SAYS_IT_OUTRIGHT.test(names)) return true;
+    if (NOT_A_THERAPY.test(names)) return false;
+    if (i?.type === "GENETIC") return THERAPY_WORDS.test(names) || PRODUCT_CODE.test(names) || AD_VECTOR.test(names);
+    return THERAPY_NAME.test(names);
+  });
+}
 
 /**
- * Decide what a study's interventions say about gene and cell therapy.
+ * What a study's interventions say, in words a visitor can read.
  *
  * :param interventions: The study's interventions, as ClinicalTrials.gov lists them.
- * :param title: The study's brief title, which often says what a product code is.
  * :return: {isGeneTherapy, geneticKind} where geneticKind is "gene_or_cell_therapy",
- *     "genetic_test", "unclear", or "" when nothing marks the study as genetic at all.
+ *     "genetic_test", "unclear", or "" when the study lists no GENETIC intervention and
+ *     nothing else reads as a therapy.
  */
-export function geneticKind(interventions = [], title = "") {
-  const nameOf = (i) => [i?.name, ...(i?.otherNames || [])].filter(Boolean).join(" ");
-  // A USAN stem names the product itself, whatever type the study filed it under, so it
-  // is read across every intervention and not only the GENETIC ones.
-  const byStem = interventions.some((i) => USAN_THERAPY_STEM.test(nameOf(i)) && !TEST_NAMES.test(nameOf(i)));
-  if (byStem) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
-
-  const names = interventions.filter((i) => i?.type === "GENETIC").map(nameOf);
-  if (!names.length) return { isGeneTherapy: false, geneticKind: "" };
-  // A product code tells you nothing on its own: NCT06138639 lists SGT-003, and only the
-  // study's own title says it is a gene therapy. Both are the study's words, not a guess,
-  // so both are read. A therapy guided by a genotype is still a therapy, so a therapy
-  // phrase anywhere wins. The therapy phrases are specific: the bare word "therapy"
-  // appears in plenty of test names and decides nothing.
-  const words = [...names, String(title || "")];
-  if (words.some((n) => THERAPY_NAMES.test(n) || USAN_THERAPY_STEM.test(n))) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
-  if (words.some((n) => TEST_NAMES.test(n) || MARKER_NAME.test(n))) return { isGeneTherapy: false, geneticKind: "genetic_test" };
+export function geneticKind(interventions = []) {
+  if (isGeneOrCellTherapy(interventions)) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
+  const genetic = interventions.filter((i) => i?.type === "GENETIC");
+  if (!genetic.length) return { isGeneTherapy: false, geneticKind: "" };
+  // It is filed as genetic and is not a therapy. Where its own name says what it is, say
+  // so; where it says nothing either way, say that rather than guess.
+  const names = genetic.map((i) => [i?.name, ...(i?.otherNames || [])].filter(Boolean).join(" ; "));
+  if (names.some((n) => NOT_A_THERAPY.test(n))) return { isGeneTherapy: false, geneticKind: "genetic_test" };
   return { isGeneTherapy: false, geneticKind: "unclear" };
 }
 
@@ -387,7 +416,7 @@ export function readStudy(study) {
     // ClinicalTrials.gov files genotyping and sequencing under the same intervention type
     // as gene therapy, GENETIC, so the type alone cannot tell them apart. Calling a
     // CYP2C19 genotyping study a gene therapy would be a real error to show a patient.
-    ...geneticKind(interventions, p.identificationModule?.briefTitle),
+    ...geneticKind(interventions),
     prescreenCode: prescreenCode(id, rules, therapyNotes),
     hasGeneticRule: rules.length > 0,
     hasPhenotypeRule: rules.some((r) => r.kind === "phenotype"),
