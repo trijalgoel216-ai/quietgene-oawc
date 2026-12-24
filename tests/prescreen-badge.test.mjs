@@ -196,3 +196,34 @@ test("a brand name that says nothing is not guessed at", async () => {
   const { geneticKind } = await import("../prescreen.js");
   assert.equal(geneticKind([{ type: "GENETIC", name: "HEMGENIX" }]).geneticKind, "unclear");
 });
+
+// ---- How much of a study's own criteria a person would have to read. ----
+//
+// The demo puts the registry's unchanged answer beside what this page did with the same
+// record. The "you would read N words" half of that is only honest if N comes from the
+// record and is left out when the record carries no criteria text.
+
+test("a study's criteria are counted from the record, not estimated", async () => {
+  const { readStudy } = await import("../prescreen.js");
+  const study = {
+    protocolSection: {
+      identificationModule: { nctId: "NCT05926271", briefTitle: "A study" },
+      eligibilityModule: {
+        eligibilityCriteria: "Inclusion Criteria:\n* CYP2C19 extensive or ultra-rapid metabolizer\n\nExclusion Criteria:\n* CYP2C19 poor or intermediate metabolizer",
+      },
+    },
+  };
+  const read = readStudy(study);
+  assert.equal(read.criteriaWords, 16, "it should count the words the registry wrote");
+  assert.ok(read.geneticRules.length > 0, "and still read the gene rule out of them");
+});
+
+test("a study with no criteria text claims no word count", async () => {
+  const { readStudy } = await import("../prescreen.js");
+  for (const eligibilityModule of [{}, { eligibilityCriteria: "" }, { eligibilityCriteria: "   " }]) {
+    const read = readStudy({
+      protocolSection: { identificationModule: { nctId: "NCT00000001" }, eligibilityModule },
+    });
+    assert.equal(read.criteriaWords, 0, "nothing to read means nothing to claim");
+  }
+});

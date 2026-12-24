@@ -1115,13 +1115,19 @@ export const GuidedDemo = {
         return;
       }
       GuidedDemo.log(trials.items.length
-        ? `<b>${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}:</b><br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
+        ? `<b>What the registry answers, unchanged:</b> ${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}. This is ClinicalTrials.gov's own answer to that search, with nothing added and nothing taken out.<br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
         : `No recruiting CYP2C19 studies list a site in ${escapeHtml(state.searchCountry)} today. Try Netherlands or United States.`);
       for (const t of trials.items) {
         const check = App.page.checkPrescreen(t.rules.prescreenCode);
         if (!check.ok) continue;
         const quote = t.rules.geneticRules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} "${escapeHtml(g.text)}"`).join("; ");
-        GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
+        // Beside the registry's own answer, what this page did with the same record:
+        // the criteria a person would otherwise read themselves, counted from the
+        // record, and the one rule in them that the browser compared with the result.
+        const toRead = t.rules.criteriaWords
+          ? ` To answer this yourself you would read this study's ${t.rules.criteriaWords} words of participation criteria; the gene rule in them is the part quoted here, and the rest is for the study team.`
+          : "";
+        GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""}${toRead} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
       }
       await GuidedDemo.rareDiseaseLeg();
       // What to do next is the thing this site is for, not the panels that inspect it. A
