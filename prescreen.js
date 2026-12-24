@@ -326,22 +326,36 @@ export function prescreenCode(nctId, rules, therapyNotes = []) {
 
 // A study's GENETIC intervention can be a therapy or a test. Only the name says which, so
 // this reads the name and says plainly when it cannot tell, rather than guessing.
-//   NCT06943586 "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" is a test, even
-//   though the word therapy is in it. NCT05262803 "CYP2C19*2/*3" is a genotype, so a test.
+// NCT06943586 "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" is a test, even
+// though the word therapy is in it. NCT05262803 "CYP2C19*2/*3" is a genotype, so a test.
 const THERAPY_NAMES = /\bgene therapy|\bcell therapy|gene transfer|\bAAV\b|adeno-?associated|lentivir|\bvector\b|transduc|\bCAR[- ]?T\b|CRISPR|gene editing|antisense|oligonucleotide|\bsiRNA\b|\bmRNA\b/i;
 const TEST_NAMES = /genotyp|sequenc|pharmacogen|\bassay\b|\btesting\b|\bpanel\b|screening|\bvariant/i;
 // A bare allele or marker as the intervention's name, such as "CYP2C19*2/*3" or "rs4244285".
 const MARKER_NAME = /\*\d+|\brs\d{3,}\b/i;
+// Some gene and cell therapies are not filed under GENETIC at all. ELEVIDYS
+// (delandistrogene moxeparvovec) for Duchenne is filed as an ordinary drug. Their
+// nonproprietary names follow the USAN stems, which are assigned, not guessed: a gene
+// therapy's name ends in -gene and its viral vector in -vec, and a cell therapy's name
+// ends in -cel. So an intervention of any type whose name carries those stems counts.
+// Found by the TrialNode side on 24 Dec 2026; this is its rule, kept in step on purpose.
+const USAN_THERAPY_STEM = /\b[a-z]{5,}vec\b|\b[a-z]{5,}gene\s+[a-z]+\b|\b[a-z]{6,}cel\b/i;
 
 /**
- * Decide what a study's GENETIC interventions are.
+ * Decide what a study's interventions say about gene and cell therapy.
  *
  * :param interventions: The study's interventions, as ClinicalTrials.gov lists them.
+ * :param title: The study's brief title, which often says what a product code is.
  * :return: {isGeneTherapy, geneticKind} where geneticKind is "gene_or_cell_therapy",
- *     "genetic_test", "unclear", or "" when the study lists no GENETIC intervention.
+ *     "genetic_test", "unclear", or "" when nothing marks the study as genetic at all.
  */
 export function geneticKind(interventions = [], title = "") {
-  const names = interventions.filter((i) => i?.type === "GENETIC").map((i) => String(i.name || ""));
+  const nameOf = (i) => [i?.name, ...(i?.otherNames || [])].filter(Boolean).join(" ");
+  // A USAN stem names the product itself, whatever type the study filed it under, so it
+  // is read across every intervention and not only the GENETIC ones.
+  const byStem = interventions.some((i) => USAN_THERAPY_STEM.test(nameOf(i)) && !TEST_NAMES.test(nameOf(i)));
+  if (byStem) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
+
+  const names = interventions.filter((i) => i?.type === "GENETIC").map(nameOf);
   if (!names.length) return { isGeneTherapy: false, geneticKind: "" };
   // A product code tells you nothing on its own: NCT06138639 lists SGT-003, and only the
   // study's own title says it is a gene therapy. Both are the study's words, not a guess,
@@ -349,7 +363,7 @@ export function geneticKind(interventions = [], title = "") {
   // phrase anywhere wins. The therapy phrases are specific: the bare word "therapy"
   // appears in plenty of test names and decides nothing.
   const words = [...names, String(title || "")];
-  if (words.some((n) => THERAPY_NAMES.test(n))) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
+  if (words.some((n) => THERAPY_NAMES.test(n) || USAN_THERAPY_STEM.test(n))) return { isGeneTherapy: true, geneticKind: "gene_or_cell_therapy" };
   if (words.some((n) => TEST_NAMES.test(n) || MARKER_NAME.test(n))) return { isGeneTherapy: false, geneticKind: "genetic_test" };
   return { isGeneTherapy: false, geneticKind: "unclear" };
 }

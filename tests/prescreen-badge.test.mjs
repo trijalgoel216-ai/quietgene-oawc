@@ -165,3 +165,36 @@ test("a study with no GENETIC intervention claims nothing", async () => {
   assert.deepEqual(geneticKind([{ type: "DRUG", name: "Clopidogrel" }]), { isGeneTherapy: false, geneticKind: "" });
   assert.deepEqual(geneticKind(), { isGeneTherapy: false, geneticKind: "" });
 });
+
+test("a gene therapy filed as an ordinary drug is still called one", async () => {
+  // ELEVIDYS (delandistrogene moxeparvovec) for Duchenne is filed as DRUG, not GENETIC,
+  // so reading only the GENETIC interventions missed it entirely. The USAN stems are
+  // assigned names, not a guess: a gene therapy ends in -gene, its vector in -vec, a
+  // cell therapy in -cel. Found by the TrialNode side on 24 Dec 2026.
+  const { geneticKind } = await import("../prescreen.js");
+  const elevidys = geneticKind([{ type: "DRUG", name: "ELEVIDYS", otherNames: ["delandistrogene moxeparvovec"] }]);
+  assert.equal(elevidys.isGeneTherapy, true);
+  assert.equal(elevidys.geneticKind, "gene_or_cell_therapy");
+  assert.equal(geneticKind([{ type: "BIOLOGICAL", name: "lisocabtagene maraleucel" }]).isGeneTherapy, true);
+  assert.equal(geneticKind([{ type: "GENETIC", name: "onasemnogene abeparvovec" }]).isGeneTherapy, true);
+});
+
+test("an ordinary medicine is not turned into a gene therapy by the stem rule", async () => {
+  const { geneticKind } = await import("../prescreen.js");
+  for (const name of ["Aspirin 81mg", "Clopidogrel", "Placebo", "Simvastatin 20 mg", "Cancel visit"]) {
+    const r = geneticKind([{ type: "DRUG", name }]);
+    assert.equal(r.isGeneTherapy, false, `${name} should not read as a gene therapy`);
+    assert.equal(r.geneticKind, "", `${name} marks the study as genetic at all`);
+  }
+});
+
+test("a bare genotype under GENETIC stays a test, which is where the two readers differ", async () => {
+  // NCT05262803's GENETIC intervention is named "CYP2C19*2/*3", read from
+  // ClinicalTrials.gov on 24 Dec 2026. A reader that treats every GENETIC intervention
+  // as a therapy unless its name says "test" calls this a gene therapy. This one asks
+  // for a therapy word and finds a marker instead.
+  const { geneticKind } = await import("../prescreen.js");
+  const r = geneticKind([{ type: "GENETIC", name: "CYP2C19*2/*3" }], "Reduced Antithrombotic Strategy for High Bleeding Risk Patients");
+  assert.equal(r.isGeneTherapy, false);
+  assert.equal(r.geneticKind, "genetic_test");
+});
