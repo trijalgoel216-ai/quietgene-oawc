@@ -748,7 +748,7 @@ export class App {
   static render() {
     if (typeof document === "undefined") return;
     renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
-    renderCounters(document, App.STATE, App.STATE.markers);
+    renderCounters(document, App.STATE, App.STATE.markers, App.keyConnected);
     App.renderPartnerTrust();
     App.renderLogChain();
 

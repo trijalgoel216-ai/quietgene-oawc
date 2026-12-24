@@ -24,10 +24,66 @@ function resultWords(markers = []) {
 export function resultsSent(sentLog = [], markers = []) {
   const words = resultWords(markers);
   if (!words.length) return 0;
-  return (sentLog || []).filter((entry) => {
-    const text = String(entry?.text || "").toLowerCase();
-    return words.some((w) => text.includes(w.toLowerCase()));
-  }).length;
+  return (sentLog || []).filter((entry) => carriesResult(entry, words)).length;
+}
+
+function carriesResult(entry, words) {
+  const text = String(entry?.text || "").toLowerCase();
+  return words.some((w) => text.includes(w.toLowerCase()));
+}
+
+/**
+ * Whether a send went to the visitor's own AI provider.
+ *
+ * That send is consented and expected: the assistant cannot answer without reading the
+ * markers, and the page says so. Counting it the same as a result reaching a trial site
+ * would cry wolf, and showing it as nothing at all would be a false zero.
+ */
+function toOwnProvider(entry) {
+  return /ai provider/i.test(String(entry?.destination || ""));
+}
+
+/**
+ * What the big first number says, in three states.
+ * :return: {value, label, note, tone}
+ */
+function firstTile(sentLog, markers, keyConnected) {
+  const words = resultWords(markers);
+  const carrying = words.length ? sentLog.filter((e) => carriesResult(e, words)) : [];
+  const elsewhere = carrying.filter((e) => !toOwnProvider(e));
+  const toProvider = carrying.filter(toOwnProvider);
+  const sent = sentLog.length;
+  const requests = sent === 1 ? "1 request" : `${sent} requests`;
+  const checked = sent
+    ? `Checked against the ${requests} this page has sent, the assistant's reads included.`
+    : "Nothing has been sent from this page yet.";
+  const typed = keyConnected ? " What you type in the chat box goes to your AI provider in your own words, and is not counted here." : "";
+
+  if (elsewhere.length) {
+    return {
+      id: "leaked",
+      value: String(elsewhere.length),
+      label: elsewhere.length === 1 ? "result of yours went somewhere it should not have" : "results of yours went somewhere they should not have",
+      note: `${checked}${typed}`,
+      tone: "bad",
+    };
+  }
+  if (toProvider.length) {
+    return {
+      id: "leaked",
+      value: String(toProvider.length),
+      label: toProvider.length === 1 ? "time your own AI provider has read your results" : "times your own AI provider has read your results",
+      note: `Under your own account, because you connected a key. Nothing has gone to a trial site.${typed}`,
+      tone: "plain",
+    };
+  }
+  return {
+    id: "leaked",
+    value: "0",
+    label: "results of yours have left this browser",
+    note: `${checked}${typed}`,
+    tone: "good",
+  };
 }
 
 export const BENCHMARK_STUDIES = 22; // bench/cases.json (12) + bench/rare-cases.json (10)
@@ -38,19 +94,11 @@ export const POSITIONS_READ = 4; //     rs4244285, rs4986893, rs12248560, rs4149
  * The four tiles, in the order they are drawn.
  * :return: [{value, label, note, tone}]
  */
-export function countersFrom(state = {}, markers = null) {
+export function countersFrom(state = {}, markers = null, keyConnected = false) {
   const sentLog = Array.isArray(state.sentLog) ? state.sentLog : [];
-  const sent = Number(state.sentCount || sentLog.length || 0);
-  const leaked = resultsSent(sentLog, markers || state.markers || []);
-  const requests = sent === 1 ? "1 request" : `${sent} requests`;
+  const mk = markers || state.markers || [];
   return [
-    {
-      id: "leaked",
-      value: String(leaked),
-      label: leaked === 1 ? "result of yours has left this browser" : "results of yours have left this browser",
-      note: sent ? `Checked against the ${requests} this page has sent.` : "Nothing has been sent from this page yet.",
-      tone: leaked === 0 ? "good" : "bad",
-    },
+    firstTile(sentLog, mk, keyConnected),
     {
       id: "positions",
       value: String(POSITIONS_READ),
@@ -89,8 +137,8 @@ export function countersHtml(tiles = []) {
     .join("");
 }
 
-export function renderCounters(doc, state, markers) {
+export function renderCounters(doc, state, markers, keyConnected = false) {
   const host = doc?.querySelector?.("#counters");
   if (!host) return;
-  host.innerHTML = countersHtml(countersFrom(state, markers));
+  host.innerHTML = countersHtml(countersFrom(state, markers, keyConnected));
 }
