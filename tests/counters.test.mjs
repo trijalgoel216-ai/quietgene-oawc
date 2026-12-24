@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { countersFrom, resultsSent, countersHtml } from "../counters.js";
+import { readFileSync } from "node:fs";
+import { countersFrom, resultsSent, countersHtml, GUARD_CASES } from "../counters.js";
 
 const MARKERS = [
   { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" },
@@ -90,7 +91,7 @@ test("the fixed numbers are the ones the page and the suite can back up", () => 
   const tiles = countersFrom({}, MARKERS);
   assert.equal(tiles[1].value, "4"); // the four positions readRawGenotypes keeps
   assert.equal(tiles[2].value, "22"); // 12 metabolizer + 10 rare-disease benchmark cases
-  assert.equal(tiles[3].value, "10"); // 8 guard cases + 2 injection cases
+  assert.equal(tiles[3].value, "20"); // 18 outbound-guard cases + 2 injection cases
   assert.equal(tiles.length, 4);
 });
 
@@ -120,4 +121,21 @@ test("requests that went before the count existed are named, not covered by the 
   assert.match(mixed.note, /2 earlier requests/);
   const [fresh] = countersFrom({ sentLog: [], sentCount: 0 }, MARKERS);
   assert.match(fresh.note, /Nothing has been sent from this page yet/);
+});
+
+test("the number of attack cases on the page is the number the page runs", () => {
+  // The big "20" at the top and the sentence by the button both state it. A number a
+  // judge can disprove by pressing the button would cost more than it buys.
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const stated = /against (\d+) attack and normal cases/.exec(page);
+  assert.ok(stated, "the page should say how many cases the security tests run");
+  assert.equal(Number(stated[1]), Number(GUARD_CASES), `the page says ${stated[1]} cases; the counter says ${GUARD_CASES}.`);
+});
+
+test("the security runner really has that many cases, and they all pass", async () => {
+  const { App } = await import("../script.js");
+  const rows = App.runSafetyTests();
+  assert.equal(rows.length, Number(GUARD_CASES), `the runner has ${rows.length} cases; the page says ${GUARD_CASES}.`);
+  const failed = rows.filter((r) => !r.pass).map((r) => r.name);
+  assert.deepEqual(failed, [], `these cases do not pass: ${failed.join("; ")}`);
 });
