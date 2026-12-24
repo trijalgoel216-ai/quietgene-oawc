@@ -294,3 +294,23 @@ function comparePrescreenVerdict(code, exon) {
     App.STATE.markers = before;
   }
 }
+
+test("the demo says where the results came from, and never claims a file that was not loaded", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const demoVault = GuidedDemo.whereFrom([{ gene: "CYP2C19" }, { gene: "SLCO1B1" }]);
+  assert.match(demoVault, /made-up results/);
+  assert.doesNotMatch(demoVault, /came from a DNA file/);
+  const loaded = GuidedDemo.whereFrom([{ gene: "CYP2C19", fromFile: true }]);
+  assert.match(loaded, /came from a DNA file read in this tab/);
+  assert.match(loaded, /never uploaded/);
+});
+
+test("with no key the demo says plainly that no model sees anything", async () => {
+  const { GuidedDemo } = await import("../script.js");
+  const noKey = GuidedDemo.modelLine(false);
+  assert.match(noKey, /no model sees anything/);
+  assert.match(noKey, /would read, if you connected a key/);
+  const withKey = GuidedDemo.modelLine(true);
+  assert.match(withKey, /your AI provider's model reads/);
+  assert.doesNotMatch(withKey, /would read/);
+});
