@@ -13,7 +13,7 @@
 import { writeFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen } from "../prescreen.js";
+import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen, geneticKind } from "../prescreen.js";
 
 // TRIALNODE_READER points this at another copy, which is how the check itself is tested.
 const TRIALNODE = process.env.TRIALNODE_READER || "https://trialnode-agent.github.io/trialnode-oawc/prescreen.js";
@@ -93,6 +93,40 @@ for (const c of CASES) {
 }
 
 console.log(`\n${same} of ${CASES.length} studies read the same way by both sites (TrialNode's live reader, ${theirs.bytes} bytes).`);
+
+// The two sides also label a study's interventions: a gene or cell therapy, a genetic
+// test, or neither. Telling a patient a blood test is a gene therapy is a real error, so
+// the labels are compared here too. A difference is printed and named rather than hidden,
+// because the two readers are allowed to be unequal: this side says "unclear" where the
+// name decides nothing, and that is a deliberate difference, not drift.
+const LABEL_CASES = [
+  { what: "a gene therapy filed as an ordinary drug (ELEVIDYS)", interventions: [{ type: "DRUG", name: "ELEVIDYS", otherNames: ["delandistrogene moxeparvovec"] }], title: "A Study of ELEVIDYS in Duchenne", expect: true },
+  { what: "a genotype filed under GENETIC (NCT05262803)", interventions: [{ type: "GENETIC", name: "CYP2C19*2/*3" }], title: "Reduced Antithrombotic Strategy for High Bleeding Risk Patients", expect: false },
+  { what: "a genotype-guided test filed under GENETIC (NCT06943586)", interventions: [{ type: "GENETIC", name: "CYP2C19 Genotype Guided DAPT (dual antiplatelet therapy)" }], title: "Pharmacogenomics in Stroke: Feasibility of CYP2C19 Testing", expect: false },
+  { what: "a product code whose title says gene therapy (NCT06138639)", interventions: [{ type: "GENETIC", name: "SGT-003" }], title: "A Study of SGT-003 Gene Therapy in Duchenne Muscular Dystrophy", expect: true },
+  { what: "a cell therapy by its USAN stem", interventions: [{ type: "BIOLOGICAL", name: "lisocabtagene maraleucel" }], title: "A Study of liso-cel", expect: true },
+];
+
+const theirLabel = theirs.module.isGeneOrCellTherapy || theirs.module.geneticKind;
+if (!theirLabel) {
+  console.log("TrialNode's reader exports no label function, so labels were not compared.");
+} else {
+  console.log("\nHow each side labels a study's interventions:");
+  let agreed = 0;
+  for (const c of LABEL_CASES) {
+    const ours = geneticKind(c.interventions, c.title).isGeneTherapy;
+    const them = theirs.module.isGeneOrCellTherapy
+      ? theirs.module.isGeneOrCellTherapy(c.interventions)
+      : theirs.module.geneticKind(c.interventions, c.title).isGeneTherapy;
+    const oursRight = ours === c.expect;
+    const themRight = them === c.expect;
+    if (!oursRight) problems.push(`this side labels ${c.what} wrongly (gene therapy: ${ours}, should be ${c.expect})`);
+    if (ours === them) agreed += 1;
+    const mark = ours === them ? "same " : "DIFFER";
+    console.log(`${mark}  ${c.what}\n        BioPassport: ${ours}${oursRight ? "" : "  <- wrong"}   TrialNode: ${them}${themRight ? "" : "  <- wrong"}`);
+  }
+  console.log(`\n${agreed} of ${LABEL_CASES.length} labels agree. A difference is reported, not failed: this side says "unclear" where a name decides nothing.`);
+}
 if (same !== CASES.length) {
   console.log("One side has changed without the other. Put the same prescreen.js on both sites before the demo is shown.");
   process.exitCode = 1;
