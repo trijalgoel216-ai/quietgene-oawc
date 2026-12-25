@@ -16,7 +16,7 @@ import { writeFile, mkdtemp } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen, geneticKind } from "../prescreen.js?v=10";
+import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen, geneticKind } from "../prescreen.js?v=11";
 
 // TRIALNODE_READER points this at another copy, which is how the check itself is tested.
 const TRIALNODE = process.env.TRIALNODE_READER || "https://trialrules-oawc.github.io/prescreen.js";
