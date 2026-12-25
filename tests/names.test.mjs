@@ -73,3 +73,19 @@ test("the line above the demo does not ask for a key the demo does not need", as
   assert.doesNotMatch(code, /Assistant needs your AI provider key/, "the status line should not read as a blocker");
   assert.match(code, /demo below needs no AI key/, "it should say what works now before what a key adds");
 });
+
+test("the registry counts carry the day they were read", async () => {
+  // Two numbers that move on their own. A number on the page without the day it
+  // was read is a claim nobody can check, and these are the page's answer to
+  // "how many people does this reach", so they are the ones to get right.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const sentence = /How many studies this can reach:[\s\S]*?<\/p>/.exec(page);
+  assert.ok(sentence, "the page should say how many studies it can reach");
+  assert.match(sentence[0], /523 recruiting studies/);
+  assert.match(sentence[0], /read 25 December 2026/, "the counts should carry the day they were read");
+  assert.match(sentence[0], /not the same as a study whose rule this page can read/, "it should not read as a claim about what was matched");
+  assert.ok((sentence[0].match(/clinicaltrials\.gov\/api\/v2\/studies/g) || []).length === 2, "both counts should be re-runnable");
+});
