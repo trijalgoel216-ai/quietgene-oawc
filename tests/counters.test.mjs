@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { countersFrom, resultsSent, countersHtml, GUARD_CASES } from "../counters.js";
+import { countersFrom, resultsSent, countersHtml, GUARD_CASES, impactLine } from "../counters.js";
 
 const MARKERS = [
   { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" },
@@ -172,4 +172,18 @@ test("one study is written in the singular", async () => {
   assert.match(impactLine({ total: 1, ruledOut: 1 }), /gene rules of 1 study\b/);
   assert.match(impactLine({ total: 1, ruledOut: 1 }), /does not fit it\b/);
   assert.match(impactLine({ total: 1, fits: 1 }), /it fits it\b/);
+});
+
+test("a study that writes no gene rule is not counted as one asking for more", () => {
+  const line = impactLine({ total: 6, ruledOut: 1, fits: 0, noRule: 5, cannotTell: 0 });
+  assert.match(line, /5 state no gene rule at all/);
+  assert.doesNotMatch(line, /5 ask/);
+  assert.match(line, /does not fit 1/);
+});
+
+test("a study whose rule this passport cannot answer is still counted apart", () => {
+  const line = impactLine({ total: 3, ruledOut: 0, fits: 1, noRule: 1, cannotTell: 1 });
+  assert.match(line, /1 states no gene rule at all/);
+  assert.match(line, /1 asks for something this passport does not hold/);
+  assert.match(line, /it fits 1/);
 });
