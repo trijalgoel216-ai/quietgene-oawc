@@ -2,7 +2,7 @@
 // model, the signed receipt or a log line that the receipt carries.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App } from "../script.js?v=14";
+import { App } from "../script.js?v=15";
 
 test("revoking returns no token value to the assistant", () => {
   App.page.resetDemo();

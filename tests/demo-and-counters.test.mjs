@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=14";
-import { registerActions } from "../site-actions.js?v=14";
+import { App, GuidedDemo } from "../script.js?v=15";
+import { registerActions } from "../site-actions.js?v=15";
 
 const actionsByName = () => {
   const found = {};
@@ -200,4 +200,26 @@ test("the last step reads a study that can actually answer, when there is one", 
   assert.match(fn[0], /states a gene rule,<\/b> `/, "and say plainly when none can");
   assert.match(fn[0], /registry\\u2019s own wording, not a limit of this page/, "the honest case should not read as a failure of the page");
   assert.doesNotMatch(fn[0], /geneticRules\s*=\s*\[/, "it must never invent a rule");
+});
+
+test("Run it again starts a new run even when the demo is waiting on a step", async () => {
+  // Pressing it while the demo sat on a step did nothing at all: the old run still
+  // held the lock, waiting for a press that was never coming. A visitor who had just
+  // changed the country pressed it and watched the old answer sit there.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const run = /async run\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(run, "the demo should keep one place that runs it");
+  assert.doesNotMatch(run[0], /if \(GuidedDemo\.running\) return;/, "a new run should take over, not give up");
+  assert.match(run[0], /const myId = \+\+GuidedDemo\.runId;/, "each run should know whether it is still the current one");
+  assert.match(run[0], /const stale = \(\) => myId !== GuidedDemo\.runId;/);
+  // Every point where the old run could carry on after the new one started.
+  const waits = (run[0].match(/await GuidedDemo\.(step|askApproval|search)\(/g) || []).length;
+  const guards = (run[0].match(/if \(stale\(\)\) return;/g) || []).length;
+  assert.ok(guards >= waits, `every wait should be followed by a check: ${waits} waits, ${guards} checks`);
+  const release = /release\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(release, "there should be one place that frees a waiting step");
+  assert.match(release[0], /if \(waiting\) waiting\(\)/, "the waiting step should be let go");
 });
