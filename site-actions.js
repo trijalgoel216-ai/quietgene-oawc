@@ -61,9 +61,12 @@ class SiteActions {
       execute: (args) => App.page.setCountry(args.country),
     });
 
+    // Pausing narrows what may leave, so the assistant may do it on the visitor's word.
+    // Switching sharing back on widens it, and widening what leaves this browser is the
+    // visitor's own press, not something the model can be talked into.
     actions.register({
       name: "set_share_scope",
-      description: "Call only when the visitor asks to turn anonymized biomarker sharing on or off. Updates shareAnonymizedMarkers and increments version.",
+      description: "Call only when the visitor asks to pause anonymized biomarker sharing. This action can only pause it. To turn sharing back on, call website_resume_sharing, which asks the visitor in a dialog.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -72,11 +75,19 @@ class SiteActions {
         properties: {
           enabled: {
             type: "boolean",
-            description: "True to allow anonymized biomarker queries, false to pause sharing.",
+            description: "Must be false. Pauses sharing. Turning sharing on is website_resume_sharing.",
           },
         },
       },
       execute: (args) => App.page.setShareScope(args.enabled),
+    });
+
+    actions.register({
+      name: "resume_sharing",
+      description: "Call only when the visitor asks to turn anonymized biomarker sharing back on. The browser asks the visitor to confirm before anything changes.",
+      effect: "irreversible",
+      inputSchema: { type: "object", additionalProperties: false, properties: {} },
+      execute: () => App.page.resumeSharing(),
     });
 
     actions.register({
