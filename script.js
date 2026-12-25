@@ -1104,8 +1104,8 @@ export class App {
           <li class="marker-item ${m.isNew ? "is-new" : ""}">
             <button type="button" class="remove-btn" data-remove-idx="${idx}" title="Remove marker" aria-label="Remove ${escapeHtml(m.gene)} marker">×</button>
             <div class="marker-gene">${escapeHtml(m.gene)}${fromFile} ${m.isNew ? '<span style="font-size:10px;background:#2563eb;color:#fff;padding:1px 6px;border-radius:999px;">NEW</span>' : ""}</div>
-            <div class="marker-meta"><code>${escapeHtml(m.genotype)}</code> · ${escapeHtml(m.phenotype)}</div>
             <div class="cpic-tag">${cpic}</div>
+            <div class="marker-meta">Your result: <code>${escapeHtml(m.genotype)}</code> · ${escapeHtml(m.phenotype)}</div>
           </li>`;
         })
         .join("");
