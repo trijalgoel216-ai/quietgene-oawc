@@ -187,3 +187,15 @@ test("a study whose rule this passport cannot answer is still counted apart", ()
   assert.match(line, /1 asks for something this passport does not hold/);
   assert.match(line, /it fits 1/);
 });
+
+test("when every study stayed silent the line says so plainly, without a verdict", () => {
+  const line = impactLine({ total: 5, ruledOut: 0, fits: 0, noRule: 5, cannotTell: 0 });
+  assert.match(line, /All 5 studies read here state no gene rule at all/);
+  assert.doesNotMatch(line, /By them/);
+  assert.match(line, /The study team still decides who joins/);
+});
+
+test("one silent study reads as one, not as five", () => {
+  const line = impactLine({ total: 1, ruledOut: 0, fits: 0, noRule: 1, cannotTell: 0 });
+  assert.match(line, /The one study read here states no gene rule at all/);
+});
