@@ -16,13 +16,13 @@
  */
 export const PINNED = [
   {
-    url: "https://trialnode-agent.github.io/trialnode-oawc/agent-manifest.json",
+    url: "https://trialrules-oawc.github.io/agent-manifest.json",
     name: "agent-manifest.json",
     what: "what TrialRules says its agents can do",
     sha256: "dc76f9cbd60145997ddf850501393c92129e97e9f5631de157a3c9c69e6d6d32",
   },
   {
-    url: "https://trialnode-agent.github.io/trialnode-oawc/trialnode.network.json",
+    url: "https://trialrules-oawc.github.io/trialnode.network.json",
     name: "trialnode.network.json",
     what: "the instructions TrialRules gives its own agents",
     sha256: "908b377e0f6101c51cbac314efd5cf28f569819958dfc39dcaf02fff369cc4ee",

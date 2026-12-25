@@ -19,7 +19,7 @@
     "version": 1
   },
   "link_labels": {
-    "https://trialnode-agent.github.io/trialnode-oawc/trialnode": "TrialRules Clinical Matcher (QuietGene's own partner site)",
+    "https://trialrules-oawc.github.io/trialnode": "TrialRules Clinical Matcher (QuietGene's own partner site)",
     "https://ihnpop.github.io/rxguard-commons/rxguard_commons": "RxGuard Commons (FDA medicine warnings and recalls, another team's site)"
   },
   "commondefs": {
@@ -56,7 +56,7 @@
         "website_revoke_passport_access",
         "pgx_explainer",
         "trial_screener",
-        "https://trialnode-agent.github.io/trialnode-oawc/trialnode",
+        "https://trialrules-oawc.github.io/trialnode",
         "https://ihnpop.github.io/rxguard-commons/rxguard_commons"
       ]
     },
@@ -104,7 +104,7 @@
       "tools": [
         "website_check_prescreen",
         "website_get_site_state",
-        "https://trialnode-agent.github.io/trialnode-oawc/trialnode"
+        "https://trialrules-oawc.github.io/trialnode"
       ]
     },
     {

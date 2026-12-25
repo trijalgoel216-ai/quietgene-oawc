@@ -12,7 +12,7 @@ const STATE = {
   shareAnonymizedMarkers: true,
   activeShareToken: "TOK-BIO-2026-994",
 };
-const TRIAL = "https://trialnode-agent.github.io";
+const TRIAL = "https://trialrules-oawc.github.io";
 const MEDICINE = "https://ihnpop.github.io";
 const allowed = (text, to = TRIAL) => EgressGuard.check(text, to, STATE).allowed;
 

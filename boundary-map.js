@@ -31,7 +31,9 @@ export const STAYS = [
  */
 export function laneFor(destination) {
   const d = String(destination || "").toLowerCase();
-  if (d.includes("trialnode")) return "trialnode";
+  // The partner is known by its host or by its network id, not by a word that happened to be
+  // in an address it has since left.
+  if (d.includes("trialrules") || d.includes("trialnode")) return "trialnode";
   if (d.includes("clinicaltrials")) return "clinicaltrials";
   if (d.includes("rxguard") || d.includes("ihnpop")) return "rxguard";
   if (d.includes("provider") || d.includes("model")) return "provider";

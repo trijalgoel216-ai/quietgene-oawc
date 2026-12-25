@@ -7,7 +7,7 @@ the study's rule to the visitor's browser and compares it there, so the result n
 travels.
 
 [QuietGene](https://trijalgoel216-ai.github.io/quietgene-oawc/) and
-[TrialRules](https://trialnode-agent.github.io/trialnode-oawc/) each run their own copy of
+[TrialRules](https://trialrules-oawc.github.io/) each run their own copy of
 this reader, and the two copies are not byte for byte the same: QuietGene's has grown
 to cover what a genetic report says, which TrialRules does not need. What is held is that
 they read a study the same way. `tests/sites-agree.mjs` fetches TrialRules's published

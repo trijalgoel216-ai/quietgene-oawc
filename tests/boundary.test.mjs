@@ -16,7 +16,7 @@ test("a fresh visit claims no traffic at all", () => {
 });
 
 test("each destination the site really uses lands in its own lane", () => {
-  assert.equal(laneFor("https://trialnode-agent.github.io/trialnode-oawc"), "trialnode");
+  assert.equal(laneFor("https://trialrules-oawc.github.io"), "trialnode");
   assert.equal(laneFor("clinicaltrials.gov (guided demo)"), "clinicaltrials");
   assert.equal(laneFor("https://ihnpop.github.io/rxguard-commons/"), "rxguard");
   assert.equal(laneFor("your AI provider (hosted model)"), "provider");
@@ -24,7 +24,7 @@ test("each destination the site really uses lands in its own lane", () => {
 });
 
 test("a request that went is shown exactly as it was sent", () => {
-  const log = [{ at: "2026-12-23T20:00:00Z", destination: "https://trialnode-agent.github.io/trialnode-oawc", text: "CYP2C19, Netherlands" }];
+  const log = [{ at: "2026-12-23T20:00:00Z", destination: "https://trialrules-oawc.github.io", text: "CYP2C19, Netherlands" }];
   const lanes = lanesFrom(log, false);
   const trialnode = lanes.find((l) => l.id === "trialnode");
   assert.equal(trialnode.count, 1);
@@ -132,11 +132,11 @@ test("the sentence over the picture says what has been sent, not always 'nothing
   const { introLine, lanesFrom } = await import("../boundary-map.js");
   assert.match(introLine([], 0), /Nothing has been sent from this page yet/);
   assert.match(introLine([], 5), /since this picture was added/);
-  const oneSent = lanesFrom([{ destination: "https://trialnode-agent.github.io/x", text: "CYP2C19", at: 1 }], false, 0);
+  const oneSent = lanesFrom([{ destination: "https://trialrules-oawc.github.io/x", text: "CYP2C19", at: 1 }], false, 0);
   assert.match(introLine(oneSent, 0), /One line below is solid/);
   const twoSent = lanesFrom(
     [
-      { destination: "https://trialnode-agent.github.io/x", text: "CYP2C19", at: 1 },
+      { destination: "https://trialrules-oawc.github.io/x", text: "CYP2C19", at: 1 },
       { destination: "https://clinicaltrials.gov/x", text: "NCT1", at: 2 },
     ],
     false,
