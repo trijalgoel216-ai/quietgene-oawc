@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=20";
-import { registerActions } from "../site-actions.js?v=20";
+import { App, GuidedDemo } from "../script.js?v=21";
+import { registerActions } from "../site-actions.js?v=21";
 
 const actionsByName = () => {
   const found = {};
@@ -334,4 +334,8 @@ test("a country with no recruiting study at all is offered the worked example to
   assert.ok(empty, "the demo should keep one place for a country with no studies");
   assert.match(empty[0], /label: "Show a study that does state a rule"/, "it should offer the example");
   assert.doesNotMatch(empty[0], /run it again/, "and should not send the visitor away empty-handed");
+  // finish() writes over the same panel as a step, so a step shown and finished in
+  // the same breath is never read: the visitor saw only the closing line.
+  assert.match(empty[0], /await GuidedDemo\.step\(/, "its answer should be a step that waits");
+  assert.doesNotMatch(empty[0], /GuidedDemo\.stepNow\(/, "not one written over at once");
 });
