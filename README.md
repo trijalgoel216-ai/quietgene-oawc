@@ -2,9 +2,11 @@
 
 QuietGene was called BioPassport until 25 December 2026. The web address still carries the old name for now, so links already shared keep working.
 
+Four things still read `biopassport`, and are meant to: the network id and the two protocol ids, which a partner site and the action bridge address us by; the key the vault is saved under in your browser, which a visitor would lose if it changed; and the name of the key store beside it. They are identifiers, not the site's name.
+
 QuietGene is a private genomics vault and an agentic website for the Open Agentic Web Challenge. It explains what your DNA test results mean for a medicine, using CPIC guidelines, and finds **real recruiting clinical trials** through its partner site [TrialRules](https://github.com/trijalgoel216-ai/trialnode-oawc), sending TrialRules only a gene and a country, and only after you approve each request. With an AI key connected the assistant's model is hosted, so the markers it reads go to that provider under your own account; with no key no model is involved.
 
-- **Live site:** https://trijalgoel216-ai.github.io/biopassport-oawc/
+- **Live site:** https://trijalgoel216-ai.github.io/quietgene-oawc/
 - **Demo data:** "Elena Rossi" and her results are made up. The trial search is real.
 
 ## Put the pre-screen on your own site
@@ -16,7 +18,7 @@ visitor's answer stays in their browser:
 ```html
 <div data-prescreen-nct="NCT07627971"></div>
 <script type="module"
-  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"></script>
+  src="https://trijalgoel216-ai.github.io/quietgene-oawc/prescreen-badge.js"></script>
 ```
 
 [PRESCREEN.md](PRESCREEN.md) has the code format, the API and exactly what leaves the
@@ -66,12 +68,12 @@ node tests/contrast.mjs
 Scores the page's text and control colour pairs against WCAG 2.1 AA and exits non-zero if one falls below. What was and was not checked for accessibility is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Files
-- `agent-manifest.json`, `biopassport.hocon` → `biopassport.network.json` (built with the agentify-website skill)
+- `agent-manifest.json`, `quietgene.network.json` (built with the agentify-website skill)
 - `cpic.js` (CPIC table and raw DNA file reader, no page access), `script.js` (vault, guard, screen, signer), `site-actions.js` (website actions), `site.js` (consent and dialogs)
 - `runtime/`: the reference browser runtime (Apache 2.0) with two small documented hooks (see `runtime/README.md`)
 
 ## Check it
 ```shell
-node conformance/check_site.mjs https://trijalgoel216-ai.github.io/biopassport-oawc/
+node conformance/check_site.mjs https://trijalgoel216-ai.github.io/quietgene-oawc/
 ```
 (from a clone of cognizant-ai-labs/agentic-web)

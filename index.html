@@ -163,7 +163,7 @@
         <a href="#partner-h">Check the partner</a>
         <a href="#security-h">Security tests</a>
         <a href="#conf-h">Conformance</a>
-        <a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">Source</a>
+        <a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">Source</a>
       </nav>
       <h1>Find clinical trials that match your DNA, without giving your DNA away</h1>
       <p class="lede">QuietGene keeps your results quiet, not your genes: your DNA file is read in this browser and stays here. To the trial site only a gene name and a country go, and only after you approve each request. With your own AI key connected, your markers also go to your AI provider.</p>
@@ -323,16 +323,16 @@
 
         <section class="card" aria-labelledby="conf-h">
           <h2 id="conf-h"><span>Is this a conforming open agentic website?</span></h2>
-          <p style="font-size:13px; color:#334155; margin:0 0 8px;">The challenge publishes its own Stage 1 checker. This repository does not carry a copy of it: on every change, the build clones <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener">the organisers' repository</a> and runs their <code>conformance/check_site.mjs</code> twice, against this published site and against the change itself. A change that fails it is not merged. You can read <a href="https://github.com/trijalgoel216-ai/biopassport-oawc/blob/main/.github/workflows/stage1-check.yml" target="_blank" rel="noopener">the workflow</a> and <a href="https://github.com/trijalgoel216-ai/biopassport-oawc/actions" target="_blank" rel="noopener">every run of it</a>.</p>
+          <p style="font-size:13px; color:#334155; margin:0 0 8px;">The challenge publishes its own Stage 1 checker. This repository does not carry a copy of it: on every change, the build clones <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener">the organisers' repository</a> and runs their <code>conformance/check_site.mjs</code> twice, against this published site and against the change itself. A change that fails it is not merged. You can read <a href="https://github.com/trijalgoel216-ai/quietgene-oawc/blob/main/.github/workflows/stage1-check.yml" target="_blank" rel="noopener">the workflow</a> and <a href="https://github.com/trijalgoel216-ai/quietgene-oawc/actions" target="_blank" rel="noopener">every run of it</a>.</p>
           <p style="font-size:13px; color:#334155; margin:0 0 8px;">The same build also clones that repository to check the runtime itself. Every site in this challenge ships a copy of the organisers&rsquo; browser runtime, and a copy can fall behind the original or gain a change nobody wrote down. Ours did both, so the build now diffs all 39 runtime files against theirs: 34 match byte for byte, and the five that differ are the four edits <a href="runtime/README.md">runtime/README.md</a> names, plus that file. A change to any other file fails the build.</p>
           <p style="font-size:13px; color:#334155; margin:0 0 8px;">The files it reads are served from this origin, so you can open any of them now, without taking our word for it:</p>
           <ul style="font-size:13px; color:#334155; margin:0; padding-left:18px; line-height:1.6;">
             <li><a href="agent-manifest.json">agent-manifest.json</a> — what the three agents are and what each may do.</li>
-            <li><a href="biopassport.network.json">biopassport.network.json</a> — the instructions the agents are given, and the six website actions.</li>
+            <li><a href="quietgene.network.json">quietgene.network.json</a> — the instructions the agents are given, and the six website actions.</li>
             <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
-            <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
+            <li><a href=".well-known/quietgene-agent.json">.well-known/quietgene-agent.json</a> and <a href=".well-known/quietgene.json">.well-known/quietgene.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 249 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 249 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section>
@@ -344,21 +344,21 @@
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">The part that reads a study's own gene rules is one file with no dependencies. TrialRules runs its own copy, and the two are not byte for byte the same, so on every build this site fetches TrialRules's published copy and checks that both still turn the same study into the same rules: 5 named studies and 138 real intervention names agreed on the last run. Any site can drop it in, and the visitor's answer stays in their browser. <a href="PRESCREEN.md">How it works and what leaves</a>.</p>
           <pre class="reuse-snippet"><code>&lt;div data-prescreen-nct="NCT07627971"&gt;&lt;/div&gt;
 &lt;script type="module"
-  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"&gt;&lt;/script&gt;</code></pre>
+  src="https://trijalgoel216-ai.github.io/quietgene-oawc/prescreen-badge.js"&gt;&lt;/script&gt;</code></pre>
           <p style="font-size:12px; color:#475569; margin:8px 0 6px;">Here it is running, with the study's rules written into the page, so this one makes no network request at all:</p>
           <div data-prescreen-code="NCT07627971 GJB2 var-in:biallelic,pathogenic bars:a_gene_therapy_already_received"></div>
 
           <h3 style="font-size:13px; margin:14px 0 4px;">2. The answer screen</h3>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">The check this page runs on its assistant's own answer, in the shape another site drops in: you give it the hosts your answers may link to, the words your site has to be able to say, and anything your own code worked out. It is the same file this page runs, not a copy. <a href="ANSWER-SCREEN.md">What it refuses, and what it will not do</a>.</p>
           <pre class="reuse-snippet"><code>import { createAnswerScreen } from
-  "https://trijalgoel216-ai.github.io/biopassport-oawc/output-screen.js";
+  "https://trijalgoel216-ai.github.io/quietgene-oawc/output-screen.js";
 
 const screen = createAnswerScreen({ sources: ["example.org"] });
 screen.attach(engine);                   // one line in the runtime, see the page above
 screen.remember(replyFromAnotherSite);   // text the model will read that you did not write</code></pre>
 
           <h3 style="font-size:13px; margin:14px 0 4px;">3. A CPIC lookup for any agent</h3>
-          <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site answers <code>website_lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line, its strength and its source out. It reads the public table only and never a visitor's vault. It is declared in <a href="biopassport.network.json">biopassport.network.json</a> and given to the <code>pgx_explainer</code> agent in <a href="agent-manifest.json">agent-manifest.json</a>. <a href="CPIC-LOOKUP.md">What it answers, and what it will not do</a>.</p>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site answers <code>website_lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line, its strength and its source out. It reads the public table only and never a visitor's vault. It is declared in <a href="quietgene.network.json">quietgene.network.json</a> and given to the <code>pgx_explainer</code> agent in <a href="agent-manifest.json">agent-manifest.json</a>. <a href="CPIC-LOOKUP.md">What it answers, and what it will not do</a>.</p>
         </section>
 
         <section class="card">

@@ -6,7 +6,7 @@ visitor's result and compare it on a server. This module does the opposite: it b
 the study's rule to the visitor's browser and compares it there, so the result never
 travels.
 
-[QuietGene](https://trijalgoel216-ai.github.io/biopassport-oawc/) and
+[QuietGene](https://trijalgoel216-ai.github.io/quietgene-oawc/) and
 [TrialRules](https://trialnode-agent.github.io/trialnode-oawc/) each run their own copy of
 this reader, and the two copies are not byte for byte the same: QuietGene's has grown
 to cover what a genetic report says, which TrialRules does not need. What is held is that
@@ -20,7 +20,7 @@ apart unnoticed.
 ```html
 <div data-prescreen-nct="NCT07627971"></div>
 <script type="module"
-  src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"></script>
+  src="https://trijalgoel216-ai.github.io/quietgene-oawc/prescreen-badge.js"></script>
 ```
 
 The badge reads the study, asks the visitor about their own genetic report, and shows

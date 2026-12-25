@@ -712,7 +712,7 @@ export class App {
         activeShareToken: st.activeShareToken ? "active (value kept in this browser)" : null,
         sharingAllowed,
         allowedOutboundFields: ["gene symbol", "country"],
-        siteUrl: "https://trijalgoel216-ai.github.io/biopassport-oawc/",
+        siteUrl: "https://trijalgoel216-ai.github.io/quietgene-oawc/",
         partnerDirectoryUrl: st.partnerDirectoryUrl,
         // A count as of this read. A later read can show more; an earlier "0" was not wrong.
         requestsSentSoFar: {
@@ -1002,7 +1002,7 @@ export class App {
       const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `biopassport-consent-receipt-v${App.STATE.version}.json`;
+      a.download = `quietgene-consent-receipt-v${App.STATE.version}.json`;
       a.click();
       App.logAudit(`Signed consent receipt downloaded (key ${receipt.signature.keyFingerprint}).`);
       App.showFeedback(`Downloaded a signed consent receipt (v${App.STATE.version}). Use "Verify a receipt" to check it.`);

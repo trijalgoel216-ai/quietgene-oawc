@@ -20,7 +20,7 @@ class BridgeActions {
         genesCovered: CPIC_GENES,
         pairsCovered: DRUG_GENE_RULES.map((r) => `${r.gene} ${r.phenotype} + ${r.drug}`),
         privacyModel: "Callers get public CPIC rules only. A visitor's markers, name and keys stay in their own browser on QuietGene.",
-        siteUrl: "https://trijalgoel216-ai.github.io/biopassport-oawc/",
+        siteUrl: "https://trijalgoel216-ai.github.io/quietgene-oawc/",
       }),
     });
 
