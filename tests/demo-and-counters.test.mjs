@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=21";
-import { registerActions } from "../site-actions.js?v=21";
+import { App, GuidedDemo } from "../script.js?v=22";
+import { registerActions } from "../site-actions.js?v=22";
 
 const actionsByName = () => {
   const found = {};
@@ -338,4 +338,23 @@ test("a country with no recruiting study at all is offered the worked example to
   // the same breath is never read: the visitor saw only the closing line.
   assert.match(empty[0], /await GuidedDemo\.step\(/, "its answer should be a step that waits");
   assert.doesNotMatch(empty[0], /GuidedDemo\.stepNow\(/, "not one written over at once");
+});
+
+test("a button offered on a step can actually start its run", async () => {
+  // The worked example and the rare-condition run both gave up when another run was
+  // going, and both are offered on a step that is parked waiting for a press. So the
+  // button cleared the controls and did nothing: the demo simply stopped.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.doesNotMatch(code, /if \(GuidedDemo\.running\) return;/,
+    "no run should give up because another is parked on a step");
+  for (const name of ["exampleRun", "rareDiseaseRun"]) {
+    const start = code.indexOf(`async ${name}() {`);
+    assert.ok(start > 0, `${name} should exist`);
+    const body = code.slice(start, code.indexOf("\n  },", start));
+    assert.match(body, /GuidedDemo\.runId/, `${name} should take over as the current run`);
+    assert.match(body, /GuidedDemo\.reset\(\)/, `${name} should clear the run it took over from`);
+  }
 });
