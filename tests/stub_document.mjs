@@ -12,6 +12,20 @@ import { StubElement } from "./stub_element.mjs";
  * The stub cannot search the page. Any other selector throws, unless the test gave its
  * matches with provide(). An empty or made-up result would let a test pass silently.
  */
+// The page starts a repeating timer (script.js, syncBusyState) that nothing here stops.
+// Node then waits for it and the test run never ends, which is why the runs used to be
+// forced to exit part-way through, silently dropping whatever had not run yet. Instead,
+// every timer started under the tests is unref'd: it still fires while work is going on,
+// and it no longer holds the process open once the tests are done.
+for (const name of ["setTimeout", "setInterval"]) {
+  const real = globalThis[name];
+  globalThis[name] = (...args) => {
+    const handle = real(...args);
+    if (handle && typeof handle.unref === "function") handle.unref();
+    return handle;
+  };
+}
+
 export class StubDocument {
   /**
    * One start tag and its attributes. Quoted values may contain ">".

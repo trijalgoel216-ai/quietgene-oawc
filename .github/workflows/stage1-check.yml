@@ -84,9 +84,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run the site's tests
-        run: node --test --test-force-exit tests/*.test.mjs
-      - name: Check that TrialNode and this site still read a study the same way
+      - name: Run the site's tests, and check that every one of them ran
+        run: node tests/all-tests-run.mjs
+      - name: Check that TrialRules and this site still read a study the same way
         run: node tests/sites-agree.mjs
       - name: Check the colour contrast
         run: node tests/contrast.mjs

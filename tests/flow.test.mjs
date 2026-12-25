@@ -1,6 +1,6 @@
 // The real-key flow without a model: the site's own runtime builds each agent's tools from
 // the published network and the site's actions, then runs the calls a model would make.
-// Run: node --test --test-force-exit tests/
+// Run: node --test tests/
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";

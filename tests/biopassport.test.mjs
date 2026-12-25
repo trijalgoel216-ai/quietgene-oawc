@@ -1,6 +1,6 @@
 // QuietGene's own checks: the outbound guard, the injection screen, the CPIC table,
 // the raw DNA file reader and what the AI model may read. No AI provider is called.
-// Run: node --test --test-force-exit tests/biopassport.test.mjs (the page keeps a timer)
+// Run: node --test tests/biopassport.test.mjs (the page keeps a timer)
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
