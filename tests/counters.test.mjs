@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { countersFrom, resultsSent, countersHtml, GUARD_CASES, impactLine } from "../counters.js?v=23";
+import { countersFrom, resultsSent, countersHtml, GUARD_CASES, impactLine } from "../counters.js?v=24";
 
 const MARKERS = [
   { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" },

@@ -4,7 +4,7 @@
 // and used to go through, and each must now be refused however it is worded.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EgressGuard } from "../script.js?v=23";
+import { EgressGuard } from "../script.js?v=24";
 
 const STATE = {
   privateFullName: "Elena Rossi (NEVER SHARED EXTERNALLY)",
