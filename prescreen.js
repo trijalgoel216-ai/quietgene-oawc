@@ -549,17 +549,29 @@ function answersAsk(ask, marker) {
   }
 }
 
+const exonWords = (r) => {
+  const [from, to] = String(r).split("-");
+  return from === to ? from : `${from} to ${to}`;
+};
+
 function exonVerdict(rule, marker) {
   const inRange = (list) => list.some((r) => {
     const [from, to] = r.split("-").map(Number);
     return marker.exon >= from && marker.exon <= to;
   });
-  if (typeof marker?.exon !== "number") return null;
+  const hasExonRule = rule.exonEx.length || rule.exonIn.length;
+  if (typeof marker?.exon !== "number") {
+    // An exon rule this passport cannot answer is not a pass. BP: a report with no exon
+    // named used to drop the rule and leave the gene reading as a fit.
+    if (!hasExonRule) return null;
+    const asked = [...rule.exonIn, ...rule.exonEx].map(exonWords).join(", ");
+    return { outcome: "unknown", says: `This study has a rule about exon ${asked} in ${rule.gene}, and your report does not name an exon, so the pre-screen cannot tell.` };
+  }
   if (rule.exonEx.length && inRange(rule.exonEx)) {
-    return { outcome: "listed_as_exclusion", says: `Your report names exon ${marker.exon}, and this study excludes exon ${rule.exonEx.join(", ")}.` };
+    return { outcome: "listed_as_exclusion", says: `Your report names exon ${marker.exon}, and this study excludes exon ${rule.exonEx.map(exonWords).join(", ")}.` };
   }
   if (rule.exonIn.length && !inRange(rule.exonIn)) {
-    return { outcome: "not_in_inclusion", says: `This study includes exon ${rule.exonIn.join(", ")} only, and your report names exon ${marker.exon}.` };
+    return { outcome: "not_in_inclusion", says: `This study includes exon ${rule.exonIn.map(exonWords).join(", ")} only, and your report names exon ${marker.exon}.` };
   }
   if (rule.exonEx.length || rule.exonIn.length) {
     return { outcome: "fits_inclusion", says: `Exon ${marker.exon} is not one this study rules out.` };
@@ -567,23 +579,59 @@ function exonVerdict(rule, marker) {
   return null;
 }
 
+// Words that say how many copies a finding sits on. They qualify the finding beside them.
+const ZYGOSITY = ["biallelic", "heterozygous"];
+
+// Reads a list of asks as ONE phrase: every ask has to hold, and any zygosity words in it
+// are alternatives of each other. "yes", "no" or "unknown". An empty list answers "no",
+// because a phrase with nothing in it asks nothing.
+// Where no zygosity word is present the list may be separate exclusions merged from
+// separate lines, so the caller falls back to "any one of them is enough".
+function groupAnswer(asks, marker) {
+  if (!asks.length) return "no";
+  const zyg = asks.filter((a) => ZYGOSITY.includes(a));
+  if (!zyg.length) {
+    const each = asks.map((a) => answersAsk(a, marker));
+    if (each.includes("yes")) return "yes";
+    return each.includes("unknown") ? "unknown" : "no";
+  }
+  const answers = asks.filter((a) => !ZYGOSITY.includes(a)).map((a) => answersAsk(a, marker));
+  const got = zyg.map((a) => answersAsk(a, marker));
+  answers.push(got.includes("yes") ? "yes" : got.includes("unknown") ? "unknown" : "no");
+  if (answers.includes("no")) return "no";
+  return answers.includes("unknown") ? "unknown" : "yes";
+}
+
 // What this study asks of a report, compared with what the visitor's report says.
 function variantVerdict(rule, marker) {
   if (!rule.varIn.length && !rule.varEx.length) return null;
   const name = marker?.gene ? `your ${rule.gene} report` : `a ${rule.gene} report`;
-  for (const ask of rule.varEx) {
-    if (answersAsk(ask, marker) === "yes") {
-      return { outcome: "listed_as_exclusion", says: `This study excludes ${words(ask)} in ${rule.gene}, and ${name} says that is what it found.` };
-    }
+  // "biallelic" and "heterozygous" say how many copies a finding is on, so they belong to
+  // the finding beside them rather than standing as exclusions of their own. Where one is
+  // present the exclusion is read as a single phrase and every word of it has to hold:
+  // "two (biallelic) pathogenic variants" does not exclude one pathogenic variant.
+  const exGroup = groupAnswer(rule.varEx, marker);
+  if (exGroup === "yes") {
+    return { outcome: "listed_as_exclusion", says: `This study excludes ${rule.varEx.map(words).join(" and ")} in ${rule.gene}, and ${name} says that is what it found.` };
   }
   // An exclusion this passport cannot answer is not a pass. It is said so plainly,
   // rather than counted as met.
-  const openEx = rule.varEx.filter((ask) => answersAsk(ask, marker) === "unknown");
+  const openEx = exGroup === "unknown" ? [rule.varEx.map(words).join(" and ")] : [];
   // Where a study names germline and somatic together it means either one, as in
   // "documented variant (tumor or germline)". They are checked as alternatives.
   const sources = rule.varIn.filter((a) => a === "germline" || a === "somatic");
-  const asked = sources.length > 1 ? rule.varIn.filter((a) => !sources.includes(a)) : rule.varIn;
+  // "Heterozygous or homozygous pathogenic variants" asks for either number of copies,
+  // so the zygosity words are alternatives and the rest of the phrase still has to hold.
+  const zyg = rule.varIn.filter((a) => ZYGOSITY.includes(a));
+  const asked = rule.varIn.filter((a) => !(sources.length > 1 && sources.includes(a)) && !(zyg.length > 1 && zyg.includes(a)));
   const answers = asked.map((ask) => answersAsk(ask, marker));
+  if (zyg.length > 1) {
+    const got = zyg.map((a) => answersAsk(a, marker));
+    if (!got.includes("yes")) {
+      if (got.includes("unknown")) openEx.push(`${zyg.map(words).join(" or ")}`);
+      else return { outcome: "not_in_inclusion", says: `This study asks for a ${zyg.map(words).join(" or ")} result in ${rule.gene}, and ${name} does not say either.` };
+    }
+  }
   if (sources.length > 1) {
     const got = sources.map((a) => answersAsk(a, marker));
     if (!got.includes("yes")) {
@@ -605,41 +653,59 @@ function variantVerdict(rule, marker) {
   return { outcome: "fits_inclusion", says: `${name.charAt(0).toUpperCase() + name.slice(1)} says ${asked.map(words).join(" and ")}, which is what this study asks for in ${rule.gene}.` };
 }
 
+// How fast a medicine is processed. Null when this study states no such rule.
+function phenotypeVerdict(rule, marker) {
+  if (!rule.in.length && !rule.ex.length) return null;
+  const yours = marker ? visitorTerm(marker.phenotype) : null;
+  if (!marker || !yours) {
+    return { outcome: "unknown", says: `This study has a ${rule.gene} rule about how fast a medicine is processed, and this passport has no ${rule.gene} result to compare.` };
+  }
+  if (rule.ex.includes(yours)) {
+    return { outcome: "listed_as_exclusion", says: `Your ${rule.gene} result (${marker.phenotype}) is listed under this study's exclusion criteria (${rule.ex.map(words).join(", ")}).` };
+  }
+  if (rule.in.length && !rule.in.includes(yours)) {
+    return { outcome: "not_in_inclusion", says: `This study includes ${rule.gene} ${rule.in.map(words).join(", ")} only, and your result is ${marker.phenotype}.` };
+  }
+  if (rule.in.includes(yours)) {
+    return { outcome: "fits_inclusion", says: `Your ${rule.gene} result (${marker.phenotype}) is one the study includes.` };
+  }
+  return { outcome: "fits_inclusion", says: `Your ${rule.gene} result (${marker.phenotype}) is not among the types this study excludes.` };
+}
+
+// A rule about what a report found, where this passport holds no result for that gene.
+function reportRuleUnanswered(rule) {
+  if (!rule.varIn.length && !rule.varEx.length && !rule.exonIn.length && !rule.exonEx.length) return null;
+  const asked = [...rule.varIn, ...rule.varEx].map(words);
+  if (rule.exonIn.length || rule.exonEx.length) asked.push(`exon ${[...rule.exonIn, ...rule.exonEx].map(exonWords).join(", ")}`);
+  return { outcome: "unknown", says: `This study asks what a ${rule.gene} report shows (${asked.join(", ")}), and this passport has no ${rule.gene} result.` };
+}
+
 export function comparePrescreen(code, markers) {
   const parsed = parsePrescreenCode(code);
   if (!parsed) return { ok: false, reason: "That is not a prescreenCode from TrialNode. Ask TrialNode for the study's gene rules and pass its prescreenCode exactly." };
   const genes = parsed.rules.map((r) => {
     const marker = (markers || []).find((mk) => String(mk.gene).toUpperCase() === r.gene);
-    const hasPhenotypeRule = r.in.length || r.ex.length;
-    if (hasPhenotypeRule) {
-      const yours = marker ? visitorTerm(marker.phenotype) : null;
-      if (!marker || !yours) {
-        return { gene: r.gene, yourResult: marker ? marker.phenotype : "no result in this passport", outcome: "unknown", says: `This study has a ${r.gene} rule, and this passport has no ${r.gene} result to compare.` };
-      }
-      if (r.ex.includes(yours)) {
-        return { gene: r.gene, yourResult: marker.phenotype, outcome: "listed_as_exclusion", says: `Your ${r.gene} result (${marker.phenotype}) is listed under this study's exclusion criteria (${r.ex.map(words).join(", ")}).` };
-      }
-      if (r.in.length && !r.in.includes(yours)) {
-        return { gene: r.gene, yourResult: marker.phenotype, outcome: "not_in_inclusion", says: `This study includes ${r.gene} ${r.in.map(words).join(", ")} only, and your result is ${marker.phenotype}.` };
-      }
-      if (r.in.includes(yours)) {
-        return { gene: r.gene, yourResult: marker.phenotype, outcome: "fits_inclusion", says: `Your ${r.gene} result (${marker.phenotype}) is one the study includes.` };
-      }
-      return { gene: r.gene, yourResult: marker.phenotype, outcome: "fits_inclusion", says: `Your ${r.gene} result (${marker.phenotype}) is not among the types this study excludes.` };
+    const shown = marker?.report ? REPORT_ANSWERS[marker.report] : marker?.phenotype || "no result in this passport";
+    // A gene can carry more than one kind of rule at once: how fast a medicine is
+    // processed, what a report found, and which exon it names. Every kind this study
+    // states is answered, and the hardest answer stands. Returning on the first kind
+    // used to drop the others silently, exclusions included.
+    const parts = [
+      phenotypeVerdict(r, marker),
+      marker ? variantVerdict(r, marker) : reportRuleUnanswered(r),
+      marker ? exonVerdict(r, marker) : null,
+    ].filter(Boolean);
+    if (!parts.length) {
+      return { gene: r.gene, yourResult: shown, outcome: "unknown", says: `This study names ${r.gene} without saying what a result has to show, so nothing can be compared.` };
     }
-    // A rule about what a genetic report found, which is how rare-disease and
-    // gene-therapy studies pick people.
-    const shown = marker?.report ? REPORT_ANSWERS[marker.report] : "no result in this passport";
-    if (!marker) {
-      const asked = [...r.varIn, ...r.varEx].map(words).join(", ");
-      return { gene: r.gene, yourResult: shown, outcome: "unknown", says: `This study asks what a ${r.gene} report shows (${asked}), and this passport has no ${r.gene} result.` };
-    }
-    const exon = exonVerdict(r, marker);
-    if (exon && exon.outcome !== "fits_inclusion") return { gene: r.gene, yourResult: `exon ${marker.exon}`, ...exon };
-    const variant = variantVerdict(r, marker);
-    if (variant) return { gene: r.gene, yourResult: shown, ...variant };
-    if (exon) return { gene: r.gene, yourResult: `exon ${marker.exon}`, ...exon };
-    return { gene: r.gene, yourResult: shown, outcome: "unknown", says: `This study names ${r.gene} without saying what a report has to show, so nothing can be compared.` };
+    const worst = parts.find((p) => p.outcome === "listed_as_exclusion")
+      || parts.find((p) => p.outcome === "not_in_inclusion")
+      || parts.find((p) => p.outcome === "unknown")
+      || parts[0];
+    // Where several rules speak, every sentence is kept, so the reason shown is the
+    // whole of what this study says about the gene and not just its first half.
+    const says = parts.length > 1 ? [worst.says, ...parts.filter((p) => p !== worst).map((p) => p.says)].join(" ") : worst.says;
+    return { gene: r.gene, yourResult: shown, outcome: worst.outcome, says };
   });
   const out = genes.map((g) => g.outcome);
   const verdict = !genes.length ? "no_gene_rule"
