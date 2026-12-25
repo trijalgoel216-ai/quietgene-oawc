@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=12";
-import { registerActions } from "../site-actions.js?v=12";
+import { App, GuidedDemo } from "../script.js?v=13";
+import { registerActions } from "../site-actions.js?v=13";
 
 const actionsByName = () => {
   const found = {};
@@ -100,7 +100,7 @@ test("folding the repeated readings hides none of them", async () => {
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  assert.match(code, /GuidedDemo\.step\(readings\[0\] \+ rest\)/, "the first reading should be shown whole");
+  assert.match(code, /return lead \+ readings\[0\] \+ rest;/, "the first reading should be shown whole");
   assert.match(code, /readings\.slice\(1\)\.join\(/, "every later reading should go into the fold");
   assert.match(code, /\$\{n\} \$\{n === 1 \? "study" : "studies"\}/, "the fold should count the studies it holds, not guess");
 });
@@ -139,8 +139,13 @@ test("every step of the demo waits for the visitor to press", async () => {
   assert.ok(step, "the demo should keep one place that waits");
   assert.match(step[0], /new Promise/, "a step should not pass until it is pressed");
   assert.match(step[0], /Step \$\{GuidedDemo\.shown\} of \$\{GuidedDemo\.MAIN_STEPS\}/, "a visitor should see how much is left");
-  const steps = (code.match(/await GuidedDemo\.step\(/g) || []).length;
-  assert.equal(steps, 7, "the main run should be the seven steps the counter promises");
+  const waited = (code.match(/await GuidedDemo\.step\(/g) || []).length;
+  const shown = (code.match(/GuidedDemo\.stepNow\(/g) || []).length; // its definition carries no prefix
+  assert.equal(waited + shown, 4, "the main run should be the four steps the counter promises");
+  assert.match(code, /MAIN_STEPS: 4/);
+  // The one step that does not wait is the one that opens the approval card, so the
+  // visitor answers the question instead of pressing Next to be shown it.
+  assert.match(code, /GuidedDemo\.stepNow\([\s\S]*?askApproval\(request\)/, "the step that asks should open its own card");
 });
 
 test("the demo has an end, and the rare condition is a choice at it", async () => {
@@ -177,5 +182,22 @@ test("no step of the demo is a closed grey bar with nothing beside it", async ()
   for (const m of code.matchAll(/await GuidedDemo\.step\(`([^`]*)/g)) {
     assert.doesNotMatch(m[1], /^<details/, "a step should say something before it offers a fold");
   }
-  assert.match(code, /This page refuses the other way round/, "the step about the guard should say so in a sentence");
+  assert.match(code, /Now the trials, and this is the part you decide/, "the step that asks should say so in a sentence");
+});
+
+test("the last step reads a study that can actually answer, when there is one", async () => {
+  // Every study the first search returned stated no gene rule, so the demo ended on
+  // "neither includes nor excludes you" five times over, and never showed the page
+  // doing the thing the headline promises. A study that states a rule is read first.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const fn = /readingStep\(items, country\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(fn, "the demo should keep one place that builds the last step");
+  assert.match(fn[0], /rules\.length\) \{ readings\.unshift\(html\)/, "a study with a rule should be read first");
+  assert.match(fn[0], /states a gene rule, so it can be answered/, "it should say when one can be answered");
+  assert.match(fn[0], /states a gene rule,<\/b> `/, "and say plainly when none can");
+  assert.match(fn[0], /registry\\u2019s own wording, not a limit of this page/, "the honest case should not read as a failure of the page");
+  assert.doesNotMatch(fn[0], /geneticRules\s*=\s*\[/, "it must never invent a rule");
 });

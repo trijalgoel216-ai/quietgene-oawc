@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=12";
-import { renderBoundaryMap } from "./boundary-map.js?v=12";
-import { renderCounters, renderImpact } from "./counters.js?v=12";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=12";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=12";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=12";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=12";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=13";
+import { renderBoundaryMap } from "./boundary-map.js?v=13";
+import { renderCounters, renderImpact } from "./counters.js?v=13";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=13";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=13";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=13";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=13";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1247,7 +1247,7 @@ export const GuidedDemo = {
   transcript: [],
   shown: 0,
   /** The steps of the main run, so a visitor can see how much is left. */
-  MAIN_STEPS: 7,
+  MAIN_STEPS: 4,
 
   /**
    * Put one step on the screen, in place of the one before it.
@@ -1279,6 +1279,59 @@ export const GuidedDemo = {
     if (count) count.hidden = true;
     const transcript = document.querySelector("#guided-transcript");
     if (transcript) { transcript.hidden = true; transcript.open = false; }
+  },
+
+  /** Show a step and count it, without waiting: for a step that opens its own card. */
+  stepNow(html) {
+    GuidedDemo.log(html);
+    GuidedDemo.shown += 1;
+    const count = document.querySelector("#guided-count");
+    if (count) {
+      count.hidden = false;
+      count.textContent = `Step ${GuidedDemo.shown} of ${GuidedDemo.MAIN_STEPS}`;
+    }
+  },
+
+  /**
+   * The last step: what the registry sent back, and what this browser made of it.
+   *
+   * A study that states a gene rule is read first. It is the only kind that can
+   * include or exclude anyone, so a visitor who only ever meets "this study states no
+   * gene rule" never watches the page do the thing the headline promises. Nothing is
+   * invented: if no study in this country states one, the step says so plainly.
+   *
+   * :param items: The studies the registry returned, as the search read them.
+   * :param country: The country that was searched, for the sentence when none applies.
+   * :return: The step's HTML.
+   */
+  readingStep(items, country) {
+    const readings = [];
+    let decisive = 0;
+    for (const t of items) {
+      const check = App.page.checkPrescreen(t.rules.prescreenCode);
+      if (!check.ok) continue;
+      const rules = t.rules.geneticRules || [];
+      const tidy = (text) => (text.length >= 200 ? `${text.replace(/\s+\S*$/, "")}\u2026` : text);
+      const quote = rules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} \u201c${escapeHtml(tidy(g.text))}\u201d`).join("; ");
+      const toRead = t.rules.criteriaWords
+        ? ` To answer this yourself you would read this study\u2019s ${t.rules.criteriaWords} words of participation criteria${quote ? "; the gene rule in them is the part quoted here, and the rest is for the study team." : ", and this study states no rule about a gene result at all."}`
+        : "";
+      const html = `<b>${escapeHtml(t.id)}, read in this browser with nothing sent:</b> ${escapeHtml(check.summary)}`
+        + `${quote ? ` The study ${quote}.` : ""}${toRead} `
+        + `<a href="https://clinicaltrials.gov/study/${escapeHtml(t.id)}#participation-criteria" target="_blank" rel="noopener">Who can join</a>`;
+      if (rules.length) { readings.unshift(html); decisive += 1; } else { readings.push(html); }
+    }
+    if (!readings.length) return `<b>None of these studies could be read.</b> The registry\u2019s own answer is above.`;
+    const lead = decisive
+      ? `<b>One of them states a gene rule, so it can be answered.</b> `
+      : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(country)} today states a gene rule,</b> `
+        + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page. `
+        + `Set the country to Netherlands under \u201cYour results\u201d and run it again to see one that does. `;
+    const n = readings.length - 1;
+    const rest = n > 0
+      ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
+      : "";
+    return lead + readings[0] + rest;
   },
 
   /** Show a step, then wait for the visitor to press Next. */
@@ -1352,74 +1405,76 @@ export const GuidedDemo = {
     GuidedDemo.reset();
     try {
       const state = App.page.getState();
-      const markerList = state.markers.map((m) => `${m.gene} ${m.genotype} → ${m.phenotype}`).join("; ");
-      await GuidedDemo.step(`<b>Your results, read from this browser:</b> ${escapeHtml(markerList)}. ${GuidedDemo.whereFrom(App.STATE.markers)}`);
-      await GuidedDemo.step(`<b>${GuidedDemo.modelLine(App.keyConnected)}</b> those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. The name, the alias and the token's value are not in it.`);
+      const markerList = state.markers.map((m) => `${m.gene} ${m.genotype} \u2192 ${m.phenotype}`).join("; ");
+      const own = (App.STATE.markers || []).some((m) => m.fromFile);
+      const whose = own ? "your" : "this made-up person\u2019s";
+
+      // 1. Whose result this is, in words anyone reads. The gene codes are a detail,
+      // and a visitor who wants them is one tap away.
+      await GuidedDemo.step(
+        `<b>This is the result the demo works from.</b> ${GuidedDemo.whereFrom(App.STATE.markers)} `
+        + `It covers one gene that changes how a common heart medicine works, and one that changes a cholesterol medicine.`
+        + `<details class="deep"><summary>The exact result, in the laboratory\u2019s own terms</summary>${escapeHtml(markerList)}</details>`);
+
+      // 2. What it means for a medicine, which is the thing a person came for. What the
+      // model would see, and what never left, is the same step for a visitor.
       const pgx = App.page.lookupGuidance({ gene: "CYP2C19", drug: "clopidogrel" });
+      const privacy = `<details class="deep"><summary>What an AI model would see, and what never leaves</summary>`
+        + `${GuidedDemo.modelLine(App.keyConnected)} those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, `
+        + `token ${state.activeShareToken ? "active (value kept in this browser)" : "revoked"}. The name, the alias and the token\u2019s value are not in it. `
+        + `The lookup below is this page\u2019s own table, read by code, not by a model.</details>`;
       await GuidedDemo.step(pgx.found
-        ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.genotype || "")} → ${escapeHtml(pgx.phenotype)}; for clopidogrel ${escapeHtml(pgx.indication || "")}, CPIC says: "${escapeHtml(pgx.guidance)}" (${escapeHtml(pgx.strength || "")} recommendation) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
-        : `<b>CPIC lookup:</b> ${escapeHtml(pgx.guidance || pgx.reason)}`);
+        ? `<b>What it means for a medicine.</b> ${whose.charAt(0).toUpperCase()}${whose.slice(1)} result changes what the guideline advises for `
+          + `clopidogrel, a blood thinner given after a stent or a heart attack. CPIC says: \u201c${escapeHtml(pgx.guidance)}\u201d `
+          + `(${escapeHtml(pgx.strength || "recommendation")}) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>${privacy}`
+        : `<b>What it means for a medicine.</b> ${escapeHtml(pgx.guidance || pgx.reason)}${privacy}`);
+
+      // 3. The ask. The approval card opens with this step, because a step that only
+      // announces a question and makes you press Next to see it wastes a press.
       const request = `Recruiting CYP2C19 trials in ${state.searchCountry}?`;
       const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trialrules-oawc.github.io" });
       if (!verdict.allowed) {
-        GuidedDemo.log(`<b>Outbound guard:</b> <span class="bad">BLOCKED</span>: ${escapeHtml(verdict.reasons.join("; "))}. Nothing was sent.`);
+        GuidedDemo.log(`<b>Nothing was sent.</b> This page\u2019s own guard refused the request: ${escapeHtml(verdict.reasons.join("; "))}.`);
         return;
       }
-      await GuidedDemo.step(`<b>Outbound guard:</b> <span class="ok">PASSED</span> "${escapeHtml(request)}": no name, token, email or key, approved destination. Waiting for your approval.`);
-      // The idea of this site, shown rather than asserted. Matching on a server means the
-      // server has to receive the result, because that is what it matches on. So the same
-      // question, asked that way, is built here and put through this page's own guard. It
-      // is never sent and never logged as an attempt: it is a comparison, drawn in this
-      // browser, that names no other site.
+      // Matching on a server means the server has to receive the result, because that is
+      // what it matches on. The same question, asked that way, is built here and put
+      // through this page's own guard, in front of the visitor. It is never sent.
       const resultSide = GuidedDemo.resultSideRequest(state);
       const refused = EgressGuard.check(resultSide, "trialrules-oawc.github.io", App.STATE);
-      await GuidedDemo.step(`<b>This page refuses the other way round.</b> A trial site that matched on its own servers would need your whole result, and a request carrying it would not get past this page\u2019s guard.<details class="deep"><summary>Why a site that matched on its own servers would need your whole result</summary>a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.</details>`);
+      GuidedDemo.stepNow(
+        `<b>Now the trials, and this is the part you decide.</b> To find studies recruiting for this gene, the page has to ask `
+        + `ClinicalTrials.gov. It will send a gene name and a country, and nothing about ${own ? "your" : "the"} result.`
+        + `<details class="deep"><summary>What the guard checked, and why the other way round would not pass</summary>`
+        + `<b>Outbound guard:</b> <span class="ok">PASSED</span> \u201c${escapeHtml(request)}\u201d: no name, token, email or key, approved destination.<br><br>`
+        + `A site that matched on its own servers would have to receive the whole result, so its request would read `
+        + `\u201c${escapeHtml(resultSide)}\u201d. Put through this page\u2019s guard, that request is <span class="bad">BLOCKED</span>: `
+        + `${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study\u2019s rules come here instead.</details>`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {
-        GuidedDemo.log("You declined. Nothing left this browser.");
+        GuidedDemo.log("You declined, so nothing was sent. Press \u201cRun it again\u201d whenever you like.");
         return;
       }
-      GuidedDemo.log("You approved. Searching ClinicalTrials.gov from your browser with only the gene and country (in the AI flow, TrialRules runs this same public search).");
+      GuidedDemo.log("You approved. Asking ClinicalTrials.gov, from this browser, with only the gene and the country\u2026");
       const trials = await GuidedDemo.search("CYP2C19", state.searchCountry);
       if (!trials.ok) {
-        GuidedDemo.log(`Search failed: ${escapeHtml(trials.reason)}`);
+        GuidedDemo.log(`The registry did not answer just now: ${escapeHtml(trials.reason)}. Press \u201cRun it again\u201d to retry.`);
         return;
       }
-      await GuidedDemo.step(trials.items.length
-        ? `<b>What the registry answers, unchanged:</b> ${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}. This is ClinicalTrials.gov's own answer to that search, with nothing added and nothing taken out.<br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
-        : `No recruiting CYP2C19 studies list a site in ${escapeHtml(state.searchCountry)} today. Try Netherlands or United States.`);
-      const readings = [];
-      for (const t of trials.items) {
-        const check = App.page.checkPrescreen(t.rules.prescreenCode);
-        if (!check.ok) continue;
-        const quote = t.rules.geneticRules.map((g) => `${g.section === "inclusion" ? "includes" : "excludes"} "${escapeHtml(g.text)}"`).join("; ");
-        // Beside the registry's own answer, what this page did with the same record:
-        // the criteria a person would otherwise read themselves, counted from the
-        // record, and the one rule in them that the browser compared with the result.
-        // Only a study that states a gene rule has one quoted here. Saying otherwise
-        // told a visitor to look for a quotation that was not on the page.
-        const toRead = t.rules.criteriaWords
-          ? ` To answer this yourself you would read this study's ${t.rules.criteriaWords} words of participation criteria${quote ? "; the gene rule in them is the part quoted here, and the rest is for the study team." : ", and this study states no rule about a gene result at all."}`
-          : "";
-        readings.push(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""}${toRead} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
+      if (!trials.items.length) {
+        GuidedDemo.finish(
+          `<b>No study is recruiting for this gene in ${escapeHtml(state.searchCountry)} today.</b> That is the registry\u2019s own answer. `
+          + `Change the country under \u201cYour results\u201d and run it again.`, []);
+        return;
       }
-      // Each study is read the same way, so five readings in a row are five near
-      // identical paragraphs. The first is shown whole, because that is where a
-      // visitor learns how the reading works; the rest wait behind one line, with
-      // every word, count and link still there for anyone checking.
-      if (readings.length) {
-        const n = readings.length - 1;
-        const rest = n > 0
-          ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
-          : "";
-        await GuidedDemo.step(readings[0] + rest);
-      }
-      // What to do next is the thing this site is for, not the panels that inspect it. A
-      // visitor sent to the security tests first learns what this page proves about
-      // itself before learning what it does for them. The rare-condition run is a second
-      // thing to see, not a seventh paragraph to scroll past, so it waits to be asked for.
+
+      // 4. The answer. A study that states a gene rule is the one to read first: it is
+      // the only kind that can include or exclude anyone, and a visitor who only ever
+      // sees "no rule stated" never watches this page do the thing it is for.
+      await GuidedDemo.step(GuidedDemo.readingStep(trials.items, state.searchCountry));
       GuidedDemo.finish(
-        `<b>That is the whole demo.</b> Your result never left this browser. The only thing sent was a gene name and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
+        `<b>That is the whole demo.</b> ${own ? "Your" : "The"} result never left this browser. The only thing sent was a gene name `
+        + `and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
         [
           { label: "Also try a rare condition", run: () => GuidedDemo.rareDiseaseRun() },
           { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
@@ -1429,6 +1484,7 @@ export const GuidedDemo = {
       GuidedDemo.running = false;
     }
   },
+
 
   /** The rare-condition run, started from the end screen rather than tacked on. */
   async rareDiseaseRun() {
