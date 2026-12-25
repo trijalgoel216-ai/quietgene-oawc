@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=20";
-import { renderBoundaryMap } from "./boundary-map.js?v=20";
-import { renderCounters, renderImpact } from "./counters.js?v=20";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=20";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=20";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=20";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=20";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=21";
+import { renderBoundaryMap } from "./boundary-map.js?v=21";
+import { renderCounters, renderImpact } from "./counters.js?v=21";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=21";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=21";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=21";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=21";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1520,16 +1520,15 @@ export const GuidedDemo = {
       }
       if (!trials.items.length) {
         GuidedDemo.lastRunHadRule = false;
-        GuidedDemo.stepNow(
+        const example = { label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() };
+        await GuidedDemo.step(
           `<b>No study is recruiting for this gene in ${escapeHtml(state.searchCountry)} today.</b> `
           + `That is the registry\u2019s own answer, read a moment ago, and it is a true one. `
-          + `The button under this step reads a study in a country that does have one.`);
+          + `The button under this step reads a study in a country that does have one.`, [example]);
+        if (stale()) return;
         GuidedDemo.finish(
           `That is the whole demo. Your result never left this browser, and the only thing sent was a gene name and a country.`,
-          [
-            { label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() },
-            { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
-          ]);
+          [example, { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }]);
         return;
       }
 
