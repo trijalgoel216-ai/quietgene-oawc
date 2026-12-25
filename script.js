@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=22";
-import { renderBoundaryMap } from "./boundary-map.js?v=22";
-import { renderCounters, renderImpact } from "./counters.js?v=22";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=22";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=22";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=22";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=22";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=23";
+import { renderBoundaryMap } from "./boundary-map.js?v=23";
+import { renderCounters, renderImpact } from "./counters.js?v=23";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=23";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=23";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=23";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=23";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1335,6 +1335,18 @@ export const GuidedDemo = {
    * :param country: The country that was searched, for the sentence when none applies.
    * :return: The step's HTML.
    */
+  /**
+   * A country name as it reads in a sentence: the Netherlands, not Netherlands.
+   *
+   * Only for prose. The request this page sends keeps the registry's own spelling,
+   * because the guard only lets through the exact shape "Recruiting <gene> trials in
+   * <country>?" and an article would make it a different request.
+   */
+  inProse(country) {
+    const needsThe = ["Netherlands", "United Kingdom", "United States"];
+    return needsThe.includes(country) ? `the ${country}` : country;
+  },
+
   readingStep(items, country, oneOnly = false) {
     const readings = [];
     GuidedDemo.lastRunHadRule = false;
@@ -1359,7 +1371,7 @@ export const GuidedDemo = {
       ? ``
       : decisive
       ? `<b>One of them states a gene rule, so it can be answered.</b> `
-      : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(country)} today states a gene rule,</b> `
+      : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(GuidedDemo.inProse(country))} today states a gene rule,</b> `
         + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page, `
         + `and it is a true answer: nothing here is pretending. The button under this step reads a study that does state one. `;
     const n = readings.length - 1;
@@ -1522,7 +1534,7 @@ export const GuidedDemo = {
         GuidedDemo.lastRunHadRule = false;
         const example = { label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() };
         await GuidedDemo.step(
-          `<b>No study is recruiting for this gene in ${escapeHtml(state.searchCountry)} today.</b> `
+          `<b>No study is recruiting for this gene in ${escapeHtml(GuidedDemo.inProse(state.searchCountry))} today.</b> `
           + `That is the registry\u2019s own answer, read a moment ago, and it is a true one. `
           + `The button under this step reads a study in a country that does have one.`, [example]);
         if (stale()) return;
@@ -1594,7 +1606,7 @@ export const GuidedDemo = {
         return;
       }
       GuidedDemo.finish(
-        `<b>This is what an answer looks like, from ${escapeHtml(country)}.</b> ${GuidedDemo.readingStep(trials.items, country, true)}`,
+        `<b>This is what an answer looks like, from ${escapeHtml(GuidedDemo.inProse(country))}.</b> ${GuidedDemo.readingStep(trials.items, country, true)}`,
         [{ label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }]);
     } finally {
       GuidedDemo.running = false;
