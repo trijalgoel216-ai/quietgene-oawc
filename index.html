@@ -15,9 +15,9 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; frame-src https:; worker-src 'self'; form-action 'self'">
     <title>QuietGene — Privacy-Preserving Genomics Vault</title>
     <link rel="stylesheet" href="assistant.css">
-    <script type="module" src="script.js?v=9"></script>
-    <script type="module" src="prescreen-badge.js?v=9"></script>
-    <script type="module" src="site.js?v=9"></script>
+    <script type="module" src="script.js?v=10"></script>
+    <script type="module" src="prescreen-badge.js?v=10"></script>
+    <script type="module" src="site.js?v=10"></script>
     <style>
       :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
       body { margin: 0 auto; max-width: 1280px; padding: 16px 16px 40px; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
@@ -135,6 +135,10 @@
       background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; list-style-position: inside; }
     .deep > summary:hover { background: #e2e8f0; }
     .deep[open] > summary { margin-bottom: 8px; }
+    .demo-count { margin: 10px 0 4px; font-size: 12px; font-weight: 700; color: #475569; letter-spacing: .02em; }
+    .demo-step { font-size: 14px; line-height: 1.55; color: #0f172a; min-height: 72px; }
+    .demo-step:empty { min-height: 0; }
+    .demo-controls:not(:empty) { margin-top: 10px; }
     .fineprint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #64748b; }
     .navdeep { display: inline-block; }
     .navdeep > summary { cursor: pointer; }
@@ -238,8 +242,11 @@
           <strong style="font-size:14px;">The demo runs here, with no AI key</strong>
           <details class="deep"><summary>What the demo runs</summary><p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval, a live ClinicalTrials.gov search and a pre-screen of each study's own gene rules against your result, in this browser. No AI model is used. For the AI assistant below, add a key.</p></details>
           <button type="button" id="guided-demo-btn" class="btn-reset" style="font-size:13px;">Run it again</button>
-          <ol id="guided-log" class="demo-log" role="log" aria-live="polite"></ol>
+          <p id="guided-count" class="demo-count" hidden></p>
+          <div id="guided-step" class="demo-step" role="status" aria-live="polite"></div>
           <div id="guided-approve" style="display:none; margin-top:8px;"></div>
+          <div id="guided-controls" class="demo-controls"></div>
+          <details id="guided-transcript" class="deep" hidden><summary>See every step again, in full</summary><ol id="guided-log" class="demo-log"></ol></details>
         </section>
         <details class="deep"><summary>Six things to try once you connect an AI key</summary><div class="chip-row">
           <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check my vault</button>
@@ -363,7 +370,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
             <li><a href=".well-known/quietgene-agent.json">.well-known/quietgene-agent.json</a> and <a href=".well-known/quietgene.json">.well-known/quietgene.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 263 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 267 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section></details>

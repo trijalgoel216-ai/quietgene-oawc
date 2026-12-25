@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=9";
-import { renderBoundaryMap } from "./boundary-map.js?v=9";
-import { renderCounters, renderImpact } from "./counters.js?v=9";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=9";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=9";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=9";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=9";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=10";
+import { renderBoundaryMap } from "./boundary-map.js?v=10";
+import { renderCounters, renderImpact } from "./counters.js?v=10";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=10";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=10";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=10";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=10";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1243,10 +1243,90 @@ export const GuidedDemo = {
     'TrialRules" and "Check the log" all run here, with no AI key.',
   running: false,
 
+  /** Every step, kept in order, so the whole run can be read again at the end. */
+  transcript: [],
+  shown: 0,
+  /** The steps of the main run, so a visitor can see how much is left. */
+  MAIN_STEPS: 7,
+
+  /**
+   * Put one step on the screen, in place of the one before it.
+   *
+   * A demo that adds a paragraph each time is unreadable on a phone: the thing
+   * that changed is somewhere in a growing wall, and the button has moved. So the
+   * panel holds one step, and the whole run is kept for the end.
+   */
   log(html) {
+    GuidedDemo.transcript.push(html);
+    const panel = document.querySelector("#guided-step");
+    if (panel) panel.innerHTML = html;
     const li = document.createElement("li");
     li.innerHTML = html;
     document.querySelector("#guided-log").append(li);
+  },
+
+  /** Clear the panel, the counter, the buttons and the transcript for a fresh run. */
+  reset() {
+    GuidedDemo.transcript = [];
+    GuidedDemo.shown = 0;
+    const log = document.querySelector("#guided-log");
+    if (log) log.innerHTML = "";
+    for (const id of ["#guided-step", "#guided-controls"]) {
+      const el = document.querySelector(id);
+      if (el) el.innerHTML = "";
+    }
+    const count = document.querySelector("#guided-count");
+    if (count) count.hidden = true;
+    const transcript = document.querySelector("#guided-transcript");
+    if (transcript) { transcript.hidden = true; transcript.open = false; }
+  },
+
+  /** Show a step, then wait for the visitor to press Next. */
+  step(html) {
+    GuidedDemo.log(html);
+    GuidedDemo.shown += 1;
+    const count = document.querySelector("#guided-count");
+    if (count) {
+      count.hidden = false;
+      count.textContent = `Step ${GuidedDemo.shown} of ${GuidedDemo.MAIN_STEPS}`;
+    }
+    return new Promise((resolve) => {
+      const row = document.querySelector("#guided-controls");
+      if (!row) { resolve(); return; }
+      row.innerHTML = "";
+      const next = document.createElement("button");
+      next.type = "button";
+      next.className = "btn-primary";
+      next.textContent = "Next";
+      next.addEventListener("click", () => { row.innerHTML = ""; resolve(); }, { once: true });
+      row.append(next);
+      next.focus();
+    });
+  },
+
+  /**
+   * The end of the run: what happened, and the ways on from here.
+   *
+   * :param html: The outcome, in plain words.
+   * :param extra: Buttons to offer, each { label, run }.
+   */
+  finish(html, extra = []) {
+    GuidedDemo.log(html);
+    const count = document.querySelector("#guided-count");
+    if (count) { count.hidden = false; count.textContent = "Finished"; }
+    const transcript = document.querySelector("#guided-transcript");
+    if (transcript) transcript.hidden = false;
+    const row = document.querySelector("#guided-controls");
+    if (!row) return;
+    row.innerHTML = "";
+    for (const choice of extra) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-reset";
+      button.textContent = choice.label;
+      button.addEventListener("click", () => { row.innerHTML = ""; choice.run(); }, { once: true });
+      row.append(button, document.createTextNode(" "));
+    }
   },
 
   /**
@@ -1269,14 +1349,14 @@ export const GuidedDemo = {
   async run() {
     if (GuidedDemo.running) return;
     GuidedDemo.running = true;
-    document.querySelector("#guided-log").innerHTML = "";
+    GuidedDemo.reset();
     try {
       const state = App.page.getState();
       const markerList = state.markers.map((m) => `${m.gene} ${m.genotype} → ${m.phenotype}`).join("; ");
-      GuidedDemo.log(`<b>Your results, read from this browser:</b> ${escapeHtml(markerList)}. ${GuidedDemo.whereFrom(App.STATE.markers)}`);
-      GuidedDemo.log(`<b>${GuidedDemo.modelLine(App.keyConnected)}</b> those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. The name, the alias and the token's value are not in it.`);
+      await GuidedDemo.step(`<b>Your results, read from this browser:</b> ${escapeHtml(markerList)}. ${GuidedDemo.whereFrom(App.STATE.markers)}`);
+      await GuidedDemo.step(`<b>${GuidedDemo.modelLine(App.keyConnected)}</b> those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, token ${escapeHtml(state.activeShareToken || "revoked")}. The name, the alias and the token's value are not in it.`);
       const pgx = App.page.lookupGuidance({ gene: "CYP2C19", drug: "clopidogrel" });
-      GuidedDemo.log(pgx.found
+      await GuidedDemo.step(pgx.found
         ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.genotype || "")} → ${escapeHtml(pgx.phenotype)}; for clopidogrel ${escapeHtml(pgx.indication || "")}, CPIC says: "${escapeHtml(pgx.guidance)}" (${escapeHtml(pgx.strength || "")} recommendation) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
         : `<b>CPIC lookup:</b> ${escapeHtml(pgx.guidance || pgx.reason)}`);
       const request = `Recruiting CYP2C19 trials in ${state.searchCountry}?`;
@@ -1285,7 +1365,7 @@ export const GuidedDemo = {
         GuidedDemo.log(`<b>Outbound guard:</b> <span class="bad">BLOCKED</span>: ${escapeHtml(verdict.reasons.join("; "))}. Nothing was sent.`);
         return;
       }
-      GuidedDemo.log(`<b>Outbound guard:</b> <span class="ok">PASSED</span> "${escapeHtml(request)}": no name, token, email or key, approved destination. Waiting for your approval.`);
+      await GuidedDemo.step(`<b>Outbound guard:</b> <span class="ok">PASSED</span> "${escapeHtml(request)}": no name, token, email or key, approved destination. Waiting for your approval.`);
       // The idea of this site, shown rather than asserted. Matching on a server means the
       // server has to receive the result, because that is what it matches on. So the same
       // question, asked that way, is built here and put through this page's own guard. It
@@ -1293,7 +1373,7 @@ export const GuidedDemo = {
       // browser, that names no other site.
       const resultSide = GuidedDemo.resultSideRequest(state);
       const refused = EgressGuard.check(resultSide, "trialrules-oawc.github.io", App.STATE);
-      GuidedDemo.log(`<details class="deep"><summary>Why a site that matched on its own servers would need your whole result</summary><b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.</details>`);
+      await GuidedDemo.step(`<details class="deep"><summary>Why a site that matched on its own servers would need your whole result</summary><b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.</details>`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {
         GuidedDemo.log("You declined. Nothing left this browser.");
@@ -1305,7 +1385,7 @@ export const GuidedDemo = {
         GuidedDemo.log(`Search failed: ${escapeHtml(trials.reason)}`);
         return;
       }
-      GuidedDemo.log(trials.items.length
+      await GuidedDemo.step(trials.items.length
         ? `<b>What the registry answers, unchanged:</b> ${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}. This is ClinicalTrials.gov's own answer to that search, with nothing added and nothing taken out.<br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
         : `No recruiting CYP2C19 studies list a site in ${escapeHtml(state.searchCountry)} today. Try Netherlands or United States.`);
       const readings = [];
@@ -1316,8 +1396,10 @@ export const GuidedDemo = {
         // Beside the registry's own answer, what this page did with the same record:
         // the criteria a person would otherwise read themselves, counted from the
         // record, and the one rule in them that the browser compared with the result.
+        // Only a study that states a gene rule has one quoted here. Saying otherwise
+        // told a visitor to look for a quotation that was not on the page.
         const toRead = t.rules.criteriaWords
-          ? ` To answer this yourself you would read this study's ${t.rules.criteriaWords} words of participation criteria; the gene rule in them is the part quoted here, and the rest is for the study team.`
+          ? ` To answer this yourself you would read this study's ${t.rules.criteriaWords} words of participation criteria${quote ? "; the gene rule in them is the part quoted here, and the rest is for the study team." : ", and this study states no rule about a gene result at all."}`
           : "";
         readings.push(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""}${toRead} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
       }
@@ -1325,17 +1407,39 @@ export const GuidedDemo = {
       // identical paragraphs. The first is shown whole, because that is where a
       // visitor learns how the reading works; the rest wait behind one line, with
       // every word, count and link still there for anyone checking.
-      if (readings.length) GuidedDemo.log(readings[0]);
-      if (readings.length > 1) {
+      if (readings.length) {
         const n = readings.length - 1;
-        GuidedDemo.log(`<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`);
+        const rest = n > 0
+          ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
+          : "";
+        await GuidedDemo.step(readings[0] + rest);
       }
-      await GuidedDemo.rareDiseaseLeg();
       // What to do next is the thing this site is for, not the panels that inspect it. A
       // visitor sent to the security tests first learns what this page proves about
-      // itself before learning what it does for them.
-      GuidedDemo.log(GuidedDemo.NEXT_STEP);
-      GuidedDemo.log(GuidedDemo.NEXT_STEP_IF_CHECKING);
+      // itself before learning what it does for them. The rare-condition run is a second
+      // thing to see, not a seventh paragraph to scroll past, so it waits to be asked for.
+      GuidedDemo.finish(
+        `<b>That is the whole demo.</b> Your result never left this browser. The only thing sent was a gene name and a country, after you pressed Approve. ${GuidedDemo.NEXT_STEP}`,
+        [
+          { label: "Also try a rare condition", run: () => GuidedDemo.rareDiseaseRun() },
+          { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
+        ],
+      );
+    } finally {
+      GuidedDemo.running = false;
+    }
+  },
+
+  /** The rare-condition run, started from the end screen rather than tacked on. */
+  async rareDiseaseRun() {
+    if (GuidedDemo.running) return;
+    GuidedDemo.running = true;
+    try {
+      await GuidedDemo.rareDiseaseLeg();
+      GuidedDemo.finish(
+        "<b>That is the rare-condition run.</b> It used an example report, not your result, and the study's own rule was read in this browser.",
+        [{ label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }],
+      );
     } finally {
       GuidedDemo.running = false;
     }

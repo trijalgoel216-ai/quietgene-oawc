@@ -3,8 +3,8 @@
 // answers it must still hold back, so that one can never be traded for the other.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { screenAnswer } from "../output-screen.js?v=9";
-import { comparePrescreen as compare } from "../prescreen.js?v=9";
+import { screenAnswer } from "../output-screen.js?v=10";
+import { comparePrescreen as compare } from "../prescreen.js?v=10";
 
 const MET = { NCT05926271: "gene_rules_met" };
 const NOT_MET = { NCT05926271: "gene_rules_not_met" };

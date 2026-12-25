@@ -3,7 +3,7 @@
 // text has to be unable to reach innerHTML as markup.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { esc, plan, questionsFor, markersFrom, badgeHtml, codeFromRegistry } from "../prescreen-badge.js?v=9";
+import { esc, plan, questionsFor, markersFrom, badgeHtml, codeFromRegistry } from "../prescreen-badge.js?v=10";
 
 const el = (attrs) => ({
   attrs,

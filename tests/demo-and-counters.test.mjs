@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=9";
-import { registerActions } from "../site-actions.js?v=9";
+import { App, GuidedDemo } from "../script.js?v=10";
+import { registerActions } from "../site-actions.js?v=10";
 
 const actionsByName = () => {
   const found = {};
@@ -100,7 +100,69 @@ test("folding the repeated readings hides none of them", async () => {
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  assert.match(code, /GuidedDemo\.log\(readings\[0\]\)/, "the first reading should be shown whole");
+  assert.match(code, /GuidedDemo\.step\(readings\[0\] \+ rest\)/, "the first reading should be shown whole");
   assert.match(code, /readings\.slice\(1\)\.join\(/, "every later reading should go into the fold");
   assert.match(code, /\$\{n\} \$\{n === 1 \? "study" : "studies"\}/, "the fold should count the studies it holds, not guess");
+});
+
+const demoCode = () => {
+  const { readFileSync } = require("node:fs");
+  return readFileSync(new URL("../script.js", import.meta.url), "utf8");
+};
+
+test("the demo shows one step at a time, in place of the last", async () => {
+  // A demo that adds a paragraph each time is unreadable on a phone: the thing
+  // that changed is somewhere in a growing wall, and the button has moved. The
+  // first person to try it could not tell that pressing had done anything.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const code = readFileSync(join(root, "script.js"), "utf8");
+  const log = /log\(html\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(log, "the demo should keep one place that puts a step on the screen");
+  assert.match(log[0], /#guided-step/, "a step should go into the panel");
+  assert.match(log[0], /panel\.innerHTML = html/, "it should replace the step before it, not add to it");
+  assert.match(log[0], /transcript\.push\(html\)/, "every step should still be kept for the end");
+  const page = readFileSync(join(root, "index.html"), "utf8");
+  assert.match(page, /id="guided-step"/);
+  assert.match(page, /id="guided-controls"/, "the buttons need one place of their own");
+  assert.match(page, /id="guided-transcript"[^>]*hidden/, "the whole run waits until the end");
+});
+
+test("every step of the demo waits for the visitor to press", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const step = /step\(html\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(step, "the demo should keep one place that waits");
+  assert.match(step[0], /new Promise/, "a step should not pass until it is pressed");
+  assert.match(step[0], /Step \$\{GuidedDemo\.shown\} of \$\{GuidedDemo\.MAIN_STEPS\}/, "a visitor should see how much is left");
+  const steps = (code.match(/await GuidedDemo\.step\(/g) || []).length;
+  assert.equal(steps, 7, "the main run should be the seven steps the counter promises");
+});
+
+test("the demo has an end, and the rare condition is a choice at it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.match(code, /That is the whole demo/, "the run should say plainly that it is over");
+  assert.match(code, /label: "Also try a rare condition"/, "the rare condition should be asked for, not tacked on");
+  assert.doesNotMatch(code, /await GuidedDemo\.rareDiseaseLeg\(\);\n      \/\/ What to do next/, "it should no longer run on the end of the main demo");
+});
+
+test("a study that states no gene rule does not claim one is quoted", async () => {
+  // The sentence said "the gene rule in them is the part quoted here" after a
+  // verdict of no gene rule, so it sent a visitor looking for a quotation that
+  // was not on the page.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const sentence = /const toRead = t\.rules\.criteriaWords[\s\S]*?: "";/.exec(code);
+  assert.ok(sentence, "the demo should still say how long the criteria are");
+  assert.match(sentence[0], /quote \?/, "what it says next should depend on whether a rule was quoted");
+  assert.match(sentence[0], /states no rule about a gene result at all/);
 });
