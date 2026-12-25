@@ -103,7 +103,7 @@ test("every address the page asks for carries the same version", async () => {
   const { ASSET_VERSION } = await import("../tools/stamp-assets.mjs");
   const stamps = new Set();
   const html = readFileSync(join(root, "index.html"), "utf8");
-  for (const m of html.matchAll(/<script type="module" src="([^"]+)"/g)) {
+  for (const m of html.matchAll(/(?:<script type="module" src|<link rel="stylesheet" href)="([^"]+)"/g)) {
     assert.match(m[1], /\?v=/, `${m[1]} is loaded without a version`);
     stamps.add(m[1].split("?v=")[1]);
   }
