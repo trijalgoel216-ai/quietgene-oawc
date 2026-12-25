@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=15";
-import { renderBoundaryMap } from "./boundary-map.js?v=15";
-import { renderCounters, renderImpact } from "./counters.js?v=15";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=15";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=15";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=15";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=15";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=16";
+import { renderBoundaryMap } from "./boundary-map.js?v=16";
+import { renderCounters, renderImpact } from "./counters.js?v=16";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=16";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=16";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=16";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=16";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1244,6 +1244,8 @@ export const GuidedDemo = {
   running: false,
   /** Which run is current. A step from an older run stops when this moves on. */
   runId: 0,
+  /** Whether the run just shown could answer with a study's own gene rule. */
+  lastRunHadRule: false,
   /** The resolver of the step now waiting for Next, so a new run can release it. */
   pending: null,
 
@@ -1272,6 +1274,13 @@ export const GuidedDemo = {
   /** Clear the panel, the counter, the buttons and the transcript for a fresh run. */
   reset() {
     GuidedDemo.release();
+    // The result line speaks about the run a visitor just watched. Left standing,
+    // a second run added its studies to the first run's, so the line said it had
+    // read six studies and that one did not fit, over a step showing five that
+    // stated no rule at all.
+    App.STATE.prescreenTally = null;
+    App.prescreenedThisVisit = false;
+    App.render();
     GuidedDemo.transcript = [];
     GuidedDemo.shown = 0;
     const log = document.querySelector("#guided-log");
@@ -1324,6 +1333,7 @@ export const GuidedDemo = {
    */
   readingStep(items, country) {
     const readings = [];
+    GuidedDemo.lastRunHadRule = false;
     let decisive = 0;
     for (const t of items) {
       const check = App.page.checkPrescreen(t.rules.prescreenCode);
@@ -1340,11 +1350,12 @@ export const GuidedDemo = {
       if (rules.length) { readings.unshift(html); decisive += 1; } else { readings.push(html); }
     }
     if (!readings.length) return `<b>None of these studies could be read.</b> The registry\u2019s own answer is above.`;
+    GuidedDemo.lastRunHadRule = decisive > 0;
     const lead = decisive
       ? `<b>One of them states a gene rule, so it can be answered.</b> `
       : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(country)} today states a gene rule,</b> `
-        + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page. `
-        + `Set the country to Netherlands under \u201cYour results\u201d and run it again to see one that does. `;
+        + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page, `
+        + `and it is a true answer: nothing here is pretending. The button under this step reads a study that does state one. `;
     const n = readings.length - 1;
     const rest = n > 0
       ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
@@ -1504,6 +1515,7 @@ export const GuidedDemo = {
         `<b>That is the whole demo.</b> ${own ? "Your" : "The"} result never left this browser. The only thing sent was a gene name `
         + `and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
         [
+          ...(GuidedDemo.lastRunHadRule ? [] : [{ label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() }]),
           { label: "Also try a rare condition", run: () => GuidedDemo.rareDiseaseRun() },
           { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
         ],
@@ -1513,6 +1525,48 @@ export const GuidedDemo = {
     }
   },
 
+
+  /**
+   * Read a study that does state a gene rule, when the visitor's own country has none.
+   *
+   * It is a second request, so it is approved like the first: the page promises that
+   * the only thing that leaves is what you approve on a card, and an example fetched
+   * quietly behind that promise would break it.
+   */
+  async exampleRun() {
+    if (GuidedDemo.running) return;
+    const myId = ++GuidedDemo.runId;
+    GuidedDemo.reset();
+    GuidedDemo.running = true;
+    try {
+      const country = "Netherlands";
+      const request = `Recruiting CYP2C19 trials in ${country}?`;
+      const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trialrules-oawc.github.io" });
+      if (!verdict.allowed) {
+        GuidedDemo.finish(`<b>Nothing was sent.</b> This page\u2019s own guard refused the request.`, []);
+        return;
+      }
+      GuidedDemo.stepNow(
+        `<b>An example from another country.</b> No study recruiting for this gene in your country states a gene rule today, `
+        + `so here is one that does. It needs a second request, and it is yours to approve like the first.`);
+      if (!(await GuidedDemo.askApproval(request))) {
+        GuidedDemo.finish("You declined, so nothing was sent.", []);
+        return;
+      }
+      if (myId !== GuidedDemo.runId) return;
+      const trials = await GuidedDemo.search("CYP2C19", country);
+      if (myId !== GuidedDemo.runId) return;
+      if (!trials.ok || !trials.items.length) {
+        GuidedDemo.finish(`<b>The registry did not answer just now.</b> Press \u201cRun it again\u201d to retry.`, []);
+        return;
+      }
+      GuidedDemo.finish(
+        `<b>This is what an answer looks like.</b> ${GuidedDemo.readingStep(trials.items, country)}`,
+        [{ label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }]);
+    } finally {
+      GuidedDemo.running = false;
+    }
+  },
 
   /** The rare-condition run, started from the end screen rather than tacked on. */
   async rareDiseaseRun() {

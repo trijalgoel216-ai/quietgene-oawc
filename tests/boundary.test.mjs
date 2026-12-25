@@ -3,7 +3,7 @@
 // itself rather than the drawing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { laneFor, lanesFrom, mapSvg, mapTable, STAYS } from "../boundary-map.js?v=15";
+import { laneFor, lanesFrom, mapSvg, mapTable, STAYS } from "../boundary-map.js?v=16";
 
 test("a fresh visit claims no traffic at all", () => {
   const lanes = lanesFrom([], false);

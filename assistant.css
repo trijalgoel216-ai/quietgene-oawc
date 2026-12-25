@@ -87,20 +87,28 @@ body > dialog button { margin-right: 8px; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .assistant-panels { grid-template-columns: 1fr; }
   /* The runtime lays its own panel out as chat, a drag handle and the agents rail,
      with a 300px minimum for the chat and 220px for the rail. That needs about 530px,
      so on a phone the panel scrolls sideways and the header's own label and the rail
      are cut off at the edge. Stack it instead, and drop the drag handle, which has
      nothing left to drag. The runtime's file is untouched: this is our stylesheet. */
+  /* Blocks, not a grid: a grid keeps its track minimums, so the chat was still
+     squeezed into a column of about ninety pixels beside the agents rail. Laid out as
+     blocks the three parts simply stack, whatever the runtime asks for. */
+  #agent-app,
+  #agent-app > .ns-app,
   #agent-app.ns-app,
   #agent-app .ns-app,
   #agent-app.ns-composed-app,
   #agent-app .ns-composed-app {
-    grid-template-columns: 1fr;
-    overflow-x: hidden;
+    display: block !important;
+    grid-template-columns: 1fr !important;
+    overflow-x: hidden !important;
+    width: 100% !important;
   }
+  #agent-app [data-ns-slot] { width: 100% !important; }
   #agent-app .ns-split { display: none; }
   /* A full-height chat above the rail would bury it, so give it a phone's share. */
   #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 420px; }
