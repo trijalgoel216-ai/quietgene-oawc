@@ -89,3 +89,29 @@ test("the registry counts carry the day they were read", async () => {
   assert.match(sentence[0], /not the same as a study whose rule this page can read/, "it should not read as a claim about what was matched");
   assert.ok((sentence[0].match(/clinicaltrials\.gov\/api\/v2\/studies/g) || []).length === 2, "both counts should be re-runnable");
 });
+
+test("every address the page asks for carries the same version", async () => {
+  // GitHub Pages caches this site's scripts for ten minutes and gives no way to
+  // change that header, so a fix that is really live can look to a returning
+  // visitor as though it never happened. A version on every address means no
+  // browser has seen it before. One stamp left behind would serve a new page an
+  // old module, which is worse than serving the old page whole.
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const { ASSET_VERSION } = await import("../tools/stamp-assets.mjs");
+  const stamps = new Set();
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  for (const m of html.matchAll(/<script type="module" src="([^"]+)"/g)) {
+    assert.match(m[1], /\?v=/, `${m[1]} is loaded without a version`);
+    stamps.add(m[1].split("?v=")[1]);
+  }
+  for (const file of readdirSync(root).filter((f) => f.endsWith(".js"))) {
+    for (const m of readFileSync(join(root, file), "utf8").matchAll(/from\s+["']\.\/([^"']+)["']/g)) {
+      assert.match(m[1], /\?v=/, `${file} imports ${m[1]} without a version`);
+      stamps.add(m[1].split("?v=")[1]);
+    }
+  }
+  assert.deepEqual([...stamps], [ASSET_VERSION], "every address should carry one and the same version");
+});

@@ -40,7 +40,7 @@ test("the licence the page claims is the licence the repository carries", () => 
 });
 
 test("the page does not call a piece dependency-free when it imports its neighbour", () => {
-  assert.match(read("prescreen-badge.js"), /import .* from "\.\/prescreen\.js"/);
+  assert.match(read("prescreen-badge.js"), /import .* from "\.\/prescreen\.js(\?v=[^"]*)?"/);
   const page = read("index.html");
   assert.doesNotMatch(page, /Each is a single file with no dependencies/);
   assert.match(page, /the badge is one file that imports the pre-screen beside it/);

@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js";
-import { renderBoundaryMap } from "./boundary-map.js";
-import { renderCounters, renderImpact } from "./counters.js";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=9";
+import { renderBoundaryMap } from "./boundary-map.js?v=9";
+import { renderCounters, renderImpact } from "./counters.js?v=9";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=9";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=9";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=9";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=9";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
