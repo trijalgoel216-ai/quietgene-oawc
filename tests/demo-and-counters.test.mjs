@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=22";
-import { registerActions } from "../site-actions.js?v=22";
+import { App, GuidedDemo } from "../script.js?v=23";
+import { registerActions } from "../site-actions.js?v=23";
 
 const actionsByName = () => {
   const found = {};
@@ -357,4 +357,20 @@ test("a button offered on a step can actually start its run", async () => {
     assert.match(body, /GuidedDemo\.runId/, `${name} should take over as the current run`);
     assert.match(body, /GuidedDemo\.reset\(\)/, `${name} should clear the run it took over from`);
   }
+});
+
+test("a country reads as a country does in a sentence", async () => {
+  // The payoff line said "from Netherlands".
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const fn = /inProse\(country\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(fn, "the demo should keep one place that writes a country into prose");
+  for (const name of ["Netherlands", "United Kingdom", "United States"]) assert.match(fn[0], new RegExp(name));
+  // The request itself must keep the registry's spelling: the guard only passes the
+  // exact shape, so an article there would make it a different request.
+  const request = /const request = `Recruiting CYP2C19 trials in \$\{country\}\?`;/.exec(code);
+  assert.ok(request, "the example's request should name the country plainly");
+  assert.doesNotMatch(code, /trials in \$\{GuidedDemo\.inProse/, "no request should carry an article");
 });
