@@ -151,7 +151,9 @@ test("the receipt's key and the second person's key come from one place", () => 
   const key = read("browser-key.js");
   const main = read("script.js");
   assert.match(key, /dbName: "biopassport-keys"/);
-  assert.match(main, /import \{ keyPair, KEY_STORE \} from "\.\/browser-key\.js/);
+  // What matters is that the main page takes its key from that one module, not which of
+  // the module's names it happens to need today.
+  assert.match(main, /import \{[^}]*\bkeyPair\b[^}]*\} from "\.\/browser-key\.js/);
   assert.doesNotMatch(main, /indexedDB\.open/, "script.js should not open the key store itself any more");
   assert.match(script, /from "\.\/browser-key\.js/);
   assert.equal((key.match(/generateKey/g) || []).length, 1, "one place makes the key");

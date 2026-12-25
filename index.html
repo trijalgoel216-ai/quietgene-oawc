@@ -250,6 +250,15 @@
           <div id="guided-controls" class="demo-controls"></div>
           <details id="guided-transcript" class="deep" hidden><summary>See every step again, in full</summary><ol id="guided-log" class="demo-log"></ol></details>
         </section>
+        <!-- Where a slip comes back once the second person has approved it. Hidden until
+             one arrives, which happens only when the address carries one after the #. -->
+        <section class="control-box" id="slip-done" hidden>
+          <strong style="font-size:14px;">A referral slip came back</strong>
+          <p id="slip-done-status" role="status" aria-live="polite" style="margin:8px 0; font-weight:600; font-size:14px;"></p>
+          <div id="slip-done-body" class="demo-step"></div>
+          <div class="demo-controls"><button type="button" id="slip-download-btn" class="btn-primary" style="font-size:13px;">Download the slip</button></div>
+          <details class="deep"><summary>What two approvals do not prove</summary><ul id="slip-limits" style="font-size:13px; color:#475569;"></ul></details>
+        </section>
         <details class="deep"><summary>Six things to try once you connect an AI key</summary><div class="chip-row">
           <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check my vault</button>
           <button type="button" class="chip" data-prompt-template="Find recruiting CYP2C19 trials in {country} on TrialRules.">2. Match CYP2C19 trials</button>
@@ -372,7 +381,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
             <li><a href=".well-known/quietgene-agent.json">.well-known/quietgene-agent.json</a> and <a href=".well-known/quietgene.json">.well-known/quietgene.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 326 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 338 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section></details>
