@@ -8,7 +8,10 @@ import test from "node:test";
 import { StubDocument } from "./stub_document.mjs";
 import { StubOption } from "./stub_option.mjs";
 
-globalThis.document = StubDocument.fromHtml(await readFile(new URL("../index.html", import.meta.url), "utf8"), "http://localhost:8080/");
+globalThis.document = StubDocument.fromHtml(
+  await readFile(new URL("../index.html", import.meta.url), "utf8"),
+  "http://localhost:8080/",
+  await readFile(new URL("../runtime/ui.js", import.meta.url), "utf8"));
 globalThis.Option = StubOption;
 for (const sel of [".chip[data-prompt], .chip[data-prompt-template]", ".chip[data-prompt-template]"]) document.provide(sel, []);
 const { App } = await import("../script.js");

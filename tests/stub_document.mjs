@@ -39,9 +39,14 @@ export class StubDocument {
    * :param url: The page's address in the test, which document.URL gives.
    * :return: The document.
    */
-  static fromHtml(html, url = "http://localhost:8080/") {
+  static fromHtml(html, url = "http://localhost:8080/", alsoCreatedBy = "") {
     const ids = new Set();
-    for (const match of html.matchAll(/\sid="([^"]+)"/g)) {
+    // The page's own ids, and the ids of anything the assistant runtime builds once it
+    // mounts. The page asks after some of those (#ns-send, to tell whether the assistant
+    // is busy) before the runtime has built them, and a real browser answers null rather
+    // than throwing. Reading them out of the runtime's own markup keeps this list honest:
+    // a typo in an id still throws, because nothing anywhere writes that id.
+    for (const match of (html + alsoCreatedBy).matchAll(/\sid="([^"]+)"/g)) {
       ids.add(match[1]);
     }
     const hidden = new Set();
