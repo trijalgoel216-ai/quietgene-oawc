@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=14";
-import { renderBoundaryMap } from "./boundary-map.js?v=14";
-import { renderCounters, renderImpact } from "./counters.js?v=14";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=14";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=14";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=14";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=14";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=15";
+import { renderBoundaryMap } from "./boundary-map.js?v=15";
+import { renderCounters, renderImpact } from "./counters.js?v=15";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=15";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=15";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=15";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=15";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1242,6 +1242,10 @@ export const GuidedDemo = {
     'If you would rather check this page than use it, "Run security tests", "Check ' +
     'TrialRules" and "Check the log" all run here, with no AI key.',
   running: false,
+  /** Which run is current. A step from an older run stops when this moves on. */
+  runId: 0,
+  /** The resolver of the step now waiting for Next, so a new run can release it. */
+  pending: null,
 
   /** Every step, kept in order, so the whole run can be read again at the end. */
   transcript: [],
@@ -1267,6 +1271,7 @@ export const GuidedDemo = {
 
   /** Clear the panel, the counter, the buttons and the transcript for a fresh run. */
   reset() {
+    GuidedDemo.release();
     GuidedDemo.transcript = [];
     GuidedDemo.shown = 0;
     const log = document.querySelector("#guided-log");
@@ -1279,6 +1284,19 @@ export const GuidedDemo = {
     if (count) count.hidden = true;
     const transcript = document.querySelector("#guided-transcript");
     if (transcript) { transcript.hidden = true; transcript.open = false; }
+  },
+
+  /**
+   * Let go of a step that is waiting for Next, so a new run can take over.
+   *
+   * Pressing "Run it again" while the demo sat on a step did nothing at all: the old
+   * run still held the lock, waiting for a press that was never coming.
+   */
+  release() {
+    const waiting = GuidedDemo.pending;
+    GuidedDemo.pending = null;
+    GuidedDemo.running = false;
+    if (waiting) waiting();
   },
 
   /** Show a step and count it, without waiting: for a step that opens its own card. */
@@ -1347,11 +1365,12 @@ export const GuidedDemo = {
       const row = document.querySelector("#guided-controls");
       if (!row) { resolve(); return; }
       row.innerHTML = "";
+      GuidedDemo.pending = resolve;
       const next = document.createElement("button");
       next.type = "button";
       next.className = "btn-primary";
       next.textContent = "Next";
-      next.addEventListener("click", () => { row.innerHTML = ""; resolve(); }, { once: true });
+      next.addEventListener("click", () => { row.innerHTML = ""; GuidedDemo.pending = null; resolve(); }, { once: true });
       row.append(next);
       next.focus();
     });
@@ -1400,9 +1419,12 @@ export const GuidedDemo = {
   },
 
   async run() {
-    if (GuidedDemo.running) return;
-    GuidedDemo.running = true;
+    // No early return when a run is in progress: the old run is nearly always one that
+    // stopped on a step, and a visitor pressing this button expects it to start again.
+    const myId = ++GuidedDemo.runId;
     GuidedDemo.reset();
+    GuidedDemo.running = true;
+    const stale = () => myId !== GuidedDemo.runId;
     try {
       const state = App.page.getState();
       const markerList = state.markers.map((m) => `${m.gene} ${m.genotype} \u2192 ${m.phenotype}`).join("; ");
@@ -1411,6 +1433,7 @@ export const GuidedDemo = {
 
       // 1. Whose result this is, in words anyone reads. The gene codes are a detail,
       // and a visitor who wants them is one tap away.
+      if (stale()) return;
       await GuidedDemo.step(
         `<b>This is the result the demo works from.</b> It covers one gene that changes how a common heart `
         + `medicine works, and one that changes a cholesterol medicine. ${GuidedDemo.whereFrom(App.STATE.markers)}`
@@ -1423,6 +1446,7 @@ export const GuidedDemo = {
         + `${GuidedDemo.modelLine(App.keyConnected)} those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, `
         + `token ${state.activeShareToken ? "active (value kept in this browser)" : "revoked"}. The name, the alias and the token\u2019s value are not in it. `
         + `The lookup below is this page\u2019s own table, read by code, not by a model.</details>`;
+      if (stale()) return;
       await GuidedDemo.step(pgx.found
         ? `<b>What it means for a medicine.</b> ${whose.charAt(0).toUpperCase()}${whose.slice(1)} result changes what the guideline advises for `
           + `clopidogrel, a blood thinner given after a stent or a heart attack. CPIC says: \u201c${escapeHtml(pgx.guidance)}\u201d `
@@ -1450,13 +1474,16 @@ export const GuidedDemo = {
         + `A site that matched on its own servers would have to receive the whole result, so its request would read `
         + `\u201c${escapeHtml(resultSide)}\u201d. Put through this page\u2019s guard, that request is <span class="bad">BLOCKED</span>: `
         + `${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study\u2019s rules come here instead.</details>`);
+      if (stale()) return;
       const approved = await GuidedDemo.askApproval(request);
+      if (stale()) return;
       if (!approved) {
         GuidedDemo.log("You declined, so nothing was sent. Press \u201cRun it again\u201d whenever you like.");
         return;
       }
       GuidedDemo.log("You approved. Asking ClinicalTrials.gov, from this browser, with only the gene and the country\u2026");
       const trials = await GuidedDemo.search("CYP2C19", state.searchCountry);
+      if (stale()) return;
       if (!trials.ok) {
         GuidedDemo.log(`The registry did not answer just now: ${escapeHtml(trials.reason)}. Press \u201cRun it again\u201d to retry.`);
         return;
@@ -1471,6 +1498,7 @@ export const GuidedDemo = {
       // 4. The answer. A study that states a gene rule is the one to read first: it is
       // the only kind that can include or exclude anyone, and a visitor who only ever
       // sees "no rule stated" never watches this page do the thing it is for.
+      if (stale()) return;
       await GuidedDemo.step(GuidedDemo.readingStep(trials.items, state.searchCountry));
       GuidedDemo.finish(
         `<b>That is the whole demo.</b> ${own ? "Your" : "The"} result never left this browser. The only thing sent was a gene name `

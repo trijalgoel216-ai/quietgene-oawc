@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { sha256Hex, checkPinned, verdictOf, explain, mayReachModel } from "../partner-trust.js?v=14";
+import { sha256Hex, checkPinned, verdictOf, explain, mayReachModel } from "../partner-trust.js?v=15";
 
 const subtle = webcrypto.subtle;
 const served = (text, ok = true, status = 200) => ({ ok, status, text: async () => text });

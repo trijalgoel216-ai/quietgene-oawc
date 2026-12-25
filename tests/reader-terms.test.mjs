@@ -3,7 +3,7 @@
 // Run: node --test tests/reader-terms.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GENES, geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen } from "../prescreen.js?v=14";
+import { GENES, geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen } from "../prescreen.js?v=15";
 
 const check = (text, markers) => {
   const r = geneticRules(text);
