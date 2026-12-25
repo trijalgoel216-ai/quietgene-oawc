@@ -1,13 +1,16 @@
 // The real-key flow without a model: the site's own runtime builds each agent's tools from
 // the published network and the site's actions, then runs the calls a model would make.
-// Run: node --test --test-force-exit tests/
+// Run: node --test tests/
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { StubDocument } from "./stub_document.mjs";
 import { StubOption } from "./stub_option.mjs";
-globalThis.document = StubDocument.fromHtml(await readFile(new URL("../index.html", import.meta.url), "utf8"), "http://localhost:8080/");
+globalThis.document = StubDocument.fromHtml(
+  await readFile(new URL("../index.html", import.meta.url), "utf8"),
+  "http://localhost:8080/",
+  await readFile(new URL("../runtime/ui.js", import.meta.url), "utf8"));
 globalThis.Option = StubOption;
 for (const sel of [".chip[data-prompt], .chip[data-prompt-template]", ".chip[data-prompt-template]"]) document.provide(sel, []);
 const { App } = await import("../script.js");

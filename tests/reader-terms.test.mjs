@@ -1,6 +1,6 @@
 // The reader's ways of reading a rule, compared with a visitor's result as this site
 // does it, including the two newer code fields: allele-in/allele-ex and unclear.
-// Run: node --test --test-force-exit tests/reader-terms.test.mjs
+// Run: node --test tests/reader-terms.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GENES, geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen } from "../prescreen.js";
