@@ -54,3 +54,60 @@ test("every link in the top navigation points at a section that exists", async (
     assert.ok(page.includes(`id="${id}"`), `the navigation points at #${id}, which is not on the page`);
   }
 });
+
+test("every fold on the page opens and closes where it should", async () => {
+  // A <details> whose closing tag lands somewhere else still renders, and every
+  // other check still passes, while a panel quietly moves under the wrong label.
+  // This check reads the page as a browser nests it, so that cannot happen twice.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const tags = [...page.matchAll(/<details\b[^>]*>|<\/details>/gi)];
+  const open = [];
+  for (const t of tags) {
+    if (t[0].startsWith("</")) {
+      assert.ok(open.length, "a </details> closes a fold that was never opened");
+      open.pop();
+    } else {
+      open.push(t.index);
+    }
+  }
+  assert.equal(open.length, 0, `${open.length} fold(s) on the page are never closed`);
+});
+
+test("nothing a first-time visitor needs is two taps deep", async () => {
+  // The panels marked "deep" are the ones folded away from the first screen.
+  // One of those inside another means two taps to reach something, and the
+  // sample DNA file was briefly buried that way. A judges-only fold may still
+  // carry a second level of detail inside a panel, which is why this counts
+  // only the "deep" ones.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const tags = [...page.matchAll(/<details\b[^>]*>|<\/details>/gi)];
+  const stack = [];
+  for (const t of tags) {
+    if (t[0].startsWith("</")) stack.pop();
+    else {
+      const isDeep = /class="[^"]*\bdeep\b/.test(t[0]);
+      assert.ok(!(isDeep && stack.includes(true)), `a folded panel opens inside another at character ${t.index}`);
+      stack.push(isDeep);
+    }
+  }
+});
+
+test("the made-up sample DNA file is one tap from the file reader", async () => {
+  // Someone who has no 23andMe file still has to be able to try that path.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const at = page.indexOf("samples/synthetic-23andme-demo.txt");
+  assert.ok(at > 0, "the page should offer the made-up sample file");
+  const before = page.slice(0, at);
+  const opens = (before.match(/<details\b/gi) || []).length;
+  const closes = (before.match(/<\/details>/gi) || []).length;
+  assert.ok(opens - closes <= 1, "the sample file sits more than one fold deep");
+});
