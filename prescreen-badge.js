@@ -41,7 +41,7 @@ export function plan(el) {
     return {
       source: "registry",
       value: nct.trim(),
-      leaves: `Reading ${nct.trim()} from ClinicalTrials.gov tells it which study this page is showing, the same as opening the study's own page. Your answers below are not part of that request and are not sent anywhere.`,
+      leaves: `Reading ${nct.trim()} from ClinicalTrials.gov tells it which study this page is showing, the same as opening the study's own page. Your answers below are not part of that request and are not sent anywhere. The page around this check can see what you choose, as it could see anything else you type on it.`,
     };
   }
   return null;
@@ -104,7 +104,7 @@ export function badgeHtml({ heading, leaves, questions = [], result = null, erro
       (bars ? `<p class="pb-why"><b>This study also sets a bar this check cannot answer:</b></p><ul class="pb-bars">${bars}</ul>` : "") +
       (result.stillToCheck ? `<p class="pb-note">${esc(result.stillToCheck)}</p>` : "") +
       (result.eligibilityUrl ? `<p class="pb-note"><a href="${esc(result.eligibilityUrl)}" target="_blank" rel="noopener">The study's own criteria</a></p>` : "") +
-      `<p class="pb-note">Checked in this browser. Your answers were not sent anywhere.</p>`
+      `<p class="pb-note">Checked in this browser. This check sends nothing. The page around it can see what you choose.</p>`
     : "";
   return `<p class="pb-head">${esc(heading)}</p>${fields}<p><button type="button" data-pb-run>Check in my browser</button></p><p class="pb-note">${esc(leaves)}</p>${verdict}`;
 }

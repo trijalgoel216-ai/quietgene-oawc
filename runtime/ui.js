@@ -674,13 +674,26 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // engine.onAnswerText to a function that takes the text and returns what should be
       // shown. This is the only place an answer is rendered, so a held-back answer has no
       // second path to the screen. See README.md, "QuietGene edits".
-      if (typeof engine.onAnswerText === "function") clean = engine.onAnswerText(clean);
+      // QuietGene edit: a widget is drawn on the same screen as the answer, so it is
+      // checked with it. The text and the widget are screened together, and if anything
+      // is held back neither is drawn: a widget was a second path to the screen.
+      let presentation = result.presentation;
+      if (typeof engine.onAnswerText === "function") {
+        const widget = presentationText(presentation);
+        const together = widget ? `${clean}\n${widget}` : clean;
+        const screened = engine.onAnswerText(together);
+        if (screened === together) clean = engine.onAnswerText(clean);
+        else {
+          clean = screened;
+          presentation = null;
+        }
+      }
       // Always show the cleaned text — never the raw answer or retained streamed text
       // (which could be an AAOSA envelope / cruse-ui JSON). Empty is fine: widgets carry the turn.
       if (!currentBot) currentBot = addBubble(msgs, "bot", clean);
       renderMarkdown(currentBot, clean);
       if (!clean) currentBot.remove();
-      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);
+      renderPresentation(msgs, presentation, runUserTurn, result.turnId);
       renderPrivateNote(msgs, result.privateData);
       requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
     } catch (err) {
@@ -1673,6 +1686,23 @@ function collectForm(card, entries) {
 }
 
 // Only called with the root's consolidated proposal (or the welcome widget).
+// QuietGene edit: everything a widget would put on screen, as text, so the page can
+// check a widget with the same screen it runs on the answer. Titles, body text, HTML,
+// option labels and link targets all count, because any of them can carry a planted
+// claim or a link. See README.md, "QuietGene edits".
+export function presentationText(presentation) {
+  const normalized = normalizePresentation(presentation);
+  if (!normalized.presentation) return "";
+  const out = [];
+  const walk = (value) => {
+    if (typeof value === "string") out.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  walk(normalized.presentation.components);
+  return out.join("\n");
+}
+
 export function renderPresentation(container, presentation, onSubmit, turnId) {
   const normalized = normalizePresentation(presentation);
   if (!normalized.presentation) return null;

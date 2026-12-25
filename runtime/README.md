@@ -260,7 +260,11 @@ This copy of the runtime is the organisers' own, taken from
   reply is unchanged.
 - `ui.js` calls the page's `onAnswerText` hook, if there is one, at the single place an
   answer is drawn on screen, so the page can check the assistant's own words before the
-  visitor reads them. With no hook, the answer is unchanged.
+  visitor reads them. With no hook, the answer is unchanged. A widget is drawn on that
+  same screen, so `ui.js` gathers everything a widget would show with `presentationText`
+  and passes it to the hook together with the text. When the hook changes what it was
+  given, neither the text nor the widget is drawn, because a widget was otherwise a
+  second path to the screen for an answer the page had held back.
 - `cruse-render.js` honours a backslash escape and does not open emphasis on an asterisk
   that is followed by a digit or a space, so a star allele such as `*2/*17` shows as
   written instead of turning the rest of the line italic.
