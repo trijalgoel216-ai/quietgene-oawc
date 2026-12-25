@@ -768,12 +768,13 @@ export class App {
         // A running tally of what this browser has pre-screened against the visitor's own
         // result. Only this path counts: the guided demo's rare-disease leg compares an
         // example report, and calling that "your result" would not be true.
-        const tally = App.STATE.prescreenTally || { total: 0, ruledOut: 0, fits: 0, cannotTell: 0, seen: [] };
+        const tally = App.STATE.prescreenTally || { total: 0, ruledOut: 0, fits: 0, noRule: 0, cannotTell: 0, seen: [] };
         if (!tally.seen.includes(result.nctId)) {
           tally.seen.push(result.nctId);
           tally.total += 1;
           if (result.verdict === "gene_rules_not_met") tally.ruledOut += 1;
           else if (result.verdict === "gene_rules_met") tally.fits += 1;
+          else if (result.verdict === "no_gene_rule") tally.noRule = (tally.noRule || 0) + 1;
           else if (result.verdict === "cannot_tell") tally.cannotTell += 1;
         }
         App.STATE.prescreenTally = tally;
