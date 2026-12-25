@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=16";
-import { registerActions } from "../site-actions.js?v=16";
+import { App, GuidedDemo } from "../script.js?v=17";
+import { registerActions } from "../site-actions.js?v=17";
 
 const actionsByName = () => {
   const found = {};
@@ -135,10 +135,13 @@ test("every step of the demo waits for the visitor to press", async () => {
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  const step = /step\(html\) \{[\s\S]*?\n  \},/.exec(code);
+  const step = /\n  step\(html[^)]*\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(step, "the demo should keep one place that waits");
   assert.match(step[0], /new Promise/, "a step should not pass until it is pressed");
-  assert.match(step[0], /Step \$\{GuidedDemo\.shown\} of \$\{GuidedDemo\.MAIN_STEPS\}/, "a visitor should see how much is left");
+  assert.match(step[0], /GuidedDemo\.countStep\(\)/, "and should count itself");
+  const counter = /countStep\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(counter, "the demo should keep one place that counts");
+  assert.match(counter[0], /Step \$\{GuidedDemo\.shown\} of \$\{GuidedDemo\.MAIN_STEPS\}/, "a visitor should see how much is left");
   // Count inside the main run only: the worked example and the rare-condition run are
   // separate runs with their own screens, not steps of this one.
   const body = /async run\(\) \{[\s\S]*?\n  \},/.exec(code);
@@ -197,7 +200,7 @@ test("the last step reads a study that can actually answer, when there is one", 
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  const fn = /readingStep\(items, country\) \{[\s\S]*?\n  \},/.exec(code);
+  const fn = /readingStep\(items, country[^)]*\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(fn, "the demo should keep one place that builds the last step");
   assert.match(fn[0], /rules\.length\) \{ readings\.unshift\(html\)/, "a study with a rule should be read first");
   assert.match(fn[0], /states a gene rule, so it can be answered/, "it should say when one can be answered");
@@ -256,4 +259,30 @@ test("a country with no rule-stating study is offered a worked example, not told
   assert.match(example[0], /guardOutbound/, "its request should go through the guard");
   assert.match(example[0], /await GuidedDemo\.askApproval\(request\)/, "and be approved on a card like the first");
   assert.doesNotMatch(code, /Set the country to Netherlands/, "the old start-over instruction should be gone");
+});
+
+test("the step that promises a button under it has one", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.match(code, /The button under this step reads a study that does state one/,
+    "step four should say where the worked example is");
+  const body = /async run\(\) \{[\s\S]*?\n  \},/.exec(code)[0];
+  assert.match(body, /await GuidedDemo\.step\(reading, GuidedDemo\.lastRunHadRule \? \[\] : \[/,
+    "and the button should sit on that step, not on the screen after it");
+  assert.match(code, /step\(html, extra = \[\]\)/, "so a step has to be able to carry one");
+});
+
+test("only the main run numbers its steps", async () => {
+  // The worked example opened on "Step 1 of 4", which is a different run's count.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.equal((code.match(/Step \$\{GuidedDemo\.shown\} of/g) || []).length, 1,
+    "one place should decide what the counter says");
+  assert.match(/async run\(\) \{[\s\S]*?\n  \},/.exec(code)[0], /GuidedDemo\.counting = true/);
+  assert.match(/async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code)[0], /GuidedDemo\.counting = false/);
+  assert.match(code, /count\.hidden = !GuidedDemo\.counting/, "and hide it outside the main run");
 });
