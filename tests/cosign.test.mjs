@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import {
   canonicalJson, requestMaterial, MATERIAL_TAG, fingerprint, publicPart, sameKey,
-  approvalsNeeded, approve, pack, verifyCoSigned, receiptApprovals, PROVES, DOES_NOT_PROVE,
-} from "../cosign.js?v=24";
+  approvalsNeeded, approve, pack, verifyCoSigned, receiptApprovals, PROVES, DOES_NOT_PROVE, toFragment, fromFragment, summaryLines,
+} from "../cosign.js?v=25";
 
 const subtle = webcrypto.subtle;
 
@@ -267,4 +267,46 @@ test("the receipt says how many of the signing keys the browser that wrote it he
   ]);
   const part = receiptApprovals(signed, await verifyCoSigned(signed, subtle, await own(a)));
   assert.equal(part.keysHeldByTheBrowserThatWroteThis, 1);
+});
+
+test("a request travels in the part of the address the browser never sends", async () => {
+  const a = await newKeys();
+  const signed = pack(REQUEST, [await approve(REQUEST, "first", a, subtle, "t1")]);
+  const fragment = toFragment(signed);
+  // Base64url, so it survives being pasted into an address bar unchanged.
+  assert.match(fragment, /^[A-Za-z0-9_-]+$/);
+  const back = fromFragment(fragment);
+  assert.deepEqual(back.request, REQUEST);
+  assert.equal(back.approvals.length, 1);
+  // And it still checks out after the round trip, which is the whole point.
+  const result = await verifyCoSigned(back, subtle, null);
+  assert.equal(result.approvals[0].valid, true);
+});
+
+test("a link that carries something else is refused rather than half read", () => {
+  assert.throws(() => fromFragment(toFragment({ format: "someone.else.v1", request: {}, approvals: [] })), /does not carry a QuietGene request/);
+  assert.throws(() => fromFragment(toFragment({ format: MATERIAL_TAG })), /carries no request to approve/);
+  assert.throws(() => fromFragment("not-base64-at-all!!"), /./);
+  assert.throws(() => fromFragment(""), /./);
+});
+
+test("a request with letters from outside English survives the round trip", () => {
+  const accented = { ...REQUEST, country: "Türkiye", note: "Zürich · São Paulo" };
+  assert.deepEqual(fromFragment(toFragment(pack(accented, []))).request, accented);
+});
+
+test("the second person reads four short lines, and a missing one is left out not guessed", () => {
+  const full = summaryLines({
+    gene: "CYP2C19",
+    inPlainWords: "Their body breaks this kind of medicine down slowly.",
+    goesTo: "TrialRules, a clinical trial registry",
+    asks: "Whether 4 studies would take them",
+    phenotype: "poor metabolizer",
+  });
+  assert.deepEqual(full.map((r) => r.label), ["The gene", "What it says", "Where it goes", "What comes back"]);
+  // The jargon field is in the signed request but is never put in front of the second person.
+  assert.ok(!JSON.stringify(full).includes("poor metabolizer"));
+  const thin = summaryLines({ gene: "CYP2C19", goesTo: "   " });
+  assert.deepEqual(thin, [{ label: "The gene", value: "CYP2C19" }]);
+  assert.deepEqual(summaryLines(null), []);
 });

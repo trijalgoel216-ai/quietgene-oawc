@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ASSET_VERSION = "24";
+export const ASSET_VERSION = "25";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Stylesheets too: the panel's phone layout lives in assistant.css, and a returning
@@ -29,7 +29,12 @@ function restamp(text) {
       : whole));
 }
 
-const files = [join(root, "index.html"),
+// Every page this site actually serves. standalone-index.html is left out on purpose:
+// it is a template for a site this project does not own, and a version stamped here
+// would be meaningless in whatever repository someone copies it into.
+export const ourPages = readdirSync(root).filter((f) => f.endsWith(".html") && f !== "standalone-index.html");
+
+const files = [...ourPages.map((f) => join(root, f)),
   ...ourFiles.filter((f) => f.endsWith(".js")).map((f) => join(root, f)),
   ...readdirSync(join(root, "tests")).filter((f) => f.endsWith(".mjs")).map((f) => join(root, "tests", f))];
 let changed = 0;

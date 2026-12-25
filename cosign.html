@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The same boundary the main page declares. This page reaches no network at all:
+         it reads the request out of the address, makes a key, signs, and stops. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; form-action 'self'">
+    <title>QuietGene — approve this with someone</title>
+    <script type="module" src="cosign-page.js?v=25"></script>
+    <style>
+      :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
+      body { margin: 0 auto; max-width: 620px; padding: 16px 16px 48px; font: 16px/1.55 system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
+      header { background: #fff; border: 1px solid #e2e8f0; border-top: 4px solid var(--blue); border-radius: 10px; padding: 16px 18px; }
+      .badge { display: inline-block; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+      h1 { margin: 10px 0 6px; font-size: 24px; line-height: 1.25; letter-spacing: -0.015em; }
+      h2 { font-size: 16px; margin: 0 0 8px; }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; margin-top: 14px; }
+      .row { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+      .row:last-child { border-bottom: 0; }
+      .label { flex: 0 0 140px; color: #475569; font-size: 14px; }
+      .value { flex: 1 1 240px; font-weight: 600; }
+      .muted { color: #475569; font-size: 14px; }
+      .note { background: var(--blue-bg); border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+      .warn { background: var(--amber-bg); border: 1px solid #fcd34d; border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+      .good { background: var(--green-bg); border: 1px solid #86efac; border-radius: 8px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+      .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+      button, .btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 12px 20px; cursor: pointer; border: 1px solid transparent; }
+      .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+      .btn-secondary { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+      button[disabled] { opacity: 0.55; cursor: default; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+      textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 68px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
+      a { color: var(--blue); }
+      .foot { margin-top: 22px; font-size: 13px; color: #475569; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="badge">QuietGene</span>
+      <h1>Someone is asking you to approve this with them</h1>
+      <p class="muted">A gene result is partly yours too, so this request cannot be sent with one approval. You are the second.</p>
+    </header>
+
+    <!-- Someone typed the address, or followed a link with nothing in it. -->
+    <section class="card" id="panel-no-link" hidden>
+      <h2>This page is waiting for a link</h2>
+      <p>It only does one thing: it lets you approve a request someone else made, on your own phone or computer, with your own key.</p>
+      <p class="muted">Whoever asked you should have sent you a long link. Open that link and this page will show you what they want to send, before you decide anything.</p>
+    </section>
+
+    <!-- The link is broken, was edited on the way, or this browser cannot sign. -->
+    <section class="card" id="panel-bad-link" hidden>
+      <h2>This link does not check out</h2>
+      <p id="bad-link-why">The approval already in this link does not check out, so the request was changed after it was signed.</p>
+      <p class="muted">Nothing has been sent anywhere, and nothing has been approved. Ask the person who sent it to make the link again.</p>
+    </section>
+
+    <!-- The first signer opened their own handoff link. -->
+    <section class="card" id="panel-same-browser" hidden>
+      <h2>This is the browser that made the first approval</h2>
+      <p>The second approval has to come from someone else's browser, and this one already holds the key that signed first. If it signed again, the same key would be approving twice, and the check would refuse it.</p>
+      <div id="summary-same"></div>
+      <p class="muted">Send the link to the other person and let them open it where they are.</p>
+    </section>
+
+    <!-- The decision. -->
+    <section class="card" id="panel-ready" hidden>
+      <h2>What they want to send</h2>
+      <div id="summary-ready"></div>
+      <div class="note">
+        <strong>Why you</strong><br>
+        <span id="why-you"></span>
+      </div>
+      <p class="muted" style="margin-top:14px">
+        They already approved it themselves, at <span id="first-at"></span>, with the key
+        <code id="first-key"></code>. Nothing about you is in this link, and nothing of yours is being shared.
+      </p>
+      <div class="note">
+        <strong>What approving does</strong><br>
+        Your browser makes its own key, here, and signs the words above. The key never leaves this browser
+        and nothing can read it out, this page included. Your signature goes back to them and carries no name,
+        because this page does not know yours.
+      </div>
+      <div class="buttons">
+        <button type="button" class="btn-primary" id="approve-btn">Approve this</button>
+        <button type="button" class="btn-secondary" id="decline-btn">No</button>
+      </div>
+      <p class="foot">
+        Nothing has been sent anywhere yet. The request reached you in the part of the address after the #,
+        which your browser keeps and never sends to a server.
+      </p>
+      <p class="foot">
+        <strong>What two approvals prove:</strong> <span id="proves"></span><br>
+        <strong>What they do not prove:</strong> <span id="does-not-prove"></span>
+      </p>
+    </section>
+
+    <!-- Signed. -->
+    <section class="card" id="panel-approved" hidden>
+      <h2>Approved. Now send this back to them</h2>
+      <div class="good">Your key <code id="your-key"></code> signed it. They cannot send the request without this.</div>
+      <p><a id="return-link" class="btn btn-primary" href="#" style="display:inline-block;text-decoration:none">Open it back on their page</a></p>
+      <p class="muted">Or copy the link and send it to them however you normally would.</p>
+      <textarea id="return-text" readonly aria-label="The link to send back"></textarea>
+      <div class="buttons"><button type="button" class="btn-secondary" id="copy-btn">Copy the link</button></div>
+      <p class="foot">This went nowhere on its own. Until they open it, nobody has it but you.</p>
+    </section>
+
+    <!-- Declined. -->
+    <section class="card" id="panel-declined" hidden>
+      <h2>Nothing was approved</h2>
+      <p>No signature was made, so the request cannot be sent. There is nothing for you to undo and nothing to tell anyone.</p>
+      <p class="muted">You can close this page.</p>
+    </section>
+
+    <p class="foot">
+      QuietGene is a demonstration for the Open Agentic Web Challenge. It is not a medical service
+      and gives no medical advice. <a href="index.html">What this site is</a>.
+    </p>
+  </body>
+</html>

@@ -1,10 +1,11 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=24";
-import { renderBoundaryMap } from "./boundary-map.js?v=24";
-import { renderCounters, renderImpact } from "./counters.js?v=24";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=24";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=24";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=24";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=24";
+import { keyPair, KEY_STORE } from "./browser-key.js?v=25";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=25";
+import { renderBoundaryMap } from "./boundary-map.js?v=25";
+import { renderCounters, renderImpact } from "./counters.js?v=25";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=25";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=25";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=25";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=25";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -230,35 +231,12 @@ export const InjectionScreen = {
 // Signs consent receipts with an ECDSA P-256 key made in this browser. The private key
 // is non-extractable and kept in IndexedDB, so no script can read it out.
 export const ReceiptSigner = {
-  dbName: "biopassport-keys",
+  dbName: KEY_STORE.dbName,
 
-  async keyPair() {
-    if (typeof indexedDB === "undefined" || !globalThis.crypto?.subtle) {
-      throw new Error("this browser has no Web Crypto or IndexedDB");
-    }
-    const db = await new Promise((resolve, reject) => {
-      const req = indexedDB.open(ReceiptSigner.dbName, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore("keys");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const get = () => new Promise((resolve, reject) => {
-      const r = db.transaction("keys").objectStore("keys").get("receipt");
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-    });
-    let pair = await get();
-    if (!pair) {
-      pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction("keys", "readwrite");
-        tx.objectStore("keys").put(pair, "receipt");
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-      });
-    }
-    return pair;
-  },
+  // One key per browser for this site, kept in browser-key.js so the second person's page
+  // asks for the same key from the same place. Two copies of this would drift, and a
+  // second copy that made a second key would quietly break the two-signature rule.
+  keyPair,
 
   canonical(payload) {
     return JSON.stringify(payload);
