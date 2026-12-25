@@ -1,8 +1,8 @@
 // What reaches the assistant from a partner site, and what the demo button may change.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, InjectionScreen } from "../script.js?v=13";
-import { plantedWords } from "../output-screen.js?v=13";
+import { App, InjectionScreen } from "../script.js?v=14";
+import { plantedWords } from "../output-screen.js?v=14";
 
 const HOST = "trialrules-oawc.github.io";
 const CLEAN = "NCT05926271 is recruiting in Utrecht. Contact the site team for details.";

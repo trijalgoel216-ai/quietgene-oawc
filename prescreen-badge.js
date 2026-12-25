@@ -16,7 +16,7 @@
 //                        read, as it would from anyone opening the study's page. The
 //                        visitor's own result still goes nowhere.
 // The badge says which of the two it is using, in the visitor's own words, every time.
-import { readStudy, prescreenCode, comparePrescreen, parsePrescreenCode, REPORT_ANSWERS } from "./prescreen.js?v=13";
+import { readStudy, prescreenCode, comparePrescreen, parsePrescreenCode, REPORT_ANSWERS } from "./prescreen.js?v=14";
 
 const REGISTRY = "https://clinicaltrials.gov/api/v2/studies";
 
