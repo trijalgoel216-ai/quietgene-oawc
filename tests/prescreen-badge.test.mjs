@@ -80,7 +80,9 @@ test("the verdict is shown with the sentence that it was checked here", () => {
     result: { verdict: "gene_rules_not_met", genes: [{ says: "Your GJB2 report does not say that." }] },
   });
   assert.match(html, /do not fit this study/);
-  assert.match(html, /Your answers were not sent anywhere/);
+  // What the badge can promise is that IT sends nothing. It cannot promise anything
+  // about the page it was dropped into, which is ordinary script on the same document.
+  assert.match(html, /This check sends nothing\. The page around it can see what you choose\./);
 });
 
 test("a registry failure says nothing about the visitor was sent", async () => {

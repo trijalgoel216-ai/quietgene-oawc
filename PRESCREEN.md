@@ -24,7 +24,9 @@ apart unnoticed.
 ```
 
 The badge reads the study, asks the visitor about their own genetic report, and shows
-the verdict. Nothing about the visitor is sent, by the badge or by the page it sits on.
+the verdict. The badge sends nothing about the visitor. The page it sits on is a different matter: it is
+ordinary script on the same document, so it can see what the visitor chooses, exactly as it
+could see anything else they type. Put the badge only on a page you trust.
 
 Two ways to name a study, with different privacy, and the badge says which it is using:
 
@@ -89,4 +91,4 @@ settle, and saying so is more use than a guess.
 would rather not load it from here. `tests/prescreen-badge.test.mjs` covers the badge,
 and `tests/biopassport.test.mjs` and `tests/flow.test.mjs` cover the reader itself.
 
-This repository has no licence file yet, so ask before you ship a copy in a product.
+This repository is Apache-2.0 (see LICENSE), so you can ship a copy in a product.

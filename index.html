@@ -322,10 +322,11 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
             <li><a href=".well-known/biopassport-agent.json">.well-known/biopassport-agent.json</a> and <a href=".well-known/biopassport.json">.well-known/biopassport.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-<<<<<<< HEAD
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 231 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 237 automated checks and 48 colour pairs tested for contrast.</li>
 =======
-            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 231 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 237 automated checks and 48 colour pairs tested for contrast.</li>
+=======
+            <li><a href="https://github.com/trijalgoel216-ai/biopassport-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 237 automated checks and 48 colour pairs tested for contrast.</li>
 >>>>>>> origin/main
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
@@ -333,7 +334,7 @@
 
         <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
           <h2 id="reuse-h"><span>Three pieces you can take for your own site</span></h2>
-          <p style="font-size:12px; color:#475569; margin:0 0 10px;">Each is a single file with no dependencies, Apache-2.0, served from this origin. We built them for this site and they work on any agentic one.</p>
+          <p style="font-size:12px; color:#475569; margin:0 0 10px;">Each is Apache-2.0 and served from this origin. The answer screen and the CPIC lookup are single files with no dependencies; the badge is one file that imports the pre-screen beside it. We built them for this site and they work on any agentic one.</p>
           <h3 style="font-size:13px; margin:0 0 4px;">1. The pre-screen badge</h3>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">The part that reads a study's own gene rules is one file with no dependencies. TrialNode runs its own copy, and the two are not byte for byte the same, so on every build this site fetches TrialNode's published copy and checks that both still turn the same study into the same rules: 5 named studies and 138 real intervention names agreed on the last run. Any site can drop it in, and the visitor's answer stays in their browser. <a href="PRESCREEN.md">How it works and what leaves</a>.</p>
           <pre class="reuse-snippet"><code>&lt;div data-prescreen-nct="NCT07627971"&gt;&lt;/div&gt;
