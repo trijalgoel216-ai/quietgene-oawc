@@ -53,7 +53,7 @@ class SiteActions {
         additionalProperties: false,
         required: ["prescreenCode"],
         properties: {
-          prescreenCode: { type: "string", maxLength: 300, description: "TrialNode's prescreenCode for one study, copied exactly." },
+          prescreenCode: { type: "string", maxLength: 600, description: "TrialNode's prescreenCode for one study, copied exactly. The reader accepts up to 600 characters, which is what a study naming twenty genes needs." },
         },
       },
       execute: (args) => {
