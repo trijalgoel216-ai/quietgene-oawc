@@ -159,7 +159,7 @@ export function renderCounters(doc, state, markers, keyConnected = false) {
  * visitor's own result, never from the guided demo's example report. With nothing
  * pre-screened there is no sentence at all.
  *
- * :param tally: {total, ruledOut, fits, cannotTell}
+ * :param tally: {total, ruledOut, fits, noRule, cannotTell}
  * :return: the sentence, or "" when there is nothing true to say.
  */
 export function impactLine(tally) {
@@ -167,12 +167,17 @@ export function impactLine(tally) {
   if (!total) return "";
   const ruledOut = Number(tally?.ruledOut || 0);
   const fits = Number(tally?.fits || 0);
-  const open = total - ruledOut - fits;
+  // A study that writes no gene rule at all is not a study asking for something this
+  // passport does not hold: it asked nothing. Counting the two together told a visitor
+  // their passport fell short when the study had simply stayed silent.
+  const noRule = Number(tally?.noRule || 0);
+  const open = total - ruledOut - fits - noRule;
   const studies = total === 1 ? "1 study" : `${total} studies`;
   const head = `Read in this browser against your own result: the gene rules of ${studies}, written by the studies themselves.`;
   const parts = [];
   if (ruledOut) parts.push(`your result does not fit ${ruledOut === total ? (total === 1 ? "it" : "any of them") : ruledOut}`);
   if (fits) parts.push(`it fits ${fits === total ? (total === 1 ? "it" : "all of them") : fits}`);
+  if (noRule) parts.push(`${noRule === total ? (total === 1 ? "it states" : "they state") : `${noRule} state${noRule === 1 ? "s" : ""}`} no gene rule at all, so your result neither includes nor excludes you`);
   if (open) parts.push(`${open === total ? (total === 1 ? "it asks" : "they ask") : `${open} ask${open === 1 ? "s" : ""}`} for something this passport does not hold`);
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
   return `${head} By them, ${list}. The study team still decides who joins.`;
