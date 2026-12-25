@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=16";
-import { renderBoundaryMap } from "./boundary-map.js?v=16";
-import { renderCounters, renderImpact } from "./counters.js?v=16";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=16";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=16";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=16";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=16";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=17";
+import { renderBoundaryMap } from "./boundary-map.js?v=17";
+import { renderCounters, renderImpact } from "./counters.js?v=17";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=17";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=17";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=17";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=17";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1244,6 +1244,8 @@ export const GuidedDemo = {
   running: false,
   /** Which run is current. A step from an older run stops when this moves on. */
   runId: 0,
+  /** Whether the run under way is the main one, which has numbered steps. */
+  counting: true,
   /** Whether the run just shown could answer with a study's own gene rule. */
   lastRunHadRule: false,
   /** The resolver of the step now waiting for Next, so a new run can release it. */
@@ -1311,12 +1313,7 @@ export const GuidedDemo = {
   /** Show a step and count it, without waiting: for a step that opens its own card. */
   stepNow(html) {
     GuidedDemo.log(html);
-    GuidedDemo.shown += 1;
-    const count = document.querySelector("#guided-count");
-    if (count) {
-      count.hidden = false;
-      count.textContent = `Step ${GuidedDemo.shown} of ${GuidedDemo.MAIN_STEPS}`;
-    }
+    GuidedDemo.countStep();
   },
 
   /**
@@ -1331,7 +1328,7 @@ export const GuidedDemo = {
    * :param country: The country that was searched, for the sentence when none applies.
    * :return: The step's HTML.
    */
-  readingStep(items, country) {
+  readingStep(items, country, oneOnly = false) {
     const readings = [];
     GuidedDemo.lastRunHadRule = false;
     let decisive = 0;
@@ -1351,7 +1348,9 @@ export const GuidedDemo = {
     }
     if (!readings.length) return `<b>None of these studies could be read.</b> The registry\u2019s own answer is above.`;
     GuidedDemo.lastRunHadRule = decisive > 0;
-    const lead = decisive
+    const lead = oneOnly
+      ? ``
+      : decisive
       ? `<b>One of them states a gene rule, so it can be answered.</b> `
       : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(country)} today states a gene rule,</b> `
         + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page, `
@@ -1364,14 +1363,18 @@ export const GuidedDemo = {
   },
 
   /** Show a step, then wait for the visitor to press Next. */
-  step(html) {
-    GuidedDemo.log(html);
+  /** Show which of the four steps this is, or nothing outside the main run. */
+  countStep() {
     GuidedDemo.shown += 1;
     const count = document.querySelector("#guided-count");
-    if (count) {
-      count.hidden = false;
-      count.textContent = `Step ${GuidedDemo.shown} of ${GuidedDemo.MAIN_STEPS}`;
-    }
+    if (!count) return;
+    count.hidden = !GuidedDemo.counting;
+    count.textContent = GuidedDemo.counting ? `Step ${GuidedDemo.shown} of ${GuidedDemo.MAIN_STEPS}` : "";
+  },
+
+  step(html, extra = []) {
+    GuidedDemo.log(html);
+    GuidedDemo.countStep();
     return new Promise((resolve) => {
       const row = document.querySelector("#guided-controls");
       if (!row) { resolve(); return; }
@@ -1383,6 +1386,14 @@ export const GuidedDemo = {
       next.textContent = "Next";
       next.addEventListener("click", () => { row.innerHTML = ""; GuidedDemo.pending = null; resolve(); }, { once: true });
       row.append(next);
+      for (const button of extra) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "btn-secondary";
+        el.textContent = button.label;
+        el.addEventListener("click", () => { row.innerHTML = ""; GuidedDemo.pending = null; button.run(); }, { once: true });
+        row.append(el);
+      }
       next.focus();
     });
   },
@@ -1434,6 +1445,7 @@ export const GuidedDemo = {
     // stopped on a step, and a visitor pressing this button expects it to start again.
     const myId = ++GuidedDemo.runId;
     GuidedDemo.reset();
+    GuidedDemo.counting = true;
     GuidedDemo.running = true;
     const stale = () => myId !== GuidedDemo.runId;
     try {
@@ -1510,7 +1522,10 @@ export const GuidedDemo = {
       // the only kind that can include or exclude anyone, and a visitor who only ever
       // sees "no rule stated" never watches this page do the thing it is for.
       if (stale()) return;
-      await GuidedDemo.step(GuidedDemo.readingStep(trials.items, state.searchCountry));
+      const reading = GuidedDemo.readingStep(trials.items, state.searchCountry);
+      await GuidedDemo.step(reading, GuidedDemo.lastRunHadRule ? [] : [
+        { label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() },
+      ]);
       GuidedDemo.finish(
         `<b>That is the whole demo.</b> ${own ? "Your" : "The"} result never left this browser. The only thing sent was a gene name `
         + `and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
@@ -1537,6 +1552,7 @@ export const GuidedDemo = {
     if (GuidedDemo.running) return;
     const myId = ++GuidedDemo.runId;
     GuidedDemo.reset();
+    GuidedDemo.counting = false;
     GuidedDemo.running = true;
     try {
       const country = "Netherlands";
@@ -1561,7 +1577,7 @@ export const GuidedDemo = {
         return;
       }
       GuidedDemo.finish(
-        `<b>This is what an answer looks like.</b> ${GuidedDemo.readingStep(trials.items, country)}`,
+        `<b>This is what an answer looks like, from ${escapeHtml(country)}.</b> ${GuidedDemo.readingStep(trials.items, country, true)}`,
         [{ label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }]);
     } finally {
       GuidedDemo.running = false;
