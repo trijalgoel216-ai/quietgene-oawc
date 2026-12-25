@@ -1449,7 +1449,11 @@ function isAssistantIdle() {
 function syncBusyState() {
   const idle = isAssistantIdle();
   const busyBadge = document.querySelector("#busy-badge");
-  if (busyBadge) busyBadge.style.display = idle ? "none" : "inline-block";
+  // "Waiting for a reply" is only true when there is something to wait for.
+  // With no AI key connected the assistant's Send button stays disabled all
+  // visit, which is not the same as working, so the badge would otherwise sit
+  // there from the moment the page loaded and never clear.
+  if (busyBadge) busyBadge.style.display = App.keyConnected && !idle ? "inline-block" : "none";
   document.querySelectorAll(".chip[data-prompt], .chip[data-prompt-template]").forEach((chip) => {
     chip.disabled = !idle;
   });

@@ -71,7 +71,7 @@ export class AssistantMount {
       App.keyConnected = !needsKey;
       App.render();
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
+        ? "The demo below needs no AI key. Connect your own key in AI model settings to ask the assistant your own questions."
         : "Assistant connected to this page.";
       if (!needsKey) {
         AssistantMount.greet();
