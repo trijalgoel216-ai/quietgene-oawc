@@ -102,10 +102,16 @@ test("every address the page asks for carries the same version", async () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const { ASSET_VERSION } = await import("../tools/stamp-assets.mjs");
   const stamps = new Set();
-  const html = readFileSync(join(root, "index.html"), "utf8");
-  for (const m of html.matchAll(/(?:<script type="module" src|<link rel="stylesheet" href)="([^"]+)"/g)) {
-    assert.match(m[1], /\?v=/, `${m[1]} is loaded without a version`);
-    stamps.add(m[1].split("?v=")[1]);
+  // Every page this site serves, not only the first one. A second page was added with its
+  // own script, and a page the stamper did not know about would quietly go stale.
+  const { ourPages } = await import("../tools/stamp-assets.mjs");
+  assert.ok(ourPages.includes("index.html") && ourPages.length > 1, "the stamper should know every page this site serves");
+  for (const name of ourPages) {
+    const html = readFileSync(join(root, name), "utf8");
+    for (const m of html.matchAll(/(?:<script type="module" src|<link rel="stylesheet" href)="([^"]+)"/g)) {
+      assert.match(m[1], /\?v=/, `${name} loads ${m[1]} without a version`);
+      stamps.add(m[1].split("?v=")[1]);
+    }
   }
   for (const file of readdirSync(root).filter((f) => f.endsWith(".js"))) {
     for (const m of readFileSync(join(root, file), "utf8").matchAll(/from\s+["']\.\/([^"']+)["']/g)) {

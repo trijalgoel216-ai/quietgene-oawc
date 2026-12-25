@@ -241,6 +241,48 @@ export async function verifyCoSigned(signed, subtle, ownPublicJwk = null) {
   };
 }
 
+/**
+ * Pack a request and its approvals into text for the part of a web address after the #.
+ *
+ * Everything after the # is never sent to a server: the browser keeps it and hands it to
+ * the page. So the request travels from one person to the other without passing through
+ * anyone's log, and this project can say that without qualifying it.
+ */
+export function toFragment(signed) {
+  const bytes = new TextEncoder().encode(JSON.stringify(signed));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Read back what toFragment wrote. Throws on anything that is not one of ours. */
+export function fromFragment(text) {
+  const padded = String(text || "").replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Uint8Array.from(atob(padded + "=".repeat((4 - (padded.length % 4)) % 4)), (c) => c.charCodeAt(0));
+  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+  if (parsed?.format !== MATERIAL_TAG) throw new Error("this link does not carry a QuietGene request");
+  if (!parsed.request || !Array.isArray(parsed.approvals)) throw new Error("this link carries no request to approve");
+  return parsed;
+}
+
+/**
+ * The few lines the second person reads before they decide.
+ *
+ * The second person has never seen this site and is being asked about someone else's gene
+ * result, so the page shows four short lines and nothing else. The wording of the result
+ * comes from the request itself, written by the person who is asking, because they are the
+ * one who knows how to say it. Anything missing is left out rather than guessed at.
+ */
+export function summaryLines(request) {
+  const rows = [
+    ["The gene", request?.gene],
+    ["What it says", request?.inPlainWords],
+    ["Where it goes", request?.goesTo],
+    ["What comes back", request?.asks],
+  ];
+  return rows.filter(([, value]) => typeof value === "string" && value.trim()).map(([label, value]) => ({ label, value: value.trim() }));
+}
+
 /** The claim, in the one wording the page and the receipt both use. */
 export const PROVES = "Two different private keys signed these exact bytes, and neither signature could be made without its key.";
 

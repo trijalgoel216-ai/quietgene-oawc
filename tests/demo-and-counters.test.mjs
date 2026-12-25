@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=24";
-import { registerActions } from "../site-actions.js?v=24";
+import { App, GuidedDemo } from "../script.js?v=25";
+import { registerActions } from "../site-actions.js?v=25";
 
 const actionsByName = () => {
   const found = {};
