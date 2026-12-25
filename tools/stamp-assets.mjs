@@ -14,21 +14,23 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ASSET_VERSION = "11";
+export const ASSET_VERSION = "12";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const ourFiles = readdirSync(root).filter((f) => f.endsWith(".js"));
+// Stylesheets too: the panel's phone layout lives in assistant.css, and a returning
+// browser that kept the old stylesheet would show the old layout under a new script.
+export const ourFiles = readdirSync(root).filter((f) => f.endsWith(".js") || f.endsWith(".css"));
 
 const bare = (spec) => spec.replace(/\?v=[^"']*$/, "");
 function restamp(text) {
-  return text.replace(/(from\s+["']|src=")(\.{1,2}\/|)([\w.-]+\.js)(\?v=[^"']*)?(["'])/g,
+  return text.replace(/(from\s+["']|src="|href=")(\.{1,2}\/|)([\w.-]+\.(?:js|css))(\?v=[^"']*)?(["'])/g,
     (whole, lead, dots, file, _old, quote) => (ourFiles.includes(bare(file))
       ? `${lead}${dots}${file}?v=${ASSET_VERSION}${quote}`
       : whole));
 }
 
 const files = [join(root, "index.html"),
-  ...ourFiles.map((f) => join(root, f)),
+  ...ourFiles.filter((f) => f.endsWith(".js")).map((f) => join(root, f)),
   ...readdirSync(join(root, "tests")).filter((f) => f.endsWith(".mjs")).map((f) => join(root, "tests", f))];
 let changed = 0;
 for (const path of files) {

@@ -89,6 +89,21 @@ body > dialog button { margin-right: 8px; }
 
 @media (max-width: 760px) {
   .assistant-panels { grid-template-columns: 1fr; }
+  /* The runtime lays its own panel out as chat, a drag handle and the agents rail,
+     with a 300px minimum for the chat and 220px for the rail. That needs about 530px,
+     so on a phone the panel scrolls sideways and the header's own label and the rail
+     are cut off at the edge. Stack it instead, and drop the drag handle, which has
+     nothing left to drag. The runtime's file is untouched: this is our stylesheet. */
+  #agent-app.ns-app,
+  #agent-app .ns-app,
+  #agent-app.ns-composed-app,
+  #agent-app .ns-composed-app {
+    grid-template-columns: 1fr;
+    overflow-x: hidden;
+  }
+  #agent-app .ns-split { display: none; }
+  /* A full-height chat above the rail would bury it, so give it a phone's share. */
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 420px; }
   /* On a phone, each detail goes under its label, so an email is not split. */
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
