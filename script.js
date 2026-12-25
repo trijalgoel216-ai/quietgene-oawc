@@ -102,18 +102,59 @@ function escapeHtml(text) {
 // The outbound guard. It reads the exact request text before the consent card opens and
 // blocks it when it holds anything private or goes somewhere not approved. Plain code,
 // so the AI model cannot talk its way past it.
+// Every medicine the CPIC table holds, which is all RxGuard Commons is ever asked about.
+const MEDICINES = [...new Set(DRUG_GENE_RULES.map((r) => r.drug))];
+// Conditions a visitor can search by name. Fixed, because a free-text condition is a
+// place to hide a result in.
+const CONDITIONS = ["Duchenne muscular dystrophy", "hearing loss", "familial hypercholesterolemia"];
+const alt = (list) => list.map((x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+")).join("|");
+// Gene symbols this site knows. A request may name one.
+const GUARD_GENES = ["CYP2C19", "CYP2D6", "CYP2C9", "CYP3A5", "CYP3A4", "CYP2B6", "SLCO1B1", "VKORC1", "DPYD", "TPMT", "NUDT15", "UGT1A1", "HLA-B", "HLA-A", "G6PD", "NAT2", "ABCG2", "BRCA1", "BRCA2", "APOE", "GJB2", "DMD"];
+
 export const EgressGuard = {
   allowedOrigins: ["https://trialnode-agent.github.io", "https://ihnpop.github.io"],
   // Sites that get medicine names only (RxGuard Commons, another team's medicine-safety
   // site): any gene, result or genotype in the request is blocked.
   medicineOnlyOrigins: ["https://ihnpop.github.io"],
-  geneDetail: /\b(CYP\d\w*|SLCO1B1|HLA-[A-Z]|BRCA[12]?|APOE)\b|metaboli[sz]er|genotype|\*\d+\s*\/\s*\*\d+|\brs\d{3,}|\b(?:likely\s+)?pathogenic\b|\bbiallelic\b|\bheterozygous\b|\bvariant of uncertain\b|\bexon\s*\d+/i,
+  // Every gene symbol this site knows, not a few of them: DPYD and TPMT are gene results
+  // as much as CYP2C19 is, and APOE4 is APOE with its variant written on.
+  get geneDetail() {
+    return new RegExp(`\\b(?:${alt(GUARD_GENES)})\\d?\\b|metaboli[sz]er|genotype|\\*\\d+\\s*\\/\\s*\\*\\d+|\\brs\\d{3,}|\\b(?:likely\\s+)?pathogenic\\b|\\bbiallelic\\b|\\bheterozygous\\b|\\bvariant of uncertain\\b|\\bexon\\s*\\d+`, "i");
+  },
   // A gene NAME is what the trial site is meant to receive, with a country. A RESULT is
   // not, on any site: the page promises the study's rules come to the data, so a
   // diplotype, a metabolizer status, a raw position from the file or what a report found
   // never goes to a partner, however the request is worded.
   resultDetail: /metaboli[sz]er|\*\d+\s*\/\s*\*\d+|\brs\d{3,}|\b(?:likely\s+)?pathogenic\b|\bbiallelic\b|\bheterozygous\b|\bwild[- ]?type\b|\bvariant of uncertain\b|\bexon\s*\d+|\bdecreased function\b|\bincreased function\b/i,
-  maxLength: 200,
+  // The card a visitor approves shows the first 140 characters, and the page promises that
+  // what the card shows is what leaves. So nothing longer than the card can hold may go.
+  maxLength: 140,
+
+  // What a partner may be asked, written out in full. A request has to BE one of these
+  // and carry nothing else. A list of banned words can only ever block the wordings
+  // somebody thought of; a list of allowed shapes blocks everything nobody thought of,
+  // in any language, and says plainly what it would have let through.
+  get shapes() {
+    const gene = `(?:${alt(GUARD_GENES)})`;
+    const country = `(?:${alt(COUNTRIES)})`;
+    return [
+      { say: "Recruiting <gene> trials in <country>?", medicineSite: false, re: new RegExp(`^recruiting\\s+${gene}\\s+trials\\s+in\\s+${country}\\s*\\??$`, "i") },
+      { say: "Recruiting trials for <condition> in <country>?", medicineSite: false, re: new RegExp(`^recruiting\\s+trials\\s+for\\s+(?:${alt(CONDITIONS)})\\s+in\\s+${country}\\s*\\??$`, "i") },
+      { say: "Gene rules for <NCT ID>?", medicineSite: false, re: /^gene\s+rules\s+for\s+NCT\d{8}\s*\??$/i },
+      // A study's public ID on its own, which is the whole of what a pre-screen sends.
+      { say: "<NCT ID>", medicineSite: false, re: /^NCT\d{8}$/ },
+      // A medicine name, not a list of medicines: RxGuard answers for any drug, so what is
+      // held to is the shape. One or two plain words, letters and hyphens, so a genotype,
+      // a star allele or a sentence about the visitor cannot ride in as the medicine.
+      { say: "FDA warnings for <medicine>?", medicineSite: true, re: /^fda\s+(?:boxed\s+)?warnings\s+for\s+[a-z][a-z-]{2,30}(?:\s+[a-z][a-z-]{2,30})?\s*\??$/i },
+      { say: "Does <medicine> have a boxed warning?", medicineSite: true, re: /^does\s+[a-z][a-z-]{2,30}\s+have\s+a\s+(?:boxed\s+)?warning\s*\??$/i },
+    ];
+  },
+
+  // The shapes as a visitor or a model should read them, for the refusal and for the page.
+  shapesFor(medicineSite) {
+    return EgressGuard.shapes.filter((s) => s.medicineSite === Boolean(medicineSite)).map((s) => s.say);
+  },
 
   check(text, peerOrigin, state) {
     const reasons = [];
@@ -136,6 +177,12 @@ export const EgressGuard = {
     if (/\b(sk|otk|aiza)[-_][\w-]{6,}/i.test(request)) reasons.push("it contains something that looks like an API key");
     if (request.length > EgressGuard.maxLength) reasons.push(`it is longer than ${EgressGuard.maxLength} characters`);
     const medicineOnly = EgressGuard.medicineOnlyOrigins.includes(originUrl);
+    // The shape gate. Everything below it is kept as well, because a shaped request can
+    // still carry a name or a token, and because a named reason helps more than "no".
+    const shapes = EgressGuard.shapesFor(medicineOnly);
+    if (!EgressGuard.shapes.some((shape) => shape.medicineSite === medicineOnly && shape.re.test(request.trim()))) {
+      reasons.push(`it is not one of the requests this site may send (${shapes.join(" or ")})`);
+    }
     if (medicineOnly && EgressGuard.geneDetail.test(request)) {
       reasons.push("a medicine-safety site gets medicine names only, never a gene result");
     } else if (EgressGuard.resultDetail.test(request)) {

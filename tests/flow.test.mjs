@@ -344,8 +344,12 @@ test("the boundary map's never-leaves list leaves the key out, because the key l
 
 test("no page text says the AI key is never sent", () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const claims = page.match(/[^.<>]*\bkey\b[^.<>]*(never sent|never leaves|sent to no ?one)[^.<>]*/gi) || [];
-  assert.deepEqual(claims, [], `these sentences claim the key never leaves: ${claims.join(" | ")}`);
+  // Every way of saying it, not three of them: "go to no one" slipped past a narrower
+  // version of this check while the sentence beside it was wrong.
+  const NEVER = "never sent|never leaves|sent to no ?one|goe?s? to no ?one|goe?s? nowhere|reaches no ?one|leaves? this browser";
+  const claims = page.match(new RegExp(`[^.<>]*\\bkey\\b[^.<>]*(?:${NEVER})[^.<>]*`, "gi")) || [];
+  const wrong = claims.filter((c) => !/goes to one place only|does leave/i.test(c));
+  assert.deepEqual(wrong, [], `these sentences claim the key never leaves: ${wrong.join(" | ")}`);
 });
 
 // ---- What the page tells a visitor to do next. ----
