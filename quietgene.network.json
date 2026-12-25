@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Manage your local genomic passport privately and match recruiting clinical trials via TrialRules without leaking your identity.",
+    "description": "Reads your DNA results in this browser, says what they mean for a medicine in the guideline's own words, and finds recruiting trials through TrialRules without sending your results.",
     "sample_queries": [
       "Check my genomic markers and find matching recruiting trials on TrialRules.",
       "Does my CYP2C19 result change anything about clopidogrel?",
