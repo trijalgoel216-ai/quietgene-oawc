@@ -116,3 +116,23 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+
+/* The window being wide does not mean this panel is: on a wide screen the page puts
+   the results beside it, and at 1100px the panel itself is only about 560px, which
+   left the chat column squeezed and the agents' names cut off. So the panel measures
+   itself and stacks when its own width, not the window's, is under 700px. */
+#agent-app { container-type: inline-size; }
+
+@container (max-width: 700px) {
+  #agent-app > .ns-app,
+  #agent-app .ns-app,
+  #agent-app .ns-composed-app {
+    display: block !important;
+    grid-template-columns: 1fr !important;
+    overflow-x: hidden !important;
+    width: 100% !important;
+  }
+  #agent-app .ns-split { display: none !important; }
+  #agent-app [data-ns-slot] { width: 100% !important; }
+  #agent-app [data-ns-slot="chat"] { height: auto !important; }
+}

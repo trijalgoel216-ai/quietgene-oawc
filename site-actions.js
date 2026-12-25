@@ -1,4 +1,4 @@
-import { App, COUNTRIES } from "./script.js?v=17";
+import { App, COUNTRIES } from "./script.js?v=18";
 
 class SiteActions {
   static registerActions(actions) {

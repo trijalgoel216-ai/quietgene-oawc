@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=17";
-import { registerActions } from "../site-actions.js?v=17";
+import { App, GuidedDemo } from "../script.js?v=18";
+import { registerActions } from "../site-actions.js?v=18";
 
 const actionsByName = () => {
   const found = {};
@@ -285,4 +285,16 @@ test("only the main run numbers its steps", async () => {
   assert.match(/async run\(\) \{[\s\S]*?\n  \},/.exec(code)[0], /GuidedDemo\.counting = true/);
   assert.match(/async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code)[0], /GuidedDemo\.counting = false/);
   assert.match(code, /count\.hidden = !GuidedDemo\.counting/, "and hide it outside the main run");
+});
+
+test("the assistant panel stacks on its own width, not the window's", async () => {
+  // On a wide screen the page puts the results beside the panel, so at 1100px the
+  // panel itself was about 560px and its chat column was squeezed to a few words wide.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "assistant.css"), "utf8");
+  assert.match(css, /#agent-app \{ container-type: inline-size; \}/, "the panel should be measurable");
+  assert.match(css, /@container \(max-width: 700px\)/, "and should stack below 700px of its own");
+  assert.match(css, /@media \(max-width: 900px\)/, "with the window rule kept for older browsers");
 });

@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=17";
-import { renderBoundaryMap } from "./boundary-map.js?v=17";
-import { renderCounters, renderImpact } from "./counters.js?v=17";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=17";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=17";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=17";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=17";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=18";
+import { renderBoundaryMap } from "./boundary-map.js?v=18";
+import { renderCounters, renderImpact } from "./counters.js?v=18";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=18";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=18";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=18";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=18";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
