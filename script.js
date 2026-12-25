@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=21";
-import { renderBoundaryMap } from "./boundary-map.js?v=21";
-import { renderCounters, renderImpact } from "./counters.js?v=21";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=21";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=21";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=21";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=21";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=22";
+import { renderBoundaryMap } from "./boundary-map.js?v=22";
+import { renderCounters, renderImpact } from "./counters.js?v=22";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=22";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=22";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=22";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=22";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1563,7 +1563,8 @@ export const GuidedDemo = {
    * quietly behind that promise would break it.
    */
   async exampleRun() {
-    if (GuidedDemo.running) return;
+    // No early return while a run is parked on a step: this button is offered on
+    // that very step, so giving up here means doing nothing at all.
     const myId = ++GuidedDemo.runId;
     GuidedDemo.reset();
     GuidedDemo.counting = false;
@@ -1602,7 +1603,11 @@ export const GuidedDemo = {
 
   /** The rare-condition run, started from the end screen rather than tacked on. */
   async rareDiseaseRun() {
-    if (GuidedDemo.running) return;
+    // No early return while a run is parked on a step: this button is offered on
+    // that very step, so giving up here means doing nothing at all.
+    GuidedDemo.runId += 1;
+    GuidedDemo.reset();
+    GuidedDemo.counting = false;
     GuidedDemo.running = true;
     try {
       await GuidedDemo.rareDiseaseLeg();
