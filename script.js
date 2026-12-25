@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=13";
-import { renderBoundaryMap } from "./boundary-map.js?v=13";
-import { renderCounters, renderImpact } from "./counters.js?v=13";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=13";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=13";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=13";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=13";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=14";
+import { renderBoundaryMap } from "./boundary-map.js?v=14";
+import { renderCounters, renderImpact } from "./counters.js?v=14";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=14";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=14";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=14";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=14";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1412,8 +1412,8 @@ export const GuidedDemo = {
       // 1. Whose result this is, in words anyone reads. The gene codes are a detail,
       // and a visitor who wants them is one tap away.
       await GuidedDemo.step(
-        `<b>This is the result the demo works from.</b> ${GuidedDemo.whereFrom(App.STATE.markers)} `
-        + `It covers one gene that changes how a common heart medicine works, and one that changes a cholesterol medicine.`
+        `<b>This is the result the demo works from.</b> It covers one gene that changes how a common heart `
+        + `medicine works, and one that changes a cholesterol medicine. ${GuidedDemo.whereFrom(App.STATE.markers)}`
         + `<details class="deep"><summary>The exact result, in the laboratory\u2019s own terms</summary>${escapeHtml(markerList)}</details>`);
 
       // 2. What it means for a medicine, which is the thing a person came for. What the

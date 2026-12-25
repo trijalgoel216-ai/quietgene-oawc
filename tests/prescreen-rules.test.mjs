@@ -3,7 +3,7 @@
 // verdict that was wrong before and the reason sentence that goes with it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { comparePrescreen } from "../prescreen.js?v=13";
+import { comparePrescreen } from "../prescreen.js?v=14";
 
 const verdict = (code, markers) => comparePrescreen(code, markers).verdict;
 const saysOf = (code, markers) => comparePrescreen(code, markers).genes.map((g) => g.says).join(" ");
