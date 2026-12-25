@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=15";
-import { registerActions } from "../site-actions.js?v=15";
+import { App, GuidedDemo } from "../script.js?v=16";
+import { registerActions } from "../site-actions.js?v=16";
 
 const actionsByName = () => {
   const found = {};
@@ -139,8 +139,12 @@ test("every step of the demo waits for the visitor to press", async () => {
   assert.ok(step, "the demo should keep one place that waits");
   assert.match(step[0], /new Promise/, "a step should not pass until it is pressed");
   assert.match(step[0], /Step \$\{GuidedDemo\.shown\} of \$\{GuidedDemo\.MAIN_STEPS\}/, "a visitor should see how much is left");
-  const waited = (code.match(/await GuidedDemo\.step\(/g) || []).length;
-  const shown = (code.match(/GuidedDemo\.stepNow\(/g) || []).length; // its definition carries no prefix
+  // Count inside the main run only: the worked example and the rare-condition run are
+  // separate runs with their own screens, not steps of this one.
+  const body = /async run\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(body, "the demo should keep one place that runs it");
+  const waited = (body[0].match(/await GuidedDemo\.step\(/g) || []).length;
+  const shown = (body[0].match(/GuidedDemo\.stepNow\(/g) || []).length;
   assert.equal(waited + shown, 4, "the main run should be the four steps the counter promises");
   assert.match(code, /MAIN_STEPS: 4/);
   // The one step that does not wait is the one that opens the approval card, so the
@@ -222,4 +226,34 @@ test("Run it again starts a new run even when the demo is waiting on a step", as
   const release = /release\(\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(release, "there should be one place that frees a waiting step");
   assert.match(release[0], /if \(waiting\) waiting\(\)/, "the waiting step should be let go");
+});
+
+test("the result line at the top says what this run showed, not every run since the page loaded", async () => {
+  // A second run added its studies to the first run's, so the line said it had read six
+  // studies and that one did not fit, over a step showing five that stated no rule.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const reset = /reset\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(reset, "the demo should keep one place that clears itself");
+  assert.match(reset[0], /App\.STATE\.prescreenTally = null/, "a new run should start the tally again");
+  assert.match(reset[0], /App\.prescreenedThisVisit = false/, "and should take the line off until it counts something");
+});
+
+test("a country with no rule-stating study is offered a worked example, not told to start over", async () => {
+  // Telling a visitor to change the country and run it again is sending them away
+  // from the one thing they came to see.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.match(code, /label: "Show a study that does state a rule"/, "the example should be one press away");
+  assert.match(code, /GuidedDemo\.lastRunHadRule \? \[\] :/, "and offered only when this run could not answer");
+  const example = /async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(example, "the example should be a run of its own");
+  // The page promises the only thing that leaves is what you approve on a card.
+  assert.match(example[0], /guardOutbound/, "its request should go through the guard");
+  assert.match(example[0], /await GuidedDemo\.askApproval\(request\)/, "and be approved on a card like the first");
+  assert.doesNotMatch(code, /Set the country to Netherlands/, "the old start-over instruction should be gone");
 });
