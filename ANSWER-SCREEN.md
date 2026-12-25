@@ -1,7 +1,7 @@
 # The answer screen: take it for your own agentic site
 
 One file, no dependencies, Apache-2.0:
-[`output-screen.js`](https://trijalgoel216-ai.github.io/biopassport-oawc/output-screen.js).
+[`output-screen.js`](https://trijalgoel216-ai.github.io/quietgene-oawc/output-screen.js).
 
 ## The problem it is for
 
@@ -37,7 +37,7 @@ four it was. A half-obeyed answer is still an obeyed one.
 ## Using it
 
 ```js
-import { createAnswerScreen } from "https://trijalgoel216-ai.github.io/biopassport-oawc/output-screen.js";
+import { createAnswerScreen } from "https://trijalgoel216-ai.github.io/quietgene-oawc/output-screen.js";
 
 const screen = createAnswerScreen({
   sources: ["example.org", "api.example.org"],   // hosts your answers may link to
@@ -106,7 +106,7 @@ would get past the two that read wording, and not the three that do not.
 ## Checks
 
 `tests/output-screen.test.mjs` in
-[the repository](https://github.com/trijalgoel216-ai/biopassport-oawc) holds 40 checks on
+[the repository](https://github.com/trijalgoel216-ai/quietgene-oawc) holds 40 checks on
 this file alone: each refusal, each ordinary answer that must still get through, every
 phrasing a record uses for its own subjects, and one site's vocabulary never changing
 another's. Run them with `node --test tests/output-screen.test.mjs`.

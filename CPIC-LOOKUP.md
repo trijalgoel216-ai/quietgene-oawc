@@ -10,7 +10,7 @@ Apache-2.0, served from this origin, no dependencies.
 ## The two ways in
 
 **As an agentic-web action.** The site declares `website_lookup_drug_gene_guidance` in
-[biopassport.network.json](biopassport.network.json), and gives it to the
+[quietgene.network.json](quietgene.network.json), and gives it to the
 `pgx_explainer` agent in [agent-manifest.json](agent-manifest.json). An agent on another
 site reaches it the way it reaches any website action of ours.
 
@@ -22,7 +22,7 @@ is no server for an MCP client to connect to.
 
 ```js
 import { cpicRule } from
-  "https://trijalgoel216-ai.github.io/biopassport-oawc/cpic.js";
+  "https://trijalgoel216-ai.github.io/quietgene-oawc/cpic.js";
 
 cpicRule("CYP2C19", "poor metabolizer", "clopidogrel");
 ```

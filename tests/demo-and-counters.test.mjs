@@ -86,7 +86,7 @@ test("the medicine partner being unreachable leaves the CPIC answer working", ()
 
 test("the agents are told what to say when a partner does not answer", async () => {
   const { readFileSync } = await import("node:fs");
-  const network = readFileSync(new URL("../biopassport.network.json", import.meta.url), "utf8");
+  const network = readFileSync(new URL("../quietgene.network.json", import.meta.url), "utf8");
   assert.match(network, /did not answer: say so/, "the agents must be told to say when a partner did not answer");
   assert.match(network, /Error from/, "and which answers mean that");
 });

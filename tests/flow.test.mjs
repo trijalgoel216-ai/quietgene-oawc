@@ -20,7 +20,7 @@ const { AgentNetwork } = await import("../runtime/kernel.js");
 const { buildToolTable, dispatchToolCall } = await import("../runtime/runner.js");
 
 const PAGE = "https://trijalgoel216-ai.github.io";
-const networkJson = JSON.parse(await readFile(new URL("../biopassport.network.json", import.meta.url), "utf8"));
+const networkJson = JSON.parse(await readFile(new URL("../quietgene.network.json", import.meta.url), "utf8"));
 const manifest = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
 
 function context() {

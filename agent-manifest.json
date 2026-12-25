@@ -4,7 +4,7 @@
     {
       "name": "biopassport",
       "front_man": "passport_coordinator",
-      "hocon": "./biopassport.network.json",
+      "hocon": "./quietgene.network.json",
       "description": "A private genomics vault: explains CPIC drug-gene guidance from your local markers and finds recruiting clinical trials via TrialRules, sending only a gene and a country after your consent.",
       "tags": [
         "agentified-website",

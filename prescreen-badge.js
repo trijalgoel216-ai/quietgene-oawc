@@ -2,7 +2,7 @@
 //
 //   <div data-prescreen-nct="NCT07627971"></div>
 //   <script type="module"
-//     src="https://trijalgoel216-ai.github.io/biopassport-oawc/prescreen-badge.js"></script>
+//     src="https://trijalgoel216-ai.github.io/quietgene-oawc/prescreen-badge.js"></script>
 //
 // The visitor answers about their own genetic report inside the badge. The comparison
 // runs in their browser and the answer is never sent anywhere, by this code or by the
