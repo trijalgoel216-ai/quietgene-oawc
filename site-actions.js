@@ -11,7 +11,15 @@ class SiteActions {
         properties: {},
         additionalProperties: false,
       },
-      execute: () => App.page.getState(),
+      execute: () => {
+        const answer = App.page.getState();
+        // Which fields went, never their contents: these lines are signed into the
+        // receipt, and a receipt is a file somebody may hand to a doctor.
+        const genes = (answer.markers || []).map((m) => m.gene).filter(Boolean);
+        const fields = [...new Set((answer.markers || []).flatMap((m) => Object.keys(m).filter((k) => k !== "gene" && m[k] != null)))];
+        const what = genes.length ? `${genes.length} marker${genes.length === 1 ? "" : "s"} (${genes.join(", ")}; fields: ${fields.join(", ")}) and settings` : "";
+        return App.recordModelRead("get_site_state", what, answer);
+      },
     });
 
     actions.register({
@@ -28,7 +36,12 @@ class SiteActions {
           phenotype: { type: "string", maxLength: 40, description: "Optional CPIC phenotype. Leave out to use the visitor's own marker." },
         },
       },
-      execute: (args) => App.page.lookupGuidance(args),
+      execute: (args) => {
+        const answer = App.page.lookupGuidance(args);
+        // The answer carries the visitor's own phenotype whenever it was read from their
+        // vault, so it leaves this browser with the rest of the answer.
+        return App.recordModelRead("lookup_drug_gene_guidance", answer?.phenotype && `${args.gene} phenotype and its CPIC line`, answer);
+      },
     });
 
     actions.register({
@@ -43,7 +56,11 @@ class SiteActions {
           prescreenCode: { type: "string", maxLength: 300, description: "TrialNode's prescreenCode for one study, copied exactly." },
         },
       },
-      execute: (args) => App.page.checkPrescreen(args.prescreenCode),
+      execute: (args) => {
+        const answer = App.page.checkPrescreen(args.prescreenCode);
+        const genes = (answer?.genes || []).map((g) => g.gene).join(", ");
+        return App.recordModelRead("check_prescreen", answer?.verdict && `${answer.nctId} ${answer.verdict.replace(/_/g, " ")}, read from ${genes || "no gene"}`, answer);
+      },
     });
 
     actions.register({

@@ -150,6 +150,16 @@ export class StubDocument {
   }
 
   /**
+   * Create a detached text node. Page code puts one between two buttons.
+   *
+   * :param text: The text it holds.
+   * :return: Something append can take.
+   */
+  createTextNode(text) {
+    return { nodeType: 3, textContent: String(text), tagName: "#text", children: [], style: {} };
+  }
+
+  /**
    * Accept document-level listeners from page code.
    *
    * :param name: The event name.
