@@ -173,6 +173,10 @@ export function impactLine(tally) {
   const noRule = Number(tally?.noRule || 0);
   const open = total - ruledOut - fits - noRule;
   const studies = total === 1 ? "1 study" : `${total} studies`;
+  if (noRule === total) {
+    const none = total === 1 ? "The one study read here states no gene rule at all" : `All ${total} studies read here state no gene rule at all`;
+    return `${none}, so your result neither includes nor excludes you. The study team still decides who joins.`;
+  }
   const head = `Read in this browser against your own result: the gene rules of ${studies}, written by the studies themselves.`;
   const parts = [];
   if (ruledOut) parts.push(`your result does not fit ${ruledOut === total ? (total === 1 ? "it" : "any of them") : ruledOut}`);

@@ -136,6 +136,9 @@
     .deep > summary:hover { background: #e2e8f0; }
     .deep[open] > summary { margin-bottom: 8px; }
     .fineprint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #64748b; }
+    .navdeep { display: inline-block; }
+    .navdeep > summary { cursor: pointer; }
+    .navdeep > a { display: block; margin: 4px 0 0 14px; }
     .lede-gets { margin: 8px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.5; color: #334155; }
     .lede-gets li { margin: 0 0 4px; }
     .lede { margin: 0; font-size: 15px; color: #334155; line-height: 1.6; max-width: 72ch; }
@@ -166,25 +169,27 @@
     <header>
       <nav class="sitenav" aria-label="Sections of this page">
         <span class="nav-brand">QuietGene</span>
-        <a href="#boundary-h">What has left this browser</a>
-        <a href="#chain-h">Check the log</a>
-        <a href="#partner-h">Check the partner</a>
-        <a href="#security-h">Security tests</a>
-        <a href="#conf-h">Conformance</a>
+        <details class="navdeep"><summary>For judges and developers</summary>
+          <a href="#boundary-h">What has left this browser</a>
+          <a href="#chain-h">Check the log</a>
+          <a href="#partner-h">Check the partner</a>
+          <a href="#security-h">Security tests</a>
+          <a href="#conf-h">Conformance</a>
+        </details>
         <a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">Source</a>
       </nav>
       <h1>Find clinical trials that match your DNA, without giving your DNA away</h1>
-      <p class="lede">QuietGene keeps your results quiet, not your genes. In about a minute you get:</p>
+      <p class="lede">In about a minute, from a made-up result or your own DNA file, you get:</p>
       <ul class="lede-gets">
         <li>what your result means for a medicine, in the guideline's own words;</li>
         <li>trials recruiting right now for that gene, in your country;</li>
         <li>whether one trial's own gene rule fits your result;</li>
         <li>a one-page sheet for your doctor, with no name on it.</li>
       </ul>
-      <p class="fineprint">It reads two genes: one that changes how a common heart medicine works for you (CYP2C19), and one that changes a cholesterol medicine (SLCO1B1).</p>
       <details class="deep"><summary>Where the words and the trials come from</summary><p class="fineprint">CYP2C19 also changes how some antidepressants work for you. The guideline quoted is CPIC, the one hospitals use, and every line links to it. Trials are read live from ClinicalTrials.gov, the public register. It runs on a made-up result, or on your own 23andMe or AncestryDNA file.</p></details>
       <p style="margin: 14px 0 6px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:10px 18px;">Run the 60-second demo (no AI key needed)</button></p>
-      <p class="lede" style="font-size:14px;">Your DNA file is read here and never sent. A trial site gets only a gene name and a country, after you approve each request. If you connect your own AI key, the markers go to your AI provider too.</p>
+      <p class="lede" style="font-size:14px;">Your DNA file is read here and never sent. A trial site is told only a gene name and a country, after you say yes each time.</p>
+      <p class="fineprint">The name means your results stay quiet, not your genes. It reads two genes: one that changes how a common heart medicine works for you (CYP2C19), and one that changes a cholesterol medicine (SLCO1B1). If you connect your own AI key, your results go to your AI provider too.</p>
       <p class="demo-note"><span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span></p>
       <details class="deep"><summary>Four numbers about this page</summary><div class="counters" id="counters" aria-label="What this page has done so far"></div></details>
       <p class="impact-line" id="impact-line" aria-live="polite" hidden></p>
@@ -193,13 +198,13 @@
         <p style="margin: 8px 0 0; font-size: 13px; color: #475569;">Fewer than a third of clinical trials reach their recruitment target (31%, <a href="https://pubmed.ncbi.nlm.nih.gov/16603070/" target="_blank" rel="noopener">McDonald et al., Trials 2006</a>). Millions of people already hold a DNA test result that could match them to a study, but genetic data can never be changed once it leaks. QuietGene lets them be matched without giving it away. The need is not even: 57% of 44,396 British South Asians in the Genes &amp; Health study are CYP2C19 intermediate or poor metabolizers, the results that change clopidogrel advice (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10550831/" target="_blank" rel="noopener">Magavern et al., JACC: Advances 2023</a>).</p>
         <p style="margin: 8px 0 0; font-size: 13px; color: #475569;">Your name, your sharing token and your raw DNA file stay in this browser and go to no one. Your AI key stays here too and goes to one place only, your own AI provider, to sign in to it. <a href="https://trialrules-oawc.github.io/" target="_blank" rel="noopener">TrialRules</a>, the partner trial-search site, receives only a gene name and a country. With an AI key connected, the markers the assistant reads go to your own AI provider under your own account.</p>
       </details>
-      <div class="top-row hdr-controls">
+      <details class="deep"><summary>Start again, or see what the trial site received</summary><div class="top-row hdr-controls">
         <span class="persona" role="group" aria-label="View as">
           <button type="button" id="view-patient" aria-pressed="true">Patient view</button>
           <button type="button" id="view-coordinator" aria-pressed="false">Trial coordinator view</button>
         </span>
         <button type="button" id="reset-demo-btn" class="btn-reset">Start the demo again</button>
-      </div>
+      </div></details>
     </header>
 
     <details class="deep"><summary>See what has left this browser, and what has not</summary>
@@ -229,9 +234,9 @@
           <span id="busy-badge" style="display:none; font-size:12px; font-weight:700; color:#b45309; background:#fef3c7; padding:2px 9px; border-radius:999px;">⏳ Agent running — wait for reply</span>
         </div>
         <section class="control-box patient-only">
-          <strong style="font-size:14px;">No AI key? Try the guided demo</strong>
+          <strong style="font-size:14px;">The demo runs here, with no AI key</strong>
           <details class="deep"><summary>What the demo runs</summary><p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval, a live ClinicalTrials.gov search and a pre-screen of each study's own gene rules against your result, in this browser. No AI model is used. For the AI assistant below, add a key.</p></details>
-          <button type="button" id="guided-demo-btn" class="btn-primary">Run guided demo</button>
+          <button type="button" id="guided-demo-btn" class="btn-reset" style="font-size:13px;">Run it again</button>
           <ol id="guided-log" class="demo-log" role="log" aria-live="polite"></ol>
           <div id="guided-approve" style="display:none; margin-top:8px;"></div>
         </section>
@@ -357,7 +362,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
             <li><a href=".well-known/quietgene-agent.json">.well-known/quietgene-agent.json</a> and <a href=".well-known/quietgene.json">.well-known/quietgene.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 251 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 253 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section></details>

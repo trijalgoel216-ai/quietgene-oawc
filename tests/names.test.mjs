@@ -8,7 +8,7 @@ const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf
 
 test("the page says what stays quiet, because a quiet gene means something else in genetics", () => {
   const page = read("index.html");
-  assert.match(page, /keeps your results quiet, not your genes/);
+  assert.match(page, /your results stay quiet, not your genes/);
 });
 
 test("no old name is left where a person reads one", () => {

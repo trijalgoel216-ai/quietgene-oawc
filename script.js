@@ -778,6 +778,10 @@ export class App {
           else if (result.verdict === "cannot_tell") tally.cannotTell += 1;
         }
         App.STATE.prescreenTally = tally;
+        // The result line speaks about this visit. A tally restored from this browser's
+        // storage is a true record, but it should not put a result in front of someone
+        // who has just arrived and pressed nothing.
+        App.prescreenedThisVisit = true;
         // Kept for this visit only, so the answer screen can hold the assistant's words
         // against what the code worked out for the same study.
         App.answerScreen.record(result.nctId, result.verdict);
@@ -1076,7 +1080,7 @@ export class App {
     if (typeof document === "undefined") return;
     renderBoundaryMap(document, App.STATE.sentLog, App.keyConnected, App.STATE.sentCount);
     renderCounters(document, App.STATE, App.STATE.markers, App.keyConnected);
-    renderImpact(document, App.STATE.prescreenTally);
+    renderImpact(document, App.prescreenedThisVisit ? App.STATE.prescreenTally : null);
     App.renderPartnerTrust();
     App.renderLogChain();
 
