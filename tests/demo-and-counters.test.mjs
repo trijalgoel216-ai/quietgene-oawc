@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=10";
-import { registerActions } from "../site-actions.js?v=10";
+import { App, GuidedDemo } from "../script.js?v=11";
+import { registerActions } from "../site-actions.js?v=11";
 
 const actionsByName = () => {
   const found = {};
@@ -165,4 +165,17 @@ test("a study that states no gene rule does not claim one is quoted", async () =
   assert.ok(sentence, "the demo should still say how long the criteria are");
   assert.match(sentence[0], /quote \?/, "what it says next should depend on whether a rule was quoted");
   assert.match(sentence[0], /states no rule about a gene result at all/);
+});
+
+test("no step of the demo is a closed grey bar with nothing beside it", async () => {
+  // A step whose whole content was one collapsed fold read as a step that said
+  // nothing, which is the opposite of what showing one step at a time is for.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  for (const m of code.matchAll(/await GuidedDemo\.step\(`([^`]*)/g)) {
+    assert.doesNotMatch(m[1], /^<details/, "a step should say something before it offers a fold");
+  }
+  assert.match(code, /This page refuses the other way round/, "the step about the guard should say so in a sentence");
 });

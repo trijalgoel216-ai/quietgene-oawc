@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=10";
-import { renderBoundaryMap } from "./boundary-map.js?v=10";
-import { renderCounters, renderImpact } from "./counters.js?v=10";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=10";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=10";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=10";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=10";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=11";
+import { renderBoundaryMap } from "./boundary-map.js?v=11";
+import { renderCounters, renderImpact } from "./counters.js?v=11";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=11";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=11";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=11";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=11";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1373,7 +1373,7 @@ export const GuidedDemo = {
       // browser, that names no other site.
       const resultSide = GuidedDemo.resultSideRequest(state);
       const refused = EgressGuard.check(resultSide, "trialrules-oawc.github.io", App.STATE);
-      await GuidedDemo.step(`<details class="deep"><summary>Why a site that matched on its own servers would need your whole result</summary><b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.</details>`);
+      await GuidedDemo.step(`<b>This page refuses the other way round.</b> A trial site that matched on its own servers would need your whole result, and a request carrying it would not get past this page\u2019s guard.<details class="deep"><summary>Why a site that matched on its own servers would need your whole result</summary>a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.</details>`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {
         GuidedDemo.log("You declined. Nothing left this browser.");
@@ -1419,7 +1419,7 @@ export const GuidedDemo = {
       // itself before learning what it does for them. The rare-condition run is a second
       // thing to see, not a seventh paragraph to scroll past, so it waits to be asked for.
       GuidedDemo.finish(
-        `<b>That is the whole demo.</b> Your result never left this browser. The only thing sent was a gene name and a country, after you pressed Approve. ${GuidedDemo.NEXT_STEP}`,
+        `<b>That is the whole demo.</b> Your result never left this browser. The only thing sent was a gene name and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
         [
           { label: "Also try a rare condition", run: () => GuidedDemo.rareDiseaseRun() },
           { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
