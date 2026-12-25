@@ -381,6 +381,12 @@ export class App {
     return App.logQueue;
   }
 
+  /** The last two characters of a token, which name it to a person without being it. */
+  static tokenTail(token) {
+    const value = String(token || "");
+    return value ? value.slice(-2) : "";
+  }
+
   static logAudit(message) {
     return App.writeLine("auditLog", message, 4);
   }
@@ -775,6 +781,11 @@ export class App {
     addMarker(gene, genotype, phenotype) {
       if (!gene || !genotype || !phenotype) return;
       App.STATE.markers.forEach((m) => { m.isNew = false; });
+      // One result per gene. A second result for the same gene replaces the first, so the
+      // doctor sheet cannot carry two opposite rows for one gene.
+      const symbol = gene.trim().toUpperCase();
+      const replaced = App.STATE.markers.some((m) => String(m.gene).toUpperCase() === symbol);
+      App.STATE.markers = App.STATE.markers.filter((m) => String(m.gene).toUpperCase() !== symbol);
       App.STATE.markers.unshift({
         gene: gene.trim(),
         genotype: genotype.trim(),
@@ -782,8 +793,12 @@ export class App {
         isNew: true,
       });
       App.STATE.version += 1;
-      App.logAudit(`Added local marker ${gene.trim()} (${genotype.trim()}) to vault (v${App.STATE.version}).`);
-      App.showFeedback(`Added ${gene.trim()} (${genotype.trim()}) to your local vault.`);
+      App.logAudit(`Added a ${gene.trim()} result to the vault in this browser (v${App.STATE.version}).`);
+      App.showFeedback(
+        replaced
+          ? `Replaced your ${gene.trim()} result with ${genotype.trim()} in your local vault.`
+          : `Added ${gene.trim()} (${genotype.trim()}) to your local vault.`,
+      );
     },
 
     // A result from a genetic report: which gene, what the report calls it, and the
@@ -813,13 +828,21 @@ export class App {
       const removed = App.STATE.markers.splice(index, 1)[0];
       if (!removed) return;
       App.STATE.version += 1;
-      App.logAudit(`Removed local marker ${removed.gene} (v${App.STATE.version}).`);
+      App.logAudit(`Removed the ${removed.gene} result from the vault (v${App.STATE.version}).`);
       App.showFeedback(`Removed ${removed.gene} from your local vault.`);
     },
 
     setShareScope(enabled) {
       if (typeof enabled !== "boolean") {
         return { ok: false, reason: "enabled must be true or false." };
+      }
+      // This action narrows what may leave. Widening it is resumeSharing, which the
+      // visitor confirms in a dialog, so no wording in a chat can switch sharing on.
+      if (enabled) {
+        return {
+          ok: false,
+          reason: "This action can only pause sharing. Turning sharing back on is website_resume_sharing, which asks the visitor to confirm.",
+        };
       }
       if (!App.STATE.activeShareToken && enabled) {
         App.showFeedback("Token was permanently revoked. Click 'Issue Scoped Token' to create a new token.");
@@ -848,8 +871,21 @@ export class App {
       App.STATE.activeShareToken = newToken;
       App.STATE.shareAnonymizedMarkers = true;
       App.STATE.version += 1;
-      App.logAudit(`Issued new scoped research token ${newToken} (v${App.STATE.version}).`);
+      App.logAudit(`Issued a new scoped research token, ending in ${App.tokenTail(newToken)} (v${App.STATE.version}).`);
       App.showFeedback(`Issued new scoped token ${newToken} — Anonymized Sharing is ON.`);
+    },
+
+    // Only reached after the visitor presses the dialog's confirm button.
+    resumeSharing() {
+      if (!App.STATE.activeShareToken) {
+        return { ok: false, reason: "Sharing token was permanently revoked. Issue a new scoped token first." };
+      }
+      App.STATE.shareAnonymizedMarkers = true;
+      App.STATE.version += 1;
+      App.logAudit(`Sharing turned back on by the visitor (v${App.STATE.version}).`);
+      App.showFeedback("Sharing is on. A gene name and a country can go to the partner site after you approve each request.");
+      App.render();
+      return { ok: true, sharingEnabled: true, version: App.STATE.version };
     },
 
     checkRevoke(args) {
@@ -880,12 +916,15 @@ export class App {
       App.STATE.version += 1;
       App.STATE.lastOutboundPredicate = "BLOCKED (Token Irreversibly Revoked)";
       App.logAudit(
-        `IRREVERSIBLE REVOKE confirmed by user — Token ${revoked} invalidated (v${App.STATE.version}).`
+        `IRREVERSIBLE REVOKE confirmed by user — the active token, ending in ${App.tokenTail(revoked)}, was invalidated (v${App.STATE.version}).`
       );
       App.showFeedback(`Token ${revoked} permanently revoked. Click 'Issue Scoped Token' to rotate a fresh token.`);
+      // The token's value stays in this browser. Only whether a token is active ever
+      // leaves, and an answer goes to the visitor's own AI provider, so the value is
+      // named by its last two characters and never returned.
       return {
         ok: true,
-        revokedToken: revoked,
+        revokedTokenEndsIn: App.tokenTail(revoked),
         version: App.STATE.version,
         status: "Irreversibly revoked all external research tokens.",
       };
@@ -899,7 +938,9 @@ export class App {
         timestamp: new Date().toISOString(),
         stateVersion: App.STATE.version,
         sharingEnabled: App.STATE.shareAnonymizedMarkers,
-        tokenStatus: App.STATE.activeShareToken ? "ACTIVE (withheld locally)" : "REVOKED",
+        tokenStatus: App.STATE.activeShareToken ? "ACTIVE (its value stays in this browser)" : "REVOKED",
+        // The names of the fields this browser keeps back, never their contents. A
+        // receipt is a file a visitor may hand to a doctor or attach to an email.
         privateFieldsKeptLocal: ["privateFullName", "patientAlias", "activeShareToken", "llmApiKey"],
         allowedCrossOriginFields: ["geneSymbol", "country"],
         lastOutboundRequest: App.STATE.lastOutboundPredicate,
@@ -944,10 +985,23 @@ export class App {
     },
 
     resetDemo() {
-      App.STATE = defaultState();
+      // What this browser really sent is not demo data, so it survives the reset: the
+      // page says the picture is drawn from what has really been sent on this device.
+      const sent = { sentLog: App.STATE.sentLog, sentCount: App.STATE.sentCount, lastOutboundPredicate: App.STATE.lastOutboundPredicate };
+      // A token the visitor revoked for good does not come back. The demo starts again
+      // with a new one, so "permanently revoked" means what it says.
+      const wasRevoked = !App.STATE.activeShareToken;
+      App.STATE = { ...defaultState(), ...sent };
+      if (wasRevoked) {
+        App.STATE.activeShareToken = `TOK-BIO-2026-${String(Math.floor(Math.random() * 900) + 100)}`;
+      }
       App.saveState();
       App.render();
-      App.showFeedback("Demo vault reset to default state (Token TOK-BIO-2026-994 active, Sharing ON).");
+      App.showFeedback(
+        wasRevoked
+          ? `Demo vault reset. The revoked token did not come back; a new one ending in ${App.tokenTail(App.STATE.activeShareToken)} is active. What this page has sent is still listed below.`
+          : "Demo vault reset. What this page has sent is still listed below.",
+      );
     },
   };
 

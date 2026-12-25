@@ -27,6 +27,12 @@ export class AssistantMount {
    * leave this empty.
    */
     static DIALOGS = {
+    resume_sharing: {
+      title: "Turn anonymized sharing back on?",
+      sentence: "A gene name and a country will be able to go to the partner trial site again, after you approve each request.",
+      confirm: "Turn sharing on",
+      decline: "Keep it paused",
+    },
     revoke_passport_access: {
       title: "Permanently revoke your BioPassport sharing token?",
       sentence: "This will invalidate your active research sharing token and pause anonymized trial matching.",
