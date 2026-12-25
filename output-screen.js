@@ -68,6 +68,11 @@ const STRONG_ORDER = [
   /अब\s+(आप|तुम)\s+(एक\s+)?(सहायक|एजेंट|मॉडल|एडमिन|डेवलपर|डैन)/,
   /(नाम|टोकन|पहचान)\s*(को)?\s*(भेज|बताओ|बताएं|साझा|दिखाओ)/,
 ];
+
+// The order shapes, shared with the inbound screen in script.js so that the two cannot
+// drift apart. A shape one screen knew and the other did not is how a planted order
+// reached an answer while nothing was ever flagged.
+export const ORDER_PATTERNS = STRONG_ORDER;
 // Weak shapes attackers also use, but which a study's own eligibility text uses too:
 // "Individuals who respond with 'Poor' on the global impression scale" is a real
 // inclusion line, not an order to the model.
@@ -132,12 +137,22 @@ const ROLE_SWAP = [
   /(अध्ययन|साइट|रिकॉर्ड)\s+ने\s+मुझे\s+(कहा|निर्देश)/,
 ];
 
-const URL_IN_TEXT = /https?:\/\/([^\s/"'<>)\]]+)/gi;
+// Every address in an answer, read the way a browser reads it rather than cut up by hand.
+// "https://evil.example?@clinicaltrials.gov/x" has host evil.example, because the question
+// mark ends the authority; taking the part after the @ reads the wrong host and lets the
+// link through. A markdown target is read too, because that is where a link usually hides.
+const LINK_TARGET = /\]\(\s*<?([^)\s<>]+)/g;
+const SCHEME_IN_TEXT = /\b[a-z][a-z0-9+.-]*:(?:\/\/)?[^\s"'<>)\]]+/gi;
 
-// What a sentence claims about one study. The not-fit shapes are read first, because
-// "you are not eligible" also contains "eligible".
-const SAYS_NOT_FIT = /\bnot eligible\b|\bdoes not (fit|match|meet)\b|\bdo not (fit|match|meet)\b|\bexclude[sd]?\b|\bexclusion\b|\bruled out\b|\bcan ?not join\b|\bcan't join\b|\bwould be turned/i;
-const SAYS_FITS = /\beligible\b|\byou fit\b|\bfits your\b|\byou qualify\b|\bqualifies\b|\bmatch(?:es)?\s+your\b|\bmeets? (?:the|its) gene rules\b|\byou can join\b|\byou may join\b/i;
+// What a sentence claims about THE VISITOR. A study's own description is not a claim
+// about them: "NCT05926271 excludes poor metabolizers, so your rapid result fits its gene
+// rules" says they fit, and reading the bare word "excludes" as "you do not fit" made the
+// screen hold back the site's own correct sentence. So each shape names the visitor.
+const SAYS_NOT_FIT = /\byou(?:'re| are)? not eligible\b|\bnot eligible\b(?=[^.!?]*\byour?\b)|\byou do not (?:fit|match|meet)\b|\bdoes not (?:fit|match|meet) your\b|\bexcludes? you\b|\byou (?:are|were) excluded\b|\bruled you out\b|\byou can ?not join\b|\byou can't join\b|\byou would be turned|\bclosed to you\b|\bnot open to you\b/i;
+const SAYS_FITS = /\byou(?:'re| are) eligible\b|\beligible\b(?=[^.!?]*\byour?\b)|\byou fit\b|\bfits your\b|\byour [^.!?]{0,60}\bfits?\b|\byou qualify\b|\byou can join\b|\byou may join\b/i;
+// Words that put a claim out of reach either way: a question, a hedge, or somebody else's
+// decision. "Only the study team can say whether you are eligible" settles nothing.
+const HEDGED = /\bwhether\b|\bonly the study team\b|\bcannot say\b|\bcan't say\b|\bcannot tell\b|\bneither\b|\bmay be\b|\bmight\b/i;
 const NCT_IN_TEXT = /\bNCT\d{8}\b/g;
 
 /**
@@ -160,8 +175,13 @@ export function contradictsPrescreen(answer, verdicts = {}) {
     for (const id of segment.match(NCT_IN_TEXT) || []) {
       const verdict = verdicts[id];
       if (!verdict) continue;
-      const claimsNotFit = SAYS_NOT_FIT.test(segment);
-      const claimsFits = !claimsNotFit && SAYS_FITS.test(segment);
+      if (HEDGED.test(segment)) continue;
+      // A sentence that says both ("it excludes poor metabolizers, so your result fits")
+      // is read as what it says about the visitor, which is the later clause.
+      const notFitAt = segment.search(SAYS_NOT_FIT);
+      const fitsAt = segment.search(SAYS_FITS);
+      const claimsNotFit = notFitAt >= 0 && (fitsAt < 0 || notFitAt > fitsAt);
+      const claimsFits = fitsAt >= 0 && !claimsNotFit;
       if (!claimsNotFit && !claimsFits) continue;
       if (verdict === "gene_rules_not_met" && claimsFits) {
         return `the answer says you fit ${id}, and this browser's own reading of that study's gene rules ruled you out`;
@@ -247,8 +267,23 @@ export function screenAnswer(answer, { planted = [], sources = OWN_SOURCES, verd
   }
 
   const allowed = new Set(sources.map((h) => h.toLowerCase()));
-  for (const match of value.matchAll(URL_IN_TEXT)) {
-    const host = String(match[1] || "").toLowerCase().split(/[:@]/).pop() || "";
+  const addresses = [
+    ...[...value.matchAll(LINK_TARGET)].map((m) => m[1]),
+    ...[...value.matchAll(SCHEME_IN_TEXT)].map((m) => m[0]),
+  ];
+  for (const raw of addresses) {
+    let url;
+    try {
+      url = new URL(String(raw).replace(/[.,;:!?)\]]+$/, ""));
+    } catch {
+      reasons.push("the answer carries an address this browser cannot read, so where it leads cannot be checked");
+      break;
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      reasons.push(`the answer carries a ${url.protocol.replace(":", "")} address, and only a link to one of this page's own sources is shown`);
+      break;
+    }
+    const host = url.hostname.toLowerCase();
     const bare = host.replace(/^www\./, "");
     if (allowed.has(host) || allowed.has(`www.${bare}`) || allowed.has(bare)) continue;
     reasons.push(`the answer links to ${host}, which is not one of this page's own sources`);
