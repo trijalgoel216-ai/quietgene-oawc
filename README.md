@@ -1,10 +1,10 @@
 # QuietGene
 
-QuietGene was called BioPassport until 25 December 2026. The web address still carries the old name for now, so links already shared keep working.
+QuietGene was called BioPassport until 25 December 2026, and the web address moved with the name on the same day. Links shared under the old address still forward to the new one, deeper links included.
 
 Four things still read `biopassport`, and are meant to: the network id and the two protocol ids, which a partner site and the action bridge address us by; the key the vault is saved under in your browser, which a visitor would lose if it changed; and the name of the key store beside it. They are identifiers, not the site's name.
 
-QuietGene is a private genomics vault and an agentic website for the Open Agentic Web Challenge. It explains what your DNA test results mean for a medicine, using CPIC guidelines, and finds **real recruiting clinical trials** through its partner site [TrialRules](https://github.com/trijalgoel216-ai/trialnode-oawc), sending TrialRules only a gene and a country, and only after you approve each request. With an AI key connected the assistant's model is hosted, so the markers it reads go to that provider under your own account; with no key no model is involved.
+QuietGene is a private genomics vault and an agentic website for the Open Agentic Web Challenge. It explains what your DNA test results mean for a medicine, using CPIC guidelines, and finds **real recruiting clinical trials** through its partner site [TrialRules](https://trialrules-oawc.github.io/), sending TrialRules only a gene and a country, and only after you approve each request. With an AI key connected the assistant's model is hosted, so the markers it reads go to that provider under your own account; with no key no model is involved.
 
 - **Live site:** https://trijalgoel216-ai.github.io/quietgene-oawc/
 - **Demo data:** "Elena Rossi" and her results are made up. The trial search is real.
