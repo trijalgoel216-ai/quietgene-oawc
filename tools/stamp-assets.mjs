@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ASSET_VERSION = "9";
+export const ASSET_VERSION = "10";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const ourFiles = readdirSync(root).filter((f) => f.endsWith(".js"));
