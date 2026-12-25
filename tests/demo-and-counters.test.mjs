@@ -205,7 +205,9 @@ test("the last step reads a study that can actually answer, when there is one", 
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
   const fn = /readingStep\(items, country[^)]*\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(fn, "the demo should keep one place that builds the last step");
-  assert.match(fn[0], /rules\.length\) \{ readings\.unshift\(html\)/, "a study with a rule should be read first");
+  // The block grew when the slip candidate was recorded inside it, so what is held is
+  // that a study with a rule is still the one put first, not how the lines are laid out.
+  assert.match(fn[0], /rules\.length\) \{\s*readings\.unshift\(html\)/, "a study with a rule should be read first");
   assert.match(fn[0], /states a gene rule, so it can be answered/, "it should say when one can be answered");
   assert.match(fn[0], /states a gene rule,<\/b> `/, "and say plainly when none can");
   assert.match(fn[0], /registry\\u2019s own wording, not a limit of this page/, "the honest case should not read as a failure of the page");
@@ -255,7 +257,9 @@ test("a country with no rule-stating study is offered a worked example, not told
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
   assert.match(code, /label: "Show me an example from another country"/, "the example should be one press away");
-  assert.match(code, /GuidedDemo\.lastRunHadRule \? \[\] :/, "and offered only when this run could not answer");
+  // The true branch now carries the referral slip, which is offered only when a study
+  // could be answered, so the example and the slip are never on screen together.
+  assert.match(code, /GuidedDemo\.lastRunHadRule \? (?:\[\]|slipButton) :/, "and offered only when this run could not answer");
   const example = /async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(example, "the example should be a run of its own");
   // The page promises the only thing that leaves is what you approve on a card.
@@ -272,7 +276,7 @@ test("the step that promises a button under it has one", async () => {
   assert.match(code, /The blue button under this step reads a study that does state one/,
     "step four should say where the worked example is");
   const body = /async run\(\) \{[\s\S]*?\n  \},/.exec(code)[0];
-  assert.match(body, /await GuidedDemo\.step\(reading, GuidedDemo\.lastRunHadRule \? \[\] : \[/,
+  assert.match(body, /await GuidedDemo\.step\(reading, GuidedDemo\.lastRunHadRule \? (?:\[\]|slipButton) : \[/,
     "and the button should sit on that step, not on the screen after it");
   assert.match(code, /step\(html, extra = \[\]\)/, "so a step has to be able to carry one");
 });

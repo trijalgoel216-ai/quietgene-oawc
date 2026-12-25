@@ -1,4 +1,6 @@
-import { keyPair, KEY_STORE } from "./browser-key.js?v=25";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=25";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=25";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, LIMITS } from "./referral-slip.js?v=25";
 import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=25";
 import { renderBoundaryMap } from "./boundary-map.js?v=25";
 import { renderCounters, renderImpact } from "./counters.js?v=25";
@@ -1364,6 +1366,9 @@ export const GuidedDemo = {
   readingStep(items, country, oneOnly = false) {
     const readings = [];
     GuidedDemo.lastRunHadRule = false;
+    // The study a referral slip could be made from, set again on every run so a slip is
+    // never offered for a study the visitor is no longer looking at.
+    GuidedDemo.slipCandidate = null;
     let decisive = 0;
     for (const t of items) {
       const check = App.page.checkPrescreen(t.rules.prescreenCode);
@@ -1381,7 +1386,13 @@ export const GuidedDemo = {
         + `${quote ? ` The study ${quote}.` : ""}${toRead} `
         + `<a href="https://clinicaltrials.gov/study/${escapeHtml(t.id)}#participation-criteria" target="_blank" rel="noopener">Who can join</a>`
         + `</details>`;
-      if (rules.length) { readings.unshift(html); decisive += 1; } else { readings.push(html); }
+      if (rules.length) {
+        readings.unshift(html);
+        decisive += 1;
+        if (!GuidedDemo.slipCandidate && canMakeSlip(check).can) {
+          GuidedDemo.slipCandidate = { study: t.id, gene: rules[0].gene, check };
+        }
+      } else { readings.push(html); }
     }
     if (!readings.length) return `<b>None of these studies could be read.</b> The registry\u2019s own answer is above.`;
     GuidedDemo.lastRunHadRule = decisive > 0;
@@ -1397,6 +1408,70 @@ export const GuidedDemo = {
       ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
       : "";
     return lead + readings[0] + rest;
+  },
+
+  /** The five limits, written out once for every screen that shows the slip. */
+  limitsFold() {
+    return `<details class="deep"><summary>What two approvals do not prove</summary><ul>`
+      + LIMITS.map((line) => `<li>${escapeHtml(line)}</li>`).join("")
+      + `</ul></details>`;
+  },
+
+  /**
+   * Make the referral slip for the study just read, and hand it to the second person.
+   *
+   * Everything else this page sends out is a gene name and a country. The slip is the one
+   * thing that leaves with a result in it, so it is the one thing that carries two
+   * signatures. It is built here, signed with this browser's key, and then it stops: the
+   * link is handed to the visitor, and nothing sends it anywhere.
+   */
+  async slipStep() {
+    const myId = ++GuidedDemo.runId;
+    const stale = () => GuidedDemo.runId !== myId;
+    GuidedDemo.reset();
+    GuidedDemo.counting = false;
+    const candidate = GuidedDemo.slipCandidate;
+    if (!candidate) {
+      GuidedDemo.finish(`<b>There is no study here to make a slip for.</b> Run the demo again and read a study that states a gene rule.`, []);
+      return;
+    }
+    const allowed = canMakeSlip(candidate.check);
+    if (!allowed.can) {
+      GuidedDemo.finish(`<b>No slip for ${escapeHtml(candidate.study)}.</b> ${escapeHtml(allowed.because)}`, []);
+      return;
+    }
+    const bytes = new Uint8Array(4);
+    (window.crypto || globalThis.crypto).getRandomValues(bytes);
+    const slip = buildSlip({
+      study: candidate.study,
+      gene: candidate.gene,
+      verdict: candidate.check.verdict,
+      at: new Date().toISOString(),
+      id: `slip-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`,
+    });
+    let first;
+    try {
+      first = await approve(slip, "first", await keyPair(), (window.crypto || globalThis.crypto).subtle);
+    } catch (error) {
+      GuidedDemo.finish(`<b>This browser could not sign the slip.</b> ${escapeHtml(error.message)}`, []);
+      return;
+    }
+    if (stale()) return;
+    const link = new URL("cosign.html", location.href);
+    link.hash = toFragment(pack(slip, [first]));
+    App.logAudit(`Referral slip ${slip.slipId} signed as the first of two (key ${first.keyFingerprint}).`);
+    GuidedDemo.finish(
+      `<b>Your slip is ready, and it is not finished.</b> It says you ${escapeHtml(slip.saysOfTheHolder)}, and nothing else. `
+      + `Your result is not on it.`
+      + `<p>${escapeHtml(whyTwo(slip))}</p>`
+      + `<p>Open this on the other person\u2019s phone, not on this one. This browser holds the key that signed first, `
+      + `and the same key cannot approve twice, so their page would turn it down.</p>`
+      + `<p><a class="btn-primary" style="display:inline-block;padding:10px 18px;border-radius:8px;text-decoration:none;color:#fff;background:#1d4ed8" `
+      + `href="${escapeHtml(link.href)}">The second person\u2019s page</a></p>`
+      + `<p>Nothing has been sent. The slip travels in the part of that address after the #, which no browser sends to a server.</p>`
+      + GuidedDemo.limitsFold(),
+      [],
+    );
   },
 
   /** Show a step, then wait for the visitor to press Next. */
@@ -1567,14 +1642,19 @@ export const GuidedDemo = {
       // sees "no rule stated" never watches this page do the thing it is for.
       if (stale()) return;
       const reading = GuidedDemo.readingStep(trials.items, state.searchCountry);
-      await GuidedDemo.step(reading, GuidedDemo.lastRunHadRule ? [] : [
+      // The slip is the one thing this page makes that leaves with a result in it, so it
+      // is offered on the step where the result has just been read and nowhere earlier.
+      const slipButton = GuidedDemo.slipCandidate
+        ? [{ label: "Make a referral slip", primary: true, run: () => GuidedDemo.slipStep() }]
+        : [];
+      await GuidedDemo.step(reading, GuidedDemo.lastRunHadRule ? slipButton : [
         { label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() },
       ]);
       GuidedDemo.finish(
         `<b>That is the whole demo.</b> ${own ? "Your" : "The"} result never left this browser. The only thing sent was a gene name `
         + `and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
         [
-          ...(GuidedDemo.lastRunHadRule ? [] : [{ label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() }]),
+          ...(GuidedDemo.lastRunHadRule ? slipButton : [{ label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() }]),
           { label: "Also try a rare condition", run: () => GuidedDemo.rareDiseaseRun() },
           { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
         ],
@@ -1996,4 +2076,74 @@ if (typeof document !== "undefined") {
   });
 }
 
+/**
+ * Show a slip that came back with its second approval.
+ *
+ * The second person's page hands the finished slip back in the part of the address after
+ * the #, so it arrives the same way it left: through the visitor, not through a server.
+ * Everything here is checked again in this browser rather than taken on trust, because
+ * the person who signed second had no reason to trust this one either.
+ */
+async function showCoSignedSlip() {
+  // The suite imports this file with a stubbed document and no address bar at all, so
+  // there is nothing to read and nothing to draw. Asking first is cheaper than leaving an
+  // unhandled rejection behind every test that imports this module.
+  if (typeof location === "undefined" || typeof document === "undefined") return;
+  const hash = (location.hash || "").replace(/^#/, "");
+  if (!hash.startsWith("cosigned=")) return;
+  const panel = document.querySelector("#slip-done");
+  const status = document.querySelector("#slip-done-status");
+  const body = document.querySelector("#slip-done-body");
+  if (!panel || !status || !body) return;
+  panel.hidden = false;
+  panel.scrollIntoView?.({ block: "start" });
+
+  let signed;
+  try {
+    signed = fromFragment(hash.slice("cosigned=".length));
+  } catch (error) {
+    status.textContent = `This link does not carry a slip: ${error.message}`;
+    return;
+  }
+
+  let mine = null;
+  try { mine = await publicJwk(); } catch { mine = null; }
+  const result = await verifyCoSigned(signed, window.crypto.subtle, mine);
+  const slip = signed.request || {};
+  status.textContent = result.ok
+    ? `${slip.slipId || "This slip"} checks out. ${result.reason}`
+    : `This slip does not check out. ${result.reason}`;
+
+  const rows = summaryLines(slip).map((row) => (
+    `<div><b>${escapeHtml(row.label)}:</b> ${escapeHtml(row.value)}</div>`
+  )).join("");
+  const who = result.approvals.map((one) => (
+    `<li>${escapeHtml(one.role === "first" ? "You" : "The second person")}, key <code>${escapeHtml(one.fingerprint)}</code>, `
+    + `at ${escapeHtml(one.at || "a time it does not state")}: ${one.valid ? "checks out" : escapeHtml(one.note)}`
+    + `${one.heldHere ? " (this browser holds this key)" : ""}</li>`
+  )).join("");
+  body.innerHTML = rows
+    + `<p style="margin-top:10px"><b>What it says of you:</b> ${escapeHtml(slip.saysOfTheHolder || "nothing it states")}. Your result is not on it.</p>`
+    + `<ul style="font-size:13px">${who}</ul>`;
+
+  const limits = document.querySelector("#slip-limits");
+  if (limits) limits.innerHTML = LIMITS.map((line) => `<li>${escapeHtml(line)}</li>`).join("");
+
+  const button = document.querySelector("#slip-download-btn");
+  if (button) {
+    button.disabled = !result.ok;
+    button.addEventListener("click", () => {
+      const file = slipFile(signed, result, receiptApprovals(signed, result));
+      const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `quietgene-referral-slip-${slip.study || "study"}.json`;
+      a.click();
+      App.logAudit(`Referral slip ${slip.slipId || ""} downloaded with ${result.distinctKeys} approvals.`);
+    });
+  }
+  App.logAudit(`Referral slip ${slip.slipId || ""} came back: ${result.ok ? "two keys, both check out" : "refused"}.`);
+}
+
 App.render();
+showCoSignedSlip();
