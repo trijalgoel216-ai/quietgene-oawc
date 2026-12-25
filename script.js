@@ -1308,6 +1308,7 @@ export const GuidedDemo = {
       GuidedDemo.log(trials.items.length
         ? `<b>What the registry answers, unchanged:</b> ${trials.items.length} recruiting ${trials.items.length === 1 ? "study" : "studies"}. This is ClinicalTrials.gov's own answer to that search, with nothing added and nothing taken out.<br>` + trials.items.map((t) => `<a href="https://clinicaltrials.gov/study/${t.id}" target="_blank" rel="noopener">${t.id}</a> ${escapeHtml(t.title)}`).join("<br>")
         : `No recruiting CYP2C19 studies list a site in ${escapeHtml(state.searchCountry)} today. Try Netherlands or United States.`);
+      const readings = [];
       for (const t of trials.items) {
         const check = App.page.checkPrescreen(t.rules.prescreenCode);
         if (!check.ok) continue;
@@ -1318,7 +1319,16 @@ export const GuidedDemo = {
         const toRead = t.rules.criteriaWords
           ? ` To answer this yourself you would read this study's ${t.rules.criteriaWords} words of participation criteria; the gene rule in them is the part quoted here, and the rest is for the study team.`
           : "";
-        GuidedDemo.log(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""}${toRead} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
+        readings.push(`<b>Pre-screen of ${escapeHtml(t.id)} (in this browser, nothing sent):</b> ${escapeHtml(check.summary)}${quote ? ` The study ${quote}.` : ""}${toRead} <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
+      }
+      // Each study is read the same way, so five readings in a row are five near
+      // identical paragraphs. The first is shown whole, because that is where a
+      // visitor learns how the reading works; the rest wait behind one line, with
+      // every word, count and link still there for anyone checking.
+      if (readings.length) GuidedDemo.log(readings[0]);
+      if (readings.length > 1) {
+        const n = readings.length - 1;
+        GuidedDemo.log(`<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`);
       }
       await GuidedDemo.rareDiseaseLeg();
       // What to do next is the thing this site is for, not the panels that inspect it. A
