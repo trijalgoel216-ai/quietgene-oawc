@@ -246,7 +246,15 @@ test("the guided demo's rare-disease leg reads a gene-therapy study's own rules 
     return { ok: true, json: async () => ({ studies: [study] }) };
   };
   try {
-    await GuidedDemo.rareDiseaseLeg();
+    // This leg asks before it sends, like every other request, so the test presses the
+    // approve button the moment it appears.
+    const leg = GuidedDemo.rareDiseaseLeg();
+    const box = document.querySelector("#guided-approve");
+    for (let tries = 0; tries < 50 && !box.children.some((c) => c.textContent === "Approve this request"); tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+    }
+    box.children.find((c) => c.textContent === "Approve this request").dispatch("click");
+    await leg;
   } finally {
     globalThis.fetch = before;
   }

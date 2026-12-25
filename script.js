@@ -404,6 +404,25 @@ export class App {
   }
 
   // Called only after the visitor approves: records what actually left this browser.
+  /**
+   * Record that an answer carrying the visitor's own result went to a hosted model.
+   *
+   * Called from the action layer, which only runs when the model asks. The page calls
+   * the same page methods itself, in the guided demo and when drawing the screen, and
+   * those reads reach no model, so recording inside the method counted them wrongly and
+   * missed the two actions that never recorded at all.
+   *
+   * :param what: What the model asked for, in a few words.
+   * :param detail: What of the visitor's went with the answer.
+   * :return: The answer, unchanged.
+   */
+  static recordModelRead(what, detail, answer) {
+    if (App.keyConnected && detail) {
+      App.recordSent(`${what} -> ${detail}`, "your AI provider (hosted model)");
+    }
+    return answer;
+  }
+
   static recordSent(text, destination) {
     App.STATE.sentCount = (App.STATE.sentCount || 0) + 1;
     App.STATE.lastOutboundPredicate = `${String(text)}  (to ${destination})`;
@@ -685,12 +704,6 @@ export class App {
       const st = App.STATE;
       const sharingAllowed = st.shareAnonymizedMarkers && !!st.activeShareToken;
       App.logAudit("Vault read by the assistant: markers and settings only; name, alias and token value withheld.");
-      // With a key connected the model is hosted, so this read leaves the browser. It is
-      // recorded here, at the read itself, so the boundary map cannot claim otherwise.
-      if (App.keyConnected) {
-        const summary = st.markers.map((m) => [m.gene, m.genotype, m.phenotype].filter(Boolean).join(" ")).join("; ");
-        App.recordSent(`get_site_state -> markers (${summary}) and settings`, "your AI provider (hosted model)");
-      }
       return {
         version: st.version,
         markers: st.markers.map(({ gene, genotype, phenotype, report, exon, source }) => ({ gene, genotype, phenotype, ...(report ? { report, ...(exon ? { exon } : {}), ...(source ? { source } : {}) } : {}) })),
@@ -1005,6 +1018,19 @@ export class App {
       return ReceiptSigner.verify(receipt);
     },
 
+    // Clearing the record of what was sent is its own act, and it says so, because the
+    // picture above it claims to be drawn from what has really been sent on this device.
+    clearSentRecord() {
+      const had = App.STATE.sentCount || 0;
+      App.STATE.sentLog = [];
+      App.STATE.sentCount = 0;
+      App.STATE.lastOutboundPredicate = "Nothing has been sent from this page yet.";
+      App.logAudit(`The record of what this page had sent was cleared by the visitor (${had} request${had === 1 ? "" : "s"}).`);
+      App.render();
+      App.showFeedback(`Cleared the record of ${had} request${had === 1 ? "" : "s"}. What was already sent cannot be unsent.`);
+      return { ok: true, cleared: had };
+    },
+
     resetDemo() {
       // What this browser really sent is not demo data, so it survives the reset: the
       // page says the picture is drawn from what has really been sent on this device.
@@ -1268,7 +1294,6 @@ export const GuidedDemo = {
         GuidedDemo.log("You declined. Nothing left this browser.");
         return;
       }
-      App.recordSent(request, "clinicaltrials.gov (guided demo)");
       GuidedDemo.log("You approved. Searching ClinicalTrials.gov from your browser with only the gene and country (in the AI flow, TrialNode runs this same public search).");
       const trials = await GuidedDemo.search("CYP2C19", state.searchCountry);
       if (!trials.ok) {
@@ -1309,6 +1334,13 @@ export const GuidedDemo = {
   async rareDiseaseLeg() {
     const condition = "Duchenne muscular dystrophy";
     GuidedDemo.log(`<b>The same thing for a rare condition.</b> Searching ClinicalTrials.gov for recruiting studies in ${escapeHtml(condition)}. Only the condition is sent: no result, no name.`);
+    // This leg sends a second request, so it is approved like the first. The page says
+    // the only thing that leaves is what you approve on a consent card.
+    const conditionRequest = `Recruiting trials for ${condition} in any country?`;
+    if (!(await GuidedDemo.askApproval(conditionRequest))) {
+      GuidedDemo.log("You declined. Nothing left this browser, and the rest of the demo is unaffected.");
+      return;
+    }
     const found = await GuidedDemo.search("", "", condition);
     if (!found.ok || !found.items.length) {
       GuidedDemo.log(`No recruiting ${escapeHtml(condition)} study came back just now${found.ok ? "" : `: ${escapeHtml(found.reason)}`}. The rest of this demo is unaffected.`);
@@ -1382,8 +1414,13 @@ export const GuidedDemo = {
     if (gene) params.set("query.term", gene);
     if (country) params.set("query.locn", country);
     if (condition) params.set("query.cond", condition);
+    const url = `https://clinicaltrials.gov/api/v2/studies?${params}`;
+    // Recorded here, with the address as it really goes, so the picture and the table
+    // show the request itself rather than the sentence that stood for it. Every search
+    // this demo makes passes through here, so none can be left out of the count.
+    App.recordSent(url, "clinicaltrials.gov (guided demo)");
     try {
-      const res = await fetch(`https://clinicaltrials.gov/api/v2/studies?${params}`);
+      const res = await fetch(url);
       if (!res.ok) return { ok: false, reason: `ClinicalTrials.gov answered ${res.status}` };
       const data = await res.json();
       const items = (data.studies || []).slice(0, 5).map((s) => ({
