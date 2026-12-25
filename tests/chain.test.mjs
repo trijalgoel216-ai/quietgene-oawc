@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { appendEntry, verifyChain, lines, normalize, receiptChain, sha256Hex } from "../chain.js?v=12";
+import { appendEntry, verifyChain, lines, normalize, receiptChain, sha256Hex } from "../chain.js?v=13";
 
 const subtle = webcrypto.subtle;
 
