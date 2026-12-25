@@ -111,3 +111,37 @@ test("the made-up sample DNA file is one tap from the file reader", async () => 
   const closes = (before.match(/<\/details>/gi) || []).length;
   assert.ok(opens - closes <= 1, "the sample file sits more than one fold deep");
 });
+
+test("no fold is left open where the browser would close it early", async () => {
+  // A stray </details> can balance the count by luck and still close a panel
+  // in the wrong place: the browser then shuts the fold at the next </div>,
+  // and whatever should have been folded away sits open on the page instead.
+  // Counting tags cannot see that, so this walks the nesting itself.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const stack = [];
+  for (const t of page.matchAll(/<(details|div|section|nav)\b[^>]*>|<\/(details|div|section|nav)>/gi)) {
+    const close = t[0].startsWith("</");
+    const name = (close ? t[2] : t[1]).toLowerCase();
+    if (close) {
+      assert.equal(stack[stack.length - 1], name, `</${name}> at character ${t.index} closes a <${stack[stack.length - 1]}>`);
+      stack.pop();
+    } else stack.push(name);
+  }
+  assert.equal(stack.length, 0, `${stack.length} element(s) are never closed: ${stack.join(", ")}`);
+});
+
+test("the two add-a-result forms wait behind their own label", async () => {
+  // Two blank forms open beside the demo were the first thing a visitor met
+  // in the panel, ahead of their own results.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  const fold = /<details class="add-by-hand">[\s\S]*?<\/details>/.exec(page);
+  assert.ok(fold, "the add-a-result panel should be a fold");
+  assert.match(fold[0], /id="add-marker-form"/, "the gene form should sit inside the fold");
+  assert.match(fold[0], /id="add-report-form"/, "the report form should sit inside the fold");
+});
