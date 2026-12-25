@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=19";
-import { registerActions } from "../site-actions.js?v=19";
+import { App, GuidedDemo } from "../script.js?v=20";
+import { registerActions } from "../site-actions.js?v=20";
 
 const actionsByName = () => {
   const found = {};
@@ -146,8 +146,11 @@ test("every step of the demo waits for the visitor to press", async () => {
   // separate runs with their own screens, not steps of this one.
   const body = /async run\(\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(body, "the demo should keep one place that runs it");
-  const waited = (body[0].match(/await GuidedDemo\.step\(/g) || []).length;
-  const shown = (body[0].match(/GuidedDemo\.stepNow\(/g) || []).length;
+  // The empty-country branch ends the run with its own fourth step, so it is one
+  // path's step four, not a fifth step on the path that finds studies.
+  const main = body[0].replace(/if \(!trials\.items\.length\) \{[\s\S]*?\n      \}/, "");
+  const waited = (main.match(/await GuidedDemo\.step\(/g) || []).length;
+  const shown = (main.match(/GuidedDemo\.stepNow\(/g) || []).length;
   assert.equal(waited + shown, 4, "the main run should be the four steps the counter promises");
   assert.match(code, /MAIN_STEPS: 4/);
   // The one step that does not wait is the one that opens the approval card, so the
@@ -317,4 +320,18 @@ test("restarting the demo takes the old approval card away with it", async () =>
   // Every run has to check it is still the current one after its card is answered.
   const example = /async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code)[0];
   assert.match(example, /const approved = await GuidedDemo\.askApproval\(request\);\s*\n\s*if \(myId !== GuidedDemo\.runId\) return;/);
+});
+
+test("a country with no recruiting study at all is offered the worked example too", async () => {
+  // India returns nothing for this gene today, and that is the path the family
+  // testers' browsers take. It ended on "change the country and run it again",
+  // which leaves that visitor with no answer at all.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const empty = /if \(!trials\.items\.length\) \{[\s\S]*?\n      \}/.exec(code);
+  assert.ok(empty, "the demo should keep one place for a country with no studies");
+  assert.match(empty[0], /label: "Show a study that does state a rule"/, "it should offer the example");
+  assert.doesNotMatch(empty[0], /run it again/, "and should not send the visitor away empty-handed");
 });
