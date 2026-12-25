@@ -1293,7 +1293,7 @@ export const GuidedDemo = {
       // browser, that names no other site.
       const resultSide = GuidedDemo.resultSideRequest(state);
       const refused = EgressGuard.check(resultSide, "trialrules-oawc.github.io", App.STATE);
-      GuidedDemo.log(`<b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.`);
+      GuidedDemo.log(`<details class="deep"><summary>Why a site that matched on its own servers would need your whole result</summary><b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.</details>`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {
         GuidedDemo.log("You declined. Nothing left this browser.");
