@@ -98,7 +98,7 @@ test("the trial screener gets TrialRules and the in-browser check, and asks befo
   const coordinator = [...(await tools(ctx, "passport_coordinator")).toolByName.keys()];
   assert.ok(coordinator.includes("trial_screener"), coordinator.join(", "));
   const { EgressGuard } = await import("../script.js");
-  assert.equal(EgressGuard.check("Gene rules for NCT05926271?", "trialnode-agent.github.io", App.STATE).allowed, true);
+  assert.equal(EgressGuard.check("Gene rules for NCT05926271?", "trialrules-oawc.github.io", App.STATE).allowed, true);
 });
 
 test("pre-screen: a poor metabolizer is listed under the study's exclusion, and nothing is sent", async () => {
@@ -428,7 +428,7 @@ test("the request a server-side matcher would need is always refused by the real
   ];
   for (const markers of markerSets) {
     const text = GuidedDemo.resultSideRequest({ markers, searchCountry: "Netherlands" });
-    const verdict = EgressGuard.check(text, "trialnode-agent.github.io", {
+    const verdict = EgressGuard.check(text, "trialrules-oawc.github.io", {
       ...App.STATE, shareAnonymizedMarkers: true, activeShareToken: "TOK-BIO-2026-994",
     });
     assert.equal(verdict.allowed, false, `the guard let through: ${text}`);

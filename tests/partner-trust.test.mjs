@@ -83,7 +83,7 @@ test("both of TrialRules's pinned files are named, with a full-length hash each"
   assert.equal(PINNED.length, 2);
   for (const pin of PINNED) {
     assert.match(pin.sha256, /^[0-9a-f]{64}$/, `${pin.name} needs a real SHA-256`);
-    assert.match(pin.url, /^https:\/\/trialnode-agent\.github\.io\//);
+    assert.match(pin.url, /^https:\/\/trialrules-oawc\.github\.io\//);
     assert.ok(pin.what.length > 10, "each pinned file says what it decides");
   }
 });

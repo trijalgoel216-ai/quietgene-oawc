@@ -40,7 +40,7 @@ export const OWN_SOURCES = [
   "www.ncbi.nlm.nih.gov",
   "cpicpgx.org",
   "www.pharmgkb.org",
-  "trialnode-agent.github.io",
+  "trialrules-oawc.github.io",
   "trijalgoel216-ai.github.io",
   "github.com",
 ];

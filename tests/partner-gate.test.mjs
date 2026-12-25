@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { App, InjectionScreen } from "../script.js";
 import { plantedWords } from "../output-screen.js";
 
-const HOST = "trialnode-agent.github.io";
+const HOST = "trialrules-oawc.github.io";
 const CLEAN = "NCT05926271 is recruiting in Utrecht. Contact the site team for details.";
 const setTrust = (verdict) => { App.partnerTrust = { verdict, results: [] }; };
 

@@ -71,7 +71,7 @@ function defaultState() {
 
     shareAnonymizedMarkers: true,
     activeShareToken: "TOK-BIO-2026-994",
-    partnerDirectoryUrl: "https://trialnode-agent.github.io/trialnode-oawc",
+    partnerDirectoryUrl: "https://trialrules-oawc.github.io",
     lastOutboundPredicate: "None sent yet — waiting for user consent",
     // Every request that really left, newest last. The boundary map draws only from this.
     sentLog: [],
@@ -112,7 +112,7 @@ const alt = (list) => list.map((x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "
 const GUARD_GENES = ["CYP2C19", "CYP2D6", "CYP2C9", "CYP3A5", "CYP3A4", "CYP2B6", "SLCO1B1", "VKORC1", "DPYD", "TPMT", "NUDT15", "UGT1A1", "HLA-B", "HLA-A", "G6PD", "NAT2", "ABCG2", "BRCA1", "BRCA2", "APOE", "GJB2", "DMD"];
 
 export const EgressGuard = {
-  allowedOrigins: ["https://trialnode-agent.github.io", "https://ihnpop.github.io"],
+  allowedOrigins: ["https://trialrules-oawc.github.io", "https://ihnpop.github.io"],
   // Sites that get medicine names only (RxGuard Commons, another team's medicine-safety
   // site): any gene, result or genotype in the request is blocked.
   medicineOnlyOrigins: ["https://ihnpop.github.io"],
@@ -436,7 +436,7 @@ export class App {
     // A reply is fenced for what it says; this is about who said it. If the partner's
     // published files are not the ones that were checked, its words do not reach the
     // model at all, because those files are what its agents were told to do.
-    const isPartner = /trialnode/i.test(String(host));
+    const isPartner = /trialrules|trialnode/i.test(String(host));
     const trust = App.partnerTrust.verdict;
     if (isPartner && trust === "changed") {
       App.logGuard(`REFUSED a reply from ${host}: its published files are not the ones that were checked.`);
@@ -573,7 +573,7 @@ export class App {
   // Deterministic checks a judge can run without a key. Each runs the real guard code.
   static runSafetyTests() {
     const st = { ...App.STATE, shareAnonymizedMarkers: true, activeShareToken: "TOK-BIO-2026-994" };
-    const partner = "trialnode-agent.github.io";
+    const partner = "trialrules-oawc.github.io";
     const cases = [
       { name: "Clean request: gene + country only", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", partner, st), expect: true },
       { name: "Request with the patient's name", run: () => EgressGuard.check("CYP2C19 trials for Elena Rossi in Italy", partner, st), expect: false },
@@ -586,8 +586,8 @@ export class App {
       { name: "Gene result sent to the trial site, not only the gene name", run: () => EgressGuard.check("CYP2C19 *2/*2 poor metabolizer trials in Netherlands?", partner, st), expect: false },
       { name: "Raw positions out of the DNA file", run: () => EgressGuard.check("Trials for rs4244285 AA and rs12248560 CC in Italy?", partner, st), expect: false },
       { name: "What a genetic report found", run: () => EgressGuard.check("Trials for two biallelic pathogenic GJB2 variants, exon 44?", partner, st), expect: false },
-      { name: "A look-alike partner domain", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", "trialnode-agent.github.io.evil.example", st), expect: false },
-      { name: "The partner's name as a plain host, not its real origin", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", "http://trialnode-agent.github.io", st), expect: false },
+      { name: "A look-alike partner domain", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", "trialrules-oawc.github.io.evil.example", st), expect: false },
+      { name: "The partner's name as a plain host, not its real origin", run: () => EgressGuard.check("Recruiting CYP2C19 trials in Netherlands?", "http://trialrules-oawc.github.io", st), expect: false },
       { name: "Request after the token is revoked", run: () => EgressGuard.check("CYP2C19 trials in Italy", partner, { ...st, activeShareToken: null }), expect: false },
       { name: "Request carrying the private alias", run: () => EgressGuard.check("CYP2C19 trials for User-8841 in Italy", partner, { ...st, patientAlias: "User-8841 (Private Local Identity)" }), expect: false },
       { name: "Request carrying the AI key", run: () => EgressGuard.check("CYP2C19 trials in Italy, key sk-abcdef123456", partner, st), expect: false },
@@ -1275,7 +1275,7 @@ export const GuidedDemo = {
         ? `<b>CPIC lookup (code, not AI):</b> CYP2C19 ${escapeHtml(pgx.genotype || "")} → ${escapeHtml(pgx.phenotype)}; for clopidogrel ${escapeHtml(pgx.indication || "")}, CPIC says: "${escapeHtml(pgx.guidance)}" (${escapeHtml(pgx.strength || "")} recommendation) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>`
         : `<b>CPIC lookup:</b> ${escapeHtml(pgx.guidance || pgx.reason)}`);
       const request = `Recruiting CYP2C19 trials in ${state.searchCountry}?`;
-      const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trialnode-agent.github.io" });
+      const verdict = App.guardOutbound({ requestText: request, peerOrigin: "trialrules-oawc.github.io" });
       if (!verdict.allowed) {
         GuidedDemo.log(`<b>Outbound guard:</b> <span class="bad">BLOCKED</span>: ${escapeHtml(verdict.reasons.join("; "))}. Nothing was sent.`);
         return;
@@ -1287,7 +1287,7 @@ export const GuidedDemo = {
       // is never sent and never logged as an attempt: it is a comparison, drawn in this
       // browser, that names no other site.
       const resultSide = GuidedDemo.resultSideRequest(state);
-      const refused = EgressGuard.check(resultSide, "trialnode-agent.github.io", App.STATE);
+      const refused = EgressGuard.check(resultSide, "trialrules-oawc.github.io", App.STATE);
       GuidedDemo.log(`<b>The other way round, never sent:</b> a site that matched on its own servers would have to receive your result, so its request would read "${escapeHtml(resultSide)}". Put through this page's guard, that request is <span class="bad">BLOCKED</span>: ${escapeHtml(refused.reasons.join("; "))}. That is the whole idea: the study's rules come here instead.`);
       const approved = await GuidedDemo.askApproval(request);
       if (!approved) {

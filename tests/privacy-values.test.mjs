@@ -49,7 +49,7 @@ test("turning sharing on has a confirmation dialog of its own", async () => {
 
 test("starting the demo again does not bring back a revoked token or empty the record", () => {
   App.page.resetDemo();
-  App.recordSent("Recruiting CYP2C19 trials in Netherlands?", "trialnode-agent.github.io");
+  App.recordSent("Recruiting CYP2C19 trials in Netherlands?", "trialrules-oawc.github.io");
   const revoked = App.STATE.activeShareToken;
   App.page.revokeToken({ expectedVersion: App.STATE.version });
   App.page.resetDemo();

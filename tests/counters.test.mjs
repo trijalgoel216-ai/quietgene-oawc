@@ -71,7 +71,7 @@ test("a read by the visitor's own provider is not coloured as a leak", () => {
 });
 
 test("a result reaching anywhere else is still shown as a leak, even beside a provider read", () => {
-  const leak = { destination: "trialnode-agent.github.io", text: "patient is *2/*2 Poor Metabolizer" };
+  const leak = { destination: "trialrules-oawc.github.io", text: "patient is *2/*2 Poor Metabolizer" };
   const [first] = countersFrom({ sentLog: [PROVIDER_READ, leak], sentCount: 2 }, MARKERS, true);
   assert.equal(first.tone, "bad");
   assert.equal(first.value, "1");

@@ -114,7 +114,7 @@ test("the hash is a plain SHA-256 anyone can reproduce", async () => {
 
 test("a line still being hashed is in the receipt, not missing from it", async () => {
   const { App } = await import("../script.js");
-  App.logGuard("SENT to trialnode-agent.github.io: a gene and a country");
+  App.logGuard("SENT to trialrules-oawc.github.io: a gene and a country");
   App.logGuard("FENCED a reply that tried to give orders");
   await App.logQueue;
   const payload = App.page.receiptPayload();

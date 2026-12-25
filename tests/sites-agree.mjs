@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { geneticRules, prescreenCode, parsePrescreenCode, comparePrescreen, geneticKind } from "../prescreen.js";
 
 // TRIALNODE_READER points this at another copy, which is how the check itself is tested.
-const TRIALNODE = process.env.TRIALNODE_READER || "https://trialnode-agent.github.io/trialnode-oawc/prescreen.js";
+const TRIALNODE = process.env.TRIALNODE_READER || "https://trialrules-oawc.github.io/prescreen.js";
 
 // Criteria copied word for word from four recruiting studies: one that picks by how fast
 // a medicine is processed, one that picks by what a report found, and one gene therapy

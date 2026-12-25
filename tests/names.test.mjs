@@ -45,6 +45,6 @@ test("the manifests and the network file carry the new names", () => {
 test("nothing a browser or a partner keys on was renamed", () => {
   const script = read("script.js");
   assert.match(script, /biopassport_vault_v/, "the storage key must stay, or a saved vault is lost");
-  assert.match(script, /trialnode-agent\.github\.io/, "the partner's host must stay until its address moves");
+  assert.match(script, /trialrules-oawc\.github\.io/, "the partner's host");
   assert.match(read("index.html"), /quietgene-oawc/, "the published address");
 });

@@ -114,7 +114,7 @@ test("every allowed host is a bare host name, with no scheme or path", () => {
 test("the page's own site and its partner are allowed, so its own links survive", () => {
   const answer =
     "Open https://trijalgoel216-ai.github.io/quietgene-oawc/ or the partner at " +
-    "https://trialnode-agent.github.io/trialnode-oawc/";
+    "https://trialrules-oawc.github.io/";
   assert.equal(screenAnswer(answer).blocked, false);
 });
 
