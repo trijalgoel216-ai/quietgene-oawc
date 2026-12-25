@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=18";
-import { renderBoundaryMap } from "./boundary-map.js?v=18";
-import { renderCounters, renderImpact } from "./counters.js?v=18";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=18";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=18";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=18";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=18";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=19";
+import { renderBoundaryMap } from "./boundary-map.js?v=19";
+import { renderCounters, renderImpact } from "./counters.js?v=19";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=19";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=19";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=19";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=19";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1291,6 +1291,11 @@ export const GuidedDemo = {
       const el = document.querySelector(id);
       if (el) el.innerHTML = "";
     }
+    // An approval card left standing belongs to the run that is over. It named the
+    // country the visitor had just changed, and it sat under the new run's first step
+    // with its own Approve button beside that step's Next.
+    const approve = document.querySelector("#guided-approve");
+    if (approve) { approve.style.display = "none"; approve.innerHTML = ""; }
     const count = document.querySelector("#guided-count");
     if (count) count.hidden = true;
     const transcript = document.querySelector("#guided-transcript");
@@ -1307,7 +1312,9 @@ export const GuidedDemo = {
     const waiting = GuidedDemo.pending;
     GuidedDemo.pending = null;
     GuidedDemo.running = false;
-    if (waiting) waiting();
+    // false, so a run freed while its approval card was open reads as declined and
+    // stops, rather than carrying on behind the run that replaced it.
+    if (waiting) waiting(false);
   },
 
   /** Show a step and count it, without waiting: for a step that opens its own card. */
@@ -1565,7 +1572,9 @@ export const GuidedDemo = {
       GuidedDemo.stepNow(
         `<b>An example from another country.</b> No study recruiting for this gene in your country states a gene rule today, `
         + `so here is one that does. It needs a second request, and it is yours to approve like the first.`);
-      if (!(await GuidedDemo.askApproval(request))) {
+      const approved = await GuidedDemo.askApproval(request);
+      if (myId !== GuidedDemo.runId) return;
+      if (!approved) {
         GuidedDemo.finish("You declined, so nothing was sent.", []);
         return;
       }
@@ -1665,8 +1674,10 @@ export const GuidedDemo = {
       const no = document.createElement("button");
       no.className = "btn-reset";
       no.textContent = "Decline";
+      GuidedDemo.pending = resolve;
       const done = (answer) => {
         box.style.display = "none";
+        GuidedDemo.pending = null;
         resolve(answer);
       };
       yes.addEventListener("click", () => done(true));

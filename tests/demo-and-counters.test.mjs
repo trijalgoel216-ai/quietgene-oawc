@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=18";
-import { registerActions } from "../site-actions.js?v=18";
+import { App, GuidedDemo } from "../script.js?v=19";
+import { registerActions } from "../site-actions.js?v=19";
 
 const actionsByName = () => {
   const found = {};
@@ -228,7 +228,7 @@ test("Run it again starts a new run even when the demo is waiting on a step", as
   assert.ok(guards >= waits, `every wait should be followed by a check: ${waits} waits, ${guards} checks`);
   const release = /release\(\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(release, "there should be one place that frees a waiting step");
-  assert.match(release[0], /if \(waiting\) waiting\(\)/, "the waiting step should be let go");
+  assert.match(release[0], /if \(waiting\) waiting\(false\)/, "the waiting step should be let go, as a decline");
 });
 
 test("the result line at the top says what this run showed, not every run since the page loaded", async () => {
@@ -297,4 +297,24 @@ test("the assistant panel stacks on its own width, not the window's", async () =
   assert.match(css, /#agent-app \{ container-type: inline-size; \}/, "the panel should be measurable");
   assert.match(css, /@container \(max-width: 700px\)/, "and should stack below 700px of its own");
   assert.match(css, /@media \(max-width: 900px\)/, "with the window rule kept for older browsers");
+});
+
+test("restarting the demo takes the old approval card away with it", async () => {
+  // Changing the country and pressing "Run it again" while the approve card was open
+  // left that card on screen, naming the country the visitor had just left, with its
+  // Approve button beside the new run's Next.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const reset = /reset\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.match(reset[0], /#guided-approve/, "a restart should clear the approval card");
+  const ask = /askApproval\(request\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(ask, "the demo should keep one place that asks");
+  assert.match(ask[0], /GuidedDemo\.pending = resolve/, "a waiting card should be freeable");
+  const release = /release\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.match(release[0], /waiting\(false\)/, "and should read as declined when it is freed");
+  // Every run has to check it is still the current one after its card is answered.
+  const example = /async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code)[0];
+  assert.match(example, /const approved = await GuidedDemo\.askApproval\(request\);\s*\n\s*if \(myId !== GuidedDemo\.runId\) return;/);
 });
