@@ -35,7 +35,7 @@ function safeLink(value) {
 }
 
 function inline(el, text) {
-  // BioPassport edit: a backslash escape shows its character as typed, and an asterisk
+  // QuietGene edit: a backslash escape shows its character as typed, and an asterisk
   // before a digit or a space never opens emphasis, so star alleles such as *2/*17 show
   // as written instead of turning the rest of the line italic. See README.md.
   const re = /(\\[\\`*_\[\]()#|-]|`[^`\n]+`|\*\*[^*\n]+\*\*|\*(?![\s\d*])[^*\n]*?[^\s*\\]\*(?!\d)|\[([^\]\n]+)\]\(([^\s)]+)\))/g;

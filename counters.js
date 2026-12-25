@@ -117,7 +117,7 @@ export function countersFrom(state = {}, markers = null, keyConnected = false) {
       id: "studies",
       value: String(BENCHMARK_STUDIES),
       label: "real studies in the benchmark",
-      note: "Their rules are read from ClinicalTrials.gov. The benchmark runs on TrialNode, the partner site.",
+      note: "Their rules are read from ClinicalTrials.gov. The benchmark runs on TrialRules, the partner site.",
       tone: "plain",
     },
     {

@@ -670,11 +670,11 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (!result) throw new Error("The agent turn ended without a result.");
       turnStatusController.finalAnswerStarted();
       let clean = visibleText(result.text);
-      // BioPassport edit: the page may check the answer itself before it is shown. Set
+      // QuietGene edit: the page may check the answer itself before it is shown. Set
       // engine.onAnswerText to a function that takes the text and returns what should be
       // shown. This is the only place an answer is rendered, so a held-back answer has no
-      // second path to the screen. See README.md, "BioPassport edits".
-      // BioPassport edit: a widget is drawn on the same screen as the answer, so it is
+      // second path to the screen. See README.md, "QuietGene edits".
+      // QuietGene edit: a widget is drawn on the same screen as the answer, so it is
       // checked with it. The text and the widget are screened together, and if anything
       // is held back neither is drawn: a widget was a second path to the screen.
       let presentation = result.presentation;
@@ -1686,10 +1686,10 @@ function collectForm(card, entries) {
 }
 
 // Only called with the root's consolidated proposal (or the welcome widget).
-// BioPassport edit: everything a widget would put on screen, as text, so the page can
+// QuietGene edit: everything a widget would put on screen, as text, so the page can
 // check a widget with the same screen it runs on the answer. Titles, body text, HTML,
 // option labels and link targets all count, because any of them can carry a planted
-// claim or a link. See README.md, "BioPassport edits".
+// claim or a link. See README.md, "QuietGene edits".
 export function presentationText(presentation) {
   const normalized = normalizePresentation(presentation);
   if (!normalized.presentation) return "";

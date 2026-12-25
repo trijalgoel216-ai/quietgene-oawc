@@ -10,7 +10,7 @@
 
 /** Lanes are drawn in this order, contacted or not, so the picture is stable. */
 export const KNOWN = [
-  { id: "trialnode", name: "TrialNode", what: "the partner trial-search site" },
+  { id: "trialnode", name: "TrialRules", what: "the partner trial-search site" },
   { id: "clinicaltrials", name: "ClinicalTrials.gov", what: "the public study registry" },
   { id: "rxguard", name: "RxGuard Commons", what: "another team's medicines site" },
   { id: "provider", name: "Your AI provider", what: "the model, under your account" },

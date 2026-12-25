@@ -1,15 +1,15 @@
-// Checks that BioPassport and TrialNode still read a study the same way.
+// Checks that QuietGene and TrialRules still read a study the same way.
 //
 // Each site runs its own copy of the reader, and the copies are not byte for byte the
-// same. What has to hold is that they read a study the same way. TrialNode turns a
+// same. What has to hold is that they read a study the same way. TrialRules turns a
 // study's criteria into a short
-// prescreenCode; BioPassport parses that code in the visitor's browser and compares it
+// prescreenCode; QuietGene parses that code in the visitor's browser and compares it
 // with their own result. If one side changes and the other does not, the pre-screen
 // quietly stops working, which is exactly what a test should catch.
 //
 //   node tests/sites-agree.mjs
 //
-// It reads TrialNode's published reader over the network. Where the network is closed
+// It reads TrialRules's published reader over the network. Where the network is closed
 // (a sandbox, an offline machine) it says so and exits 0, because that is not a failure
 // of the code. In CI the network is open, so a real difference fails the run.
 import { writeFile, mkdtemp } from "node:fs/promises";
@@ -54,7 +54,7 @@ const CASES = [
 
 async function trialnodeReader() {
   const res = await fetch(TRIALNODE);
-  if (!res.ok) throw new Error(`TrialNode answered HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`TrialRules answered HTTP ${res.status}`);
   const source = await res.text();
   const dir = await mkdtemp(join(tmpdir(), "trialnode-"));
   const file = join(dir, "prescreen.mjs");
@@ -66,14 +66,14 @@ let theirs;
 try {
   theirs = await trialnodeReader();
 } catch (error) {
-  console.log(`Could not read TrialNode's reader (${error.message}).`);
+  console.log(`Could not read TrialRules's reader (${error.message}).`);
   console.log("Nothing was checked. This exits 0 because an unreachable network is not a failure of the code.");
   process.exit(0);
 }
 
 let same = 0;
 for (const c of CASES) {
-  // What TrialNode's live reader would publish for this study.
+  // What TrialRules's live reader would publish for this study.
   const t = theirs.module.geneticRules(c.criteria);
   const theirCode = theirs.module.prescreenCode(c.nctId, t.rules, t.therapyNotes);
   // What this site's own reader makes of the same criteria.
@@ -81,8 +81,8 @@ for (const c of CASES) {
   const ourCode = prescreenCode(c.nctId, o.rules, o.therapyNotes);
 
   const problems = [];
-  if (theirCode !== ourCode) problems.push(`the two readers differ\n    TrialNode:   ${theirCode}\n    BioPassport: ${ourCode}`);
-  if (!parsePrescreenCode(theirCode)) problems.push("BioPassport's parser refuses TrialNode's code");
+  if (theirCode !== ourCode) problems.push(`the two readers differ\n    TrialRules:   ${theirCode}\n    QuietGene: ${ourCode}`);
+  if (!parsePrescreenCode(theirCode)) problems.push("QuietGene's parser refuses TrialRules's code");
   const check = comparePrescreen(theirCode, c.markers);
   if (!check.ok) problems.push(`the pre-screen refused it: ${check.reason}`);
   else if (check.verdict !== c.expectVerdict) problems.push(`verdict ${check.verdict}, expected ${c.expectVerdict}`);
@@ -95,7 +95,7 @@ for (const c of CASES) {
   }
 }
 
-console.log(`\n${same} of ${CASES.length} studies read the same way by both sites (TrialNode's live reader, ${theirs.bytes} bytes).`);
+console.log(`\n${same} of ${CASES.length} studies read the same way by both sites (TrialRules's live reader, ${theirs.bytes} bytes).`);
 
 // The two sides also label a study's interventions: a gene or cell therapy, a genetic
 // test, or neither. Telling a patient a blood test is a gene therapy is a real error, so
@@ -112,7 +112,7 @@ const LABEL_CASES = [
 
 const theirLabel = theirs.module.isGeneOrCellTherapy || theirs.module.geneticKind;
 if (!theirLabel) {
-  console.log("TrialNode's reader exports no label function, so labels were not compared.");
+  console.log("TrialRules's reader exports no label function, so labels were not compared.");
 } else {
   const them = (interventions) =>
     theirs.module.isGeneOrCellTherapy
@@ -127,7 +127,7 @@ if (!theirLabel) {
     const oursRight = ours === c.expect;
     if (!oursRight) problems.push(`this side labels ${c.what} wrongly (gene therapy: ${ours}, should be ${c.expect})`);
     if (ours === theirsSays) agreed += 1;
-    console.log(`${ours === theirsSays ? "same " : "DIFFER"}  ${c.what}\n        BioPassport: ${ours}${oursRight ? "" : "  <- wrong"}   TrialNode: ${theirsSays}${theirsSays === c.expect ? "" : "  <- wrong"}`);
+    console.log(`${ours === theirsSays ? "same " : "DIFFER"}  ${c.what}\n        QuietGene: ${ours}${oursRight ? "" : "  <- wrong"}   TrialRules: ${theirsSays}${theirsSays === c.expect ? "" : "  <- wrong"}`);
   }
   console.log(`\n${agreed} of ${LABEL_CASES.length} named cases agree.`);
 
@@ -144,13 +144,13 @@ if (!theirLabel) {
     const ours = geneticKind([{ type: "GENETIC", name }]).isGeneTherapy;
     const theirsSays = them([{ type: "GENETIC", name }]);
     if (ours !== expect) wrongHere += 1;
-    if (ours !== theirsSays) differ.push(`${nctId} "${name}" — BioPassport ${ours}, TrialNode ${theirsSays}`);
+    if (ours !== theirsSays) differ.push(`${nctId} "${name}" — QuietGene ${ours}, TrialRules ${theirsSays}`);
   }
   if (wrongHere) problems.push(`this side labels ${wrongHere} of the ${all.length} real names wrongly`);
   console.log(`\nOn the ${all.length} real intervention names both sides were tuned on: ${all.length - differ.length} agree.`);
   for (const line of differ) console.log(`  DIFFER  ${line}`);
   if (differ.length) {
     console.log("  A difference is reported, not failed: this reader lets an explicit \"gene therapy\" or");
-    console.log("  \"cell therapy\" in a name beat the genotype veto, which TrialNode's does not yet.");
+    console.log("  \"cell therapy\" in a name beat the genotype veto, which TrialRules's does not yet.");
   }
 }

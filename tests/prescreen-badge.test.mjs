@@ -151,7 +151,7 @@ test("a study with no GENETIC intervention claims nothing", async () => {
 
 test("the shared rule marks every real therapy in the fixture and no test", async () => {
   // 138 intervention names that recruiting studies really file under GENETIC, read from
-  // ClinicalTrials.gov on 24 Dec 2026 and labelled by hand on the TrialNode side. Both
+  // ClinicalTrials.gov on 24 Dec 2026 and labelled by hand on the TrialRules side. Both
   // sites run the same rule, so both are held to the same names.
   const { isGeneOrCellTherapy } = await import("../prescreen.js");
   const { readFileSync } = await import("node:fs");

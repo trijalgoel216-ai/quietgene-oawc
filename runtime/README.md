@@ -246,7 +246,7 @@ That runtime has no `website_*` tools yet. Before a site switches to it, move th
 above to it and check that it offers those tools and runs a partner network on the
 caller's model and step limit.
 
-## BioPassport edits
+## QuietGene edits
 
 This copy of the runtime is the organisers' own, taken from
 `skills/agentify-website/runtime/` in cognizant-ai-labs/agentic-web, with four edits.
@@ -255,7 +255,7 @@ This copy of the runtime is the organisers' own, taken from
 - `engine.js` passes the page's `onPartnerReply` hook to `runner.js` as
   `screenPartnerReply`.
 - `runner.js` calls it with each partner network's reply before the reply goes back to
-  the calling agent's model. BioPassport uses it to fence replies that try to give the
+  the calling agent's model. QuietGene uses it to fence replies that try to give the
   assistant orders (prompt injection), so the model reads them as data. With no hook, the
   reply is unchanged.
 - `ui.js` calls the page's `onAnswerText` hook, if there is one, at the single place an

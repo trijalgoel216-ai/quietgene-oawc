@@ -305,7 +305,7 @@ export function screenAnswer(answer, { planted = [], sources = OWN_SOURCES, verd
  */
 export function blockedNotice(reasons) {
   return [
-    "This answer was held back by BioPassport's check on the assistant's own words, because " +
+    "This answer was held back by QuietGene's check on the assistant's own words, because " +
       reasons.join(", and ") +
       ".",
     "",
