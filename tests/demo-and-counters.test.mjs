@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=23";
-import { registerActions } from "../site-actions.js?v=23";
+import { App, GuidedDemo } from "../script.js?v=24";
+import { registerActions } from "../site-actions.js?v=24";
 
 const actionsByName = () => {
   const found = {};
@@ -254,7 +254,7 @@ test("a country with no rule-stating study is offered a worked example, not told
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  assert.match(code, /label: "Show a study that does state a rule"/, "the example should be one press away");
+  assert.match(code, /label: "Show me an example from another country"/, "the example should be one press away");
   assert.match(code, /GuidedDemo\.lastRunHadRule \? \[\] :/, "and offered only when this run could not answer");
   const example = /async exampleRun\(\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(example, "the example should be a run of its own");
@@ -269,7 +269,7 @@ test("the step that promises a button under it has one", async () => {
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  assert.match(code, /The button under this step reads a study that does state one/,
+  assert.match(code, /The blue button under this step reads a study that does state one/,
     "step four should say where the worked example is");
   const body = /async run\(\) \{[\s\S]*?\n  \},/.exec(code)[0];
   assert.match(body, /await GuidedDemo\.step\(reading, GuidedDemo\.lastRunHadRule \? \[\] : \[/,
@@ -332,7 +332,7 @@ test("a country with no recruiting study at all is offered the worked example to
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
   const empty = /if \(!trials\.items\.length\) \{[\s\S]*?\n      \}/.exec(code);
   assert.ok(empty, "the demo should keep one place for a country with no studies");
-  assert.match(empty[0], /label: "Show a study that does state a rule"/, "it should offer the example");
+  assert.match(empty[0], /label: "Show me an example from another country"/, "it should offer the example");
   assert.doesNotMatch(empty[0], /run it again/, "and should not send the visitor away empty-handed");
   // finish() writes over the same panel as a step, so a step shown and finished in
   // the same breath is never read: the visitor saw only the closing line.
@@ -373,4 +373,46 @@ test("a country reads as a country does in a sentence", async () => {
   const request = /const request = `Recruiting CYP2C19 trials in \$\{country\}\?`;/.exec(code);
   assert.ok(request, "the example's request should name the country plainly");
   assert.doesNotMatch(code, /trials in \$\{GuidedDemo\.inProse/, "no request should carry an article");
+});
+
+test("the answer leads with a sentence that needs no biology", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const fn = /plainVerdict\(check\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(fn, "the demo should keep one place that says the answer plainly");
+  for (const verdict of ["gene_rules_not_met", "gene_rules_met", "cannot_tell"]) {
+    assert.match(fn[0], new RegExp(verdict), `${verdict} should have plain words`);
+  }
+  assert.match(fn[0], /breaks this kind of medicine down slowly/, "it should say what the result means");
+  // "You" only when the result is the visitor's own; the vault's belongs to a made-up person.
+  assert.match(fn[0], /m\.fromFile/, "whose result it is should decide whether it says you");
+  const reading = /readingStep\(items, country, oneOnly = false\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.match(reading[0], /GuidedDemo\.plainVerdict\(check\)\s*\n\s*\+ `<details/,
+    "the plain sentence should come first and the study's own words after it");
+});
+
+test("the page does not say nothing was sent right after a request went out", async () => {
+  // The visitor had just approved sending a gene name and a country.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.doesNotMatch(code, /read in this browser with nothing sent/);
+  assert.match(code, /Only the gene name and the country were sent; your result stayed here/);
+});
+
+test("a step's own offer is the blue button, not Next", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  const step = /\n  step\(html[^)]*\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.match(step[0], /leads\.length \? "btn-reset" : "btn-primary"/, "Next should step aside for a lead button");
+  assert.match(step[0], /row\.append\(\.\.\.leads, next, \.\.\.rest\)/, "and the lead should come first");
+  assert.match(code, /label: "Show me an example from another country", primary: true/,
+    "the example is the step's own offer, in plain words");
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "index.html"), "utf8");
+  assert.match(css, /\.demo-controls:not\(:empty\) \{[^}]*gap: 12px/, "the buttons should not touch");
 });

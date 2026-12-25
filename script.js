@@ -1,10 +1,10 @@
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=23";
-import { renderBoundaryMap } from "./boundary-map.js?v=23";
-import { renderCounters, renderImpact } from "./counters.js?v=23";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=23";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=23";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=23";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=23";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=24";
+import { renderBoundaryMap } from "./boundary-map.js?v=24";
+import { renderCounters, renderImpact } from "./counters.js?v=24";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=24";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=24";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=24";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=24";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1347,6 +1347,42 @@ export const GuidedDemo = {
     return needsThe.includes(country) ? `the ${country}` : country;
   },
 
+  /**
+   * The answer in words someone with no biology reads once and understands.
+   *
+   * It leads, and the study number, the exact terms and the quotes follow it. A reader
+   * who stops after this sentence has the answer; one who reads on can check it.
+   */
+  plainVerdict(check) {
+    const miss = (check.genes || []).find((g) => g.outcome === "listed_as_exclusion" || g.outcome === "not_in_inclusion");
+    const marker = miss && (App.STATE.markers || []).find((m) => m.gene === miss.gene);
+    const PLAIN = {
+      "Poor Metabolizer": "whose body breaks this kind of medicine down slowly",
+      "Intermediate Metabolizer": "whose body breaks this kind of medicine down more slowly than usual",
+      "Rapid Metabolizer": "whose body breaks this kind of medicine down quickly",
+      "Ultra-Rapid Metabolizer": "whose body breaks this kind of medicine down unusually quickly",
+      "Normal Metabolizer": "whose body breaks this kind of medicine down at the usual speed",
+      "Decreased Function": "whose body moves this kind of medicine less well than usual",
+      "Poor Function": "whose body moves this kind of medicine poorly",
+    };
+    const why = marker && PLAIN[marker.phenotype];
+    // "You" only when the result came from the visitor's own file. The demo vault's
+    // results belong to a made-up person, and saying "you" about them would not be true.
+    const who = (App.STATE.markers || []).some((m) => m.fromFile) ? "you" : "this made-up person";
+    if (check.verdict === "gene_rules_not_met") {
+      return `<b>Going by its gene rule alone, this study would not take ${who}`
+        + `${why ? `, because it leaves out people ${why}` : ""}.</b> `;
+    }
+    if (check.verdict === "gene_rules_met") {
+      return `<b>This study\u2019s own gene rule fits ${who === "you" ? "your" : "this made-up person\u2019s"} result.</b> `
+        + `The study team still decides who joins. `;
+    }
+    if (check.verdict === "cannot_tell") {
+      return `<b>This study has a gene rule, and the result here does not say enough to answer it.</b> `;
+    }
+    return `<b>This study says nothing about a gene result, so it neither takes ${who} nor rules ${who === "you" ? "you" : "them"} out.</b> `;
+  },
+
   readingStep(items, country, oneOnly = false) {
     const readings = [];
     GuidedDemo.lastRunHadRule = false;
@@ -1360,9 +1396,13 @@ export const GuidedDemo = {
       const toRead = t.rules.criteriaWords
         ? ` To answer this yourself you would read this study\u2019s ${t.rules.criteriaWords} words of participation criteria${quote ? "; the gene rule in them is the part quoted here, and the rest is for the study team." : ", and this study states no rule about a gene result at all."}`
         : "";
-      const html = `<b>${escapeHtml(t.id)}, read in this browser with nothing sent:</b> ${escapeHtml(check.summary)}`
+      const html = GuidedDemo.plainVerdict(check)
+        + `<details class="deep"><summary>${escapeHtml(t.id)}: the study\u2019s own words, and how to check them</summary>`
+        + `<b>${escapeHtml(t.id)}, read in this browser. Only the gene name and the country were sent; your result stayed here.</b> `
+        + `${escapeHtml(check.summary)}`
         + `${quote ? ` The study ${quote}.` : ""}${toRead} `
-        + `<a href="https://clinicaltrials.gov/study/${escapeHtml(t.id)}#participation-criteria" target="_blank" rel="noopener">Who can join</a>`;
+        + `<a href="https://clinicaltrials.gov/study/${escapeHtml(t.id)}#participation-criteria" target="_blank" rel="noopener">Who can join</a>`
+        + `</details>`;
       if (rules.length) { readings.unshift(html); decisive += 1; } else { readings.push(html); }
     }
     if (!readings.length) return `<b>None of these studies could be read.</b> The registry\u2019s own answer is above.`;
@@ -1373,7 +1413,7 @@ export const GuidedDemo = {
       ? `<b>One of them states a gene rule, so it can be answered.</b> `
       : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(GuidedDemo.inProse(country))} today states a gene rule,</b> `
         + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page, `
-        + `and it is a true answer: nothing here is pretending. The button under this step reads a study that does state one. `;
+        + `and it is a true answer: nothing here is pretending. The blue button under this step reads a study that does state one. `;
     const n = readings.length - 1;
     const rest = n > 0
       ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
@@ -1399,21 +1439,21 @@ export const GuidedDemo = {
       if (!row) { resolve(); return; }
       row.innerHTML = "";
       GuidedDemo.pending = resolve;
-      const next = document.createElement("button");
-      next.type = "button";
-      next.className = "btn-primary";
-      next.textContent = "Next";
-      next.addEventListener("click", () => { row.innerHTML = ""; GuidedDemo.pending = null; resolve(); }, { once: true });
-      row.append(next);
-      for (const button of extra) {
+      // Where a step offers something better than moving on, that is the blue button and
+      // it comes first. Next was blue and led away from the answer the step had promised.
+      const make = (label, cls, run) => {
         const el = document.createElement("button");
         el.type = "button";
-        el.className = "btn-secondary";
-        el.textContent = button.label;
-        el.addEventListener("click", () => { row.innerHTML = ""; GuidedDemo.pending = null; button.run(); }, { once: true });
-        row.append(el);
-      }
-      next.focus();
+        el.className = cls;
+        el.textContent = label;
+        el.addEventListener("click", () => { row.innerHTML = ""; GuidedDemo.pending = null; run(); }, { once: true });
+        return el;
+      };
+      const leads = extra.filter((b) => b.primary).map((b) => make(b.label, "btn-primary", b.run));
+      const rest = extra.filter((b) => !b.primary).map((b) => make(b.label, "btn-secondary", b.run));
+      const next = make("Next", leads.length ? "btn-reset" : "btn-primary", () => resolve());
+      row.append(...leads, next, ...rest);
+      (leads[0] || next).focus();
     });
   },
 
@@ -1532,11 +1572,11 @@ export const GuidedDemo = {
       }
       if (!trials.items.length) {
         GuidedDemo.lastRunHadRule = false;
-        const example = { label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() };
+        const example = { label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() };
         await GuidedDemo.step(
           `<b>No study is recruiting for this gene in ${escapeHtml(GuidedDemo.inProse(state.searchCountry))} today.</b> `
           + `That is the registry\u2019s own answer, read a moment ago, and it is a true one. `
-          + `The button under this step reads a study in a country that does have one.`, [example]);
+          + `The blue button under this step reads a study in a country that does have one.`, [example]);
         if (stale()) return;
         GuidedDemo.finish(
           `That is the whole demo. Your result never left this browser, and the only thing sent was a gene name and a country.`,
@@ -1550,13 +1590,13 @@ export const GuidedDemo = {
       if (stale()) return;
       const reading = GuidedDemo.readingStep(trials.items, state.searchCountry);
       await GuidedDemo.step(reading, GuidedDemo.lastRunHadRule ? [] : [
-        { label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() },
+        { label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() },
       ]);
       GuidedDemo.finish(
         `<b>That is the whole demo.</b> ${own ? "Your" : "The"} result never left this browser. The only thing sent was a gene name `
         + `and a country, after you pressed Approve.<details class="deep"><summary>Run it on your own result</summary>${GuidedDemo.NEXT_STEP}</details>`,
         [
-          ...(GuidedDemo.lastRunHadRule ? [] : [{ label: "Show a study that does state a rule", run: () => GuidedDemo.exampleRun() }]),
+          ...(GuidedDemo.lastRunHadRule ? [] : [{ label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() }]),
           { label: "Also try a rare condition", run: () => GuidedDemo.rareDiseaseRun() },
           { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
         ],
