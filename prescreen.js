@@ -478,6 +478,14 @@ const GENE_TOKEN = /^(?:\?|[A-Z][A-Z0-9]{1,8}(?:-[A-Z0-9]{1,3})?)$/;
 //   "NCT05926271 CYP2C19 in:normal,rapid ex:poor"
 //   "NCT07627971 GJB2 var-in:pathogenic,biallelic bars:a_gene_therapy_already_received"
 // It is a partner's text, so anything outside this shape is refused.
+// The bars this page can explain. The parser accepts no others, so nothing a partner
+// writes can reach the visitor as a bar.
+export const KNOWN_BARS = new Set([
+  "a_gene_therapy_already_received",
+  "antibodies_to_the_carrier_virus",
+  "other_treatment_already_received_for_the_same_gene",
+]);
+
 export function parsePrescreenCode(code) {
   const text = String(code || "").trim();
   const m = /^(NCT\d{8})(?:\s+(.*))?$/.exec(text);
@@ -488,7 +496,12 @@ export function parsePrescreenCode(code) {
   for (const token of (m[2] || "").split(/[\s;]+/).filter(Boolean)) {
     const barMatch = /^bars:([a-z_,]+)$/.exec(token);
     if (barMatch) {
-      bars.push(...barMatch[1].split(","));
+      // A bar is one of the kinds this page can explain, never a partner's own words.
+      // The page reads a bar out to the visitor, so free text there is a way to put a
+      // sentence on this page from another site.
+      const asked = barMatch[1].split(",");
+      if (asked.some((b) => !KNOWN_BARS.has(b))) return null;
+      bars.push(...asked);
       current = null;
       continue;
     }
