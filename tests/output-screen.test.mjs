@@ -170,7 +170,7 @@ test("a verdict about one study does not block a sentence about another", () => 
 
 // ---- Words the page has to be able to say are never code words. ----
 //
-// TrialNode's reader found this one in a real study: "Individuals who respond with
+// TrialRules's reader found this one in a real study: "Individuals who respond with
 // 'Poor'" is an inclusion line, and "respond with" reads like an order. Remembering POOR
 // from it would have silenced every honest answer about a poor metabolizer.
 

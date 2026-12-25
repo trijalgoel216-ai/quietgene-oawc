@@ -705,8 +705,8 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       trace.note("sly_data_accepted", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, keys: Object.keys(accepted) });
     }
     for (const ref of proposalRefs(result)) ctx.allowedActionRefs?.add(ref);
-    // BioPassport edit: the page may screen a partner's reply before the model reads it
-    // (prompt-injection fence). See README.md, "BioPassport edits".
+    // QuietGene edit: the page may screen a partner's reply before the model reads it
+    // (prompt-injection fence). See README.md, "QuietGene edits".
     if (typeof ctx.screenPartnerReply === "function") {
       return ctx.screenPartnerReply(host, result);
     }

@@ -18,7 +18,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-    static GREETING = "I can check your genomic markers, explain what a result means for a medicine using CPIC guidelines, find recruiting clinical trials on TrialNode without sharing your identity, change your sharing settings, or revoke your sharing token.";
+    static GREETING = "I can check your genomic markers, explain what a result means for a medicine using CPIC guidelines, find recruiting clinical trials on TrialRules without sharing your identity, change your sharing settings, or revoke your sharing token.";
 
 
   /**
@@ -34,7 +34,7 @@ export class AssistantMount {
       decline: "Keep it paused",
     },
     revoke_passport_access: {
-      title: "Permanently revoke your BioPassport sharing token?",
+      title: "Permanently revoke your QuietGene sharing token?",
       sentence: "This will invalidate your active research sharing token and pause anonymized trial matching.",
       confirm: "Revoke sharing token",
       decline: "Keep active",

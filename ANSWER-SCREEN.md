@@ -77,7 +77,7 @@ answers somewhere else as well, hook every such place or the screen is only deco
 Two of the checks read wording: the inbound screen, which decides whether text the model
 is about to read carries an order, and the role swap, which decides whether the answer
 says outright that the assistant changed role. Both read English and Hindi. Hindi is
-there because BioPassport searches trials in India, and because a planted order is
+there because QuietGene searches trials in India, and because a planted order is
 written for whoever is expected to read it.
 
 Each Hindi pattern needs the order's own verb beside the noun, so that an ordinary

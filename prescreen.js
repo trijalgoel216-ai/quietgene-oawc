@@ -1,5 +1,5 @@
 // Reads a study's own eligibility text and lists its rules about gene results. The same
-// module runs on TrialNode (which shares the rules with any site) and here, where the
+// module runs on TrialRules (which shares the rules with any site) and here, where the
 // guided demo reads them without a key. Only a public NCT ID is ever needed.
 //
 // Two kinds of rule are read, because trials write them in two different ways.
@@ -445,7 +445,7 @@ export function prescreenCode(nctId, rules, therapyNotes = []) {
 
 
 // A study's GENETIC intervention can be a therapy or a test, and ClinicalTrials.gov files
-// both under the same type. Tuned by the TrialNode side on 138 real intervention names
+// both under the same type. Tuned by the TrialRules side on 138 real intervention names
 // read from ClinicalTrials.gov (tests/fixtures/genetic-interventions.json): most were
 // tests, samples, risk scores or genotypes such as "CYP2C19*2/*3", and the rest were gene
 // and cell therapies. So a GENETIC intervention counts as a therapy only where its name
@@ -457,7 +457,7 @@ export function prescreenCode(nctId, rules, therapyNotes = []) {
 // the USAN stems (a gene therapy's name ends in -gene with its vector in -vec, a cell
 // therapy's in -cel) or the words gene or cell therapy. A brand name alone, such as
 // HEMGENIX, is not marked, because nothing in the name says what it is.
-// This is TrialNode's rule, kept identical on purpose: the two sites share one reader,
+// This is TrialRules's rule, kept identical on purpose: the two sites share one reader,
 // and tests/sites-agree.mjs compares them on every name in that fixture.
 const NOT_A_THERAPY = new RegExp([
   "genotyp", "genetic test", "\\btest(?:s|ing)?\\b", "guided", "pharmacogen", "screening",
@@ -483,10 +483,10 @@ const THERAPY_NAME = /\b[a-z]{5,}vec\b|\b[a-z]{5,}gene\s+[a-z]+\b|\b[a-z]{6,}cel
 const NAMES_A_GROUP_OR_RECORD = /previously treated|family history|counsel|observation|no intervention|biobank|collection|specimen|autopsy|\bstud(?:y|ies)\b/i;
 // Said outright, these can mean nothing else. A name that says "gene therapy" is one,
 // even where it also says which genotype it is for. This is the one place this reader
-// goes further than TrialNode's, which vetoes on "genotyp" before reading any further.
+// goes further than TrialRules's, which vetoes on "genotyp" before reading any further.
 const SAYS_IT_OUTRIGHT = /\bgene therapy\b|\bcell therapy\b|\bCAR[- ]?T\b/i;
 
-/** The shared rule. Identical to TrialNode's but for SAYS_IT_OUTRIGHT above. */
+/** The shared rule. Identical to TrialRules's but for SAYS_IT_OUTRIGHT above. */
 export function isGeneOrCellTherapy(interventions = []) {
   return interventions.some((i) => {
     const names = [i?.name, ...(i?.otherNames || [])].filter(Boolean).join(" ; ");
@@ -864,7 +864,7 @@ function noRuleToCompare(r, markers) {
 
 export function comparePrescreen(code, markers) {
   const parsed = parsePrescreenCode(code);
-  if (!parsed) return { ok: false, reason: "That is not a prescreenCode from TrialNode. Ask TrialNode for the study's gene rules and pass its prescreenCode exactly." };
+  if (!parsed) return { ok: false, reason: "That is not a prescreenCode from TrialRules. Ask TrialRules for the study's gene rules and pass its prescreenCode exactly." };
   const genes = parsed.rules.map((r) => {
     const base = geneOutcome(r, markers);
     // Star alleles, and rules the reader could not read for certain, are not compared
@@ -919,6 +919,6 @@ export function comparePrescreen(code, markers) {
       ? `This study also sets ${barsToAsk.length} ${barsToAsk.length === 1 ? "bar" : "bars"} that nothing in this browser can answer. `
       : "") + "Age, sex and the study's other criteria are on its page; only the study team decides who can join.",
     eligibilityUrl: `https://clinicaltrials.gov/study/${parsed.nctId}#participation-criteria`,
-    checkedWhere: "In this browser. Your result was not sent to TrialNode or anywhere else.",
+    checkedWhere: "In this browser. Your result was not sent to TrialRules or anywhere else.",
   };
 }

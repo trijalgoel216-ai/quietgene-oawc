@@ -40,13 +40,13 @@ async function tools(ctx, agent) {
   return table;
 }
 
-test("the front agent gets its site tools, the explainer and TrialNode", async () => {
+test("the front agent gets its site tools, the explainer and TrialRules", async () => {
   const ctx = context();
   const names = [...(await tools(ctx, "passport_coordinator")).toolByName.keys()];
   for (const want of ["website_get_site_state", "website_set_search_country", "website_set_share_scope", "website_revoke_passport_access", "pgx_explainer"]) {
     assert.ok(names.includes(want), `${want} missing from ${names.join(", ")}`);
   }
-  assert.ok(names.some((n) => n.startsWith("trialnode")), `no TrialNode tool in ${names.join(", ")}`);
+  assert.ok(names.some((n) => n.startsWith("trialnode")), `no TrialRules tool in ${names.join(", ")}`);
 });
 
 test("the explainer reads the CPIC table through the site's action", async () => {
@@ -78,16 +78,16 @@ test("RxGuard Commons, another team's site, is a tool and the runtime asks the v
   assert.equal(requiresThirdPartyApproval("https://ihnpop.github.io/rxguard-commons/rxguard_commons", PAGE), true);
 });
 
-test("TrialNode is on a second origin, so the runtime asks the visitor before calling it", () => {
+test("TrialRules is on a second origin, so the runtime asks the visitor before calling it", () => {
   const trialnode = networkJson.tools.find((t) => t.name === "passport_coordinator").tools.find((t) => t.includes("trialnode"));
   assert.equal(requiresThirdPartyApproval(trialnode, PAGE), true);
 });
 
-// Pre-screen: TrialNode gives a study's own gene rules; this browser compares them with the
-// visitor's result. The code below is the one TrialNode builds from NCT05926271's real text.
+// Pre-screen: TrialRules gives a study's own gene rules; this browser compares them with the
+// visitor's result. The code below is the one TrialRules builds from NCT05926271's real text.
 const POPULAR_CODE = "NCT05926271 CYP2C19 in:ultrarapid,rapid,normal ex:intermediate,poor";
 
-test("the trial screener gets TrialNode and the in-browser check, and asks before TrialNode", async () => {
+test("the trial screener gets TrialRules and the in-browser check, and asks before TrialRules", async () => {
   const ctx = context();
   const names = [...(await tools(ctx, "trial_screener")).toolByName.keys()];
   assert.ok(names.includes("website_check_prescreen"), names.join(", "));
@@ -108,7 +108,7 @@ test("pre-screen: a poor metabolizer is listed under the study's exclusion, and 
     const text = JSON.stringify(await dispatchToolCall(ctx, entry, { prescreenCode: POPULAR_CODE }, null, []));
     assert.match(text, /gene_rules_not_met/);
     assert.match(text, /listed under this study's exclusion criteria/);
-    assert.match(text, /not sent to TrialNode/);
+    assert.match(text, /not sent to TrialRules/);
   } finally {
     globalThis.fetch = before;
   }
@@ -364,7 +364,7 @@ test("no page text says the AI key is never sent", () => {
 
 test("the demo's next step is the thing the site is for, not a panel that inspects it", async () => {
   const { GuidedDemo } = await import("../script.js");
-  const inspectors = /Run security tests|Check TrialNode|Check the log|Trial coordinator view|Break a link/;
+  const inspectors = /Run security tests|Check TrialRules|Check the log|Trial coordinator view|Break a link/;
   assert.doesNotMatch(GuidedDemo.NEXT_STEP, inspectors, "the first next step must not send them to an inspector");
   assert.match(GuidedDemo.NEXT_STEP, /Your results/, "it should name where their own result goes");
   assert.match(GuidedDemo.NEXT_STEP, /Run the 60-second demo/, "and the control that searches with it");
@@ -399,7 +399,7 @@ test("every button the next steps name is really on the page", async () => {
   const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const named = [
     "Your results", "Run the 60-second demo", "Sheet for your doctor",
-    "Run security tests", "Check TrialNode", "Check the log",
+    "Run security tests", "Check TrialRules", "Check the log",
   ];
   const text = `${GuidedDemo.NEXT_STEP} ${GuidedDemo.NEXT_STEP_IF_CHECKING}`;
   for (const label of named) {
@@ -441,5 +441,5 @@ test("the comparison names no other site and carries the visitor's own country",
   });
   assert.match(text, /Italy/, "it should use the country the visitor chose");
   assert.match(text, /CYP2C19 \*2\/\*2 Poor Metabolizer/, "and carry the result, which is the point");
-  assert.doesNotMatch(text, /TrialNode|RxGuard|github\.io|http/i, "and name no site at all");
+  assert.doesNotMatch(text, /TrialRules|RxGuard|github\.io|http/i, "and name no site at all");
 });

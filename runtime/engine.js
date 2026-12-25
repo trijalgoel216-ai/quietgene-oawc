@@ -445,7 +445,7 @@ export class Engine {
       resolveMcp: (ref, parentSpan) => self.resolveMcp(ref, parentSpan, slyData, manifest),
       resolveLink: (ref, parentSpan) => self.resolveLink(ref, network, base, parentSpan, composition, manifest),
       requestConsent: (info) => self.requestConsent(info, composition),
-      // BioPassport edit: lets the page screen each partner reply (see README.md).
+      // QuietGene edit: lets the page screen each partner reply (see README.md).
       screenPartnerReply: typeof self.onPartnerReply === "function" ? (host, reply) => self.onPartnerReply(host, reply) : null,
       confirmWebsiteActions: (items) => self.askVisitor(() => self.onActionConfirm(items), composition),
       // LangChain.js AgentRunner intrinsic (neuro-san-web owns the loop)

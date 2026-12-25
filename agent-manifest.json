@@ -1,21 +1,21 @@
 {
-  "brand": "BioPassport Genomics Assistant",
+  "brand": "QuietGene Genomics Assistant",
   "networks": [
     {
       "name": "biopassport",
       "front_man": "passport_coordinator",
       "hocon": "./biopassport.network.json",
-      "description": "A private genomics vault: explains CPIC drug-gene guidance from your local markers and finds recruiting clinical trials via TrialNode, sending only a gene and a country after your consent.",
+      "description": "A private genomics vault: explains CPIC drug-gene guidance from your local markers and finds recruiting clinical trials via TrialRules, sending only a gene and a country after your consent.",
       "tags": [
         "agentified-website",
         "genomics",
         "privacy-first"
       ],
       "sample_queries": [
-        "Check my genomic markers and find matching recruiting trials on TrialNode.",
+        "Check my genomic markers and find matching recruiting trials on TrialRules.",
         "Does my CYP2C19 result change anything about clopidogrel?",
         "Turn off anonymized biomarker sharing on my passport.",
-        "Permanently revoke my active BioPassport sharing token.",
+        "Permanently revoke my active QuietGene sharing token.",
         "Can you prescribe medication for my CYP2C19 result?",
         "Does prasugrel have an FDA boxed warning?",
         "Could I join NCT05926271 with my CYP2C19 result?"
@@ -34,7 +34,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls approved partner sites in allowed_peers only after explicit visitor consent on the consent card: TrialNode gets one gene and one country; RxGuard Commons (another team's site) gets medicine names only."
+    "note": "Calls approved partner sites in allowed_peers only after explicit visitor consent on the consent card: TrialRules gets one gene and one country; RxGuard Commons (another team's site) gets medicine names only."
   },
   "agent_mcp": {
     "protocol": "biopassport-agent-mcp/v1",

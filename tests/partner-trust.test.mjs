@@ -78,7 +78,7 @@ test("with nothing checked at all, the partner is not trusted", () => {
   assert.equal(mayReachModel(undefined), false);
 });
 
-test("both of TrialNode's pinned files are named, with a full-length hash each", async () => {
+test("both of TrialRules's pinned files are named, with a full-length hash each", async () => {
   const { PINNED } = await import("../partner-trust.js");
   assert.equal(PINNED.length, 2);
   for (const pin of PINNED) {

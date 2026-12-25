@@ -58,7 +58,7 @@ test("the page's own stated counts match the suite, so a judge reading the page 
 });
 
 test("the benchmark counter says where its studies can be counted", () => {
-  // The 22 studies are in TrialNode's repository, not this one, so this suite cannot
+  // The 22 studies are in TrialRules's repository, not this one, so this suite cannot
   // count them. What it can hold is that the page never states the number without
   // saying where a reader goes to check it.
   const counters = readFileSync(join(here, "..", "counters.js"), "utf8");
@@ -127,15 +127,15 @@ test("the CPIC document's table is the table the code holds", async () => {
   assert.equal(Number(claimed[2]), pairs.length, "the pair count is stale");
 });
 
-// BioPassport's reader and TrialNode's are not byte for byte the same, and ours has
+// QuietGene's reader and TrialRules's are not byte for byte the same, and ours has
 // grown further. What holds is that they read a study the same way, which
-// tests/sites-agree.mjs checks against TrialNode's published copy on every build. So
+// tests/sites-agree.mjs checks against TrialRules's published copy on every build. So
 // nothing we publish may claim the two are one file.
 
 test("nothing claims the two sites run one and the same pre-screen file", () => {
   const files = ["index.html", "README.md", "PRESCREEN.md"];
   const claims = [
-    "the same file TrialNode runs",
+    "the same file TrialRules runs",
     "The same file runs on",
     "share one reader",
     "shares one reader",

@@ -11,20 +11,20 @@
 // were checked, and the honest thing is to stop and say which file moved.
 
 /**
- * The files whose contents decide what TrialNode's agents are told to do, with the hash
- * each had when it was checked. Re-measure and re-pin on purpose when TrialNode changes.
+ * The files whose contents decide what TrialRules's agents are told to do, with the hash
+ * each had when it was checked. Re-measure and re-pin on purpose when TrialRules changes.
  */
 export const PINNED = [
   {
     url: "https://trialnode-agent.github.io/trialnode-oawc/agent-manifest.json",
     name: "agent-manifest.json",
-    what: "what TrialNode says its agents can do",
+    what: "what TrialRules says its agents can do",
     sha256: "62b7c10fcad532e06200eb24fd69d4d4cc7e12623debccf689c051ec7890e4b1",
   },
   {
     url: "https://trialnode-agent.github.io/trialnode-oawc/trialnode.network.json",
     name: "trialnode.network.json",
-    what: "the instructions TrialNode gives its own agents",
+    what: "the instructions TrialRules gives its own agents",
     sha256: "225da0bf48495e2bcbb50849115e023ef6a4600b0e1ecff93918f6358e4d96fd",
   },
 ];
@@ -99,13 +99,13 @@ export function explain(verdict, results = []) {
   const moved = results.filter((r) => r.state === "changed").map((r) => r.name);
   const missing = results.filter((r) => r.state === "unreachable").map((r) => r.name);
   if (verdict === "trusted") {
-    return "TrialNode is publishing the same files that were checked, so its replies are allowed through to the assistant.";
+    return "TrialRules is publishing the same files that were checked, so its replies are allowed through to the assistant.";
   }
   if (verdict === "changed") {
     const many = moved.length > 1;
-    return `${moved.join(" and ")} ${many ? "are not the files" : "is not the file"} that ${many ? "were" : "was"} checked, so nothing from TrialNode reaches the assistant until someone looks at what changed. A change is not proof of an attack: the site may simply have been updated, and the hash on record then has to be made again on purpose.`;
+    return `${moved.join(" and ")} ${many ? "are not the files" : "is not the file"} that ${many ? "were" : "was"} checked, so nothing from TrialRules reaches the assistant until someone looks at what changed. A change is not proof of an attack: the site may simply have been updated, and the hash on record then has to be made again on purpose.`;
   }
-  return `${missing.join(" and ")} could not be read just now, so this browser cannot tell whether TrialNode has changed. It will not pass replies to the assistant on a maybe.`;
+  return `${missing.join(" and ")} could not be read just now, so this browser cannot tell whether TrialRules has changed. It will not pass replies to the assistant on a maybe.`;
 }
 
 /**
