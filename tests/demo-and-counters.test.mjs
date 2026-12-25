@@ -90,3 +90,17 @@ test("the agents are told what to say when a partner does not answer", async () 
   assert.match(network, /did not answer: say so/, "the agents must be told to say when a partner did not answer");
   assert.match(network, /Error from/, "and which answers mean that");
 });
+
+test("folding the repeated readings hides none of them", async () => {
+  // Five studies read the same way made five near-identical paragraphs. The
+  // first is now shown whole and the rest wait behind one line. The thing that
+  // must not happen is a study quietly dropping out of the demo, so this holds
+  // the first reading and every later one to being shown.
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const { dirname, join } = await import("node:path");
+  const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
+  assert.match(code, /GuidedDemo\.log\(readings\[0\]\)/, "the first reading should be shown whole");
+  assert.match(code, /readings\.slice\(1\)\.join\(/, "every later reading should go into the fold");
+  assert.match(code, /\$\{n\} \$\{n === 1 \? "study" : "studies"\}/, "the fold should count the studies it holds, not guess");
+});
