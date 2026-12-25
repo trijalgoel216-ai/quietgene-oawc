@@ -130,6 +130,12 @@
     .add-by-hand { margin-top: 10px; }
     .add-by-hand > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #1d4ed8; }
     .brand { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
+    .deep { margin: 0 0 10px; }
+    .deep > summary { cursor: pointer; font-size: 14px; color: #334155; padding: 9px 12px;
+      background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; list-style-position: inside; }
+    .deep > summary:hover { background: #e2e8f0; }
+    .deep[open] > summary { margin-bottom: 8px; }
+    .fineprint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: #64748b; }
     .lede-gets { margin: 8px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.5; color: #334155; }
     .lede-gets li { margin: 0 0 4px; }
     .lede { margin: 0; font-size: 15px; color: #334155; line-height: 1.6; max-width: 72ch; }
@@ -168,17 +174,19 @@
         <a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">Source</a>
       </nav>
       <h1>Find clinical trials that match your DNA, without giving your DNA away</h1>
-      <p class="lede">QuietGene keeps your results quiet, not your genes. In about a minute, from a made-up result or your own 23andMe or AncestryDNA file, you get:</p>
+      <p class="lede">QuietGene keeps your results quiet, not your genes. In about a minute you get:</p>
       <ul class="lede-gets">
-        <li>what your CYP2C19 and SLCO1B1 results mean for a medicine, in CPIC's own words;</li>
-        <li>real recruiting studies for that gene in your country, read live from ClinicalTrials.gov;</li>
-        <li>whether one study's own gene rules would let you in, worked out here on your result;</li>
-        <li>a sheet you can print for your doctor, with no name on it.</li>
+        <li>what your result means for a medicine, in the guideline's own words;</li>
+        <li>trials recruiting right now for that gene, in your country;</li>
+        <li>whether one trial's own gene rule fits your result;</li>
+        <li>a one-page sheet for your doctor, with no name on it.</li>
       </ul>
+      <p class="fineprint">It reads two genes: one that changes how a common heart medicine works for you (CYP2C19), and one that changes a cholesterol medicine (SLCO1B1).</p>
+      <details class="deep"><summary>Where the words and the trials come from</summary><p class="fineprint">CYP2C19 also changes how some antidepressants work for you. The guideline quoted is CPIC, the one hospitals use, and every line links to it. Trials are read live from ClinicalTrials.gov, the public register. It runs on a made-up result, or on your own 23andMe or AncestryDNA file.</p></details>
       <p style="margin: 14px 0 6px;"><button type="button" id="header-demo-btn" class="btn-primary" style="font-size:15px; padding:10px 18px;">Run the 60-second demo (no AI key needed)</button></p>
-      <p class="lede" style="font-size:14px;">Your DNA file is read in this browser and is never sent. The trial site gets a gene name and a country, and only after you approve each request. With your own AI key connected, the markers the assistant reads also go to your AI provider.</p>
+      <p class="lede" style="font-size:14px;">Your DNA file is read here and never sent. A trial site gets only a gene name and a country, after you approve each request. If you connect your own AI key, the markers go to your AI provider too.</p>
       <p class="demo-note"><span class="demo-banner">Demo data: "Elena Rossi" and her results are made up. The trial search is real.</span></p>
-      <div class="counters" id="counters" aria-label="What this page has done so far"></div>
+      <details class="deep"><summary>Four numbers about this page</summary><div class="counters" id="counters" aria-label="What this page has done so far"></div></details>
       <p class="impact-line" id="impact-line" aria-live="polite" hidden></p>
       <details class="hdr-more">
         <summary>Why this matters, and what stays in the browser</summary>
@@ -194,7 +202,8 @@
       </div>
     </header>
 
-    <section class="card" style="margin-bottom:14px;" aria-labelledby="boundary-h">
+    <details class="deep"><summary>See what has left this browser, and what has not</summary>
+<section class="card" style="margin-bottom:14px;" aria-labelledby="boundary-h">
       <h2 id="boundary-h"><span>What has crossed the line out of this browser</span></h2>
       <p style="font-size:13px; margin:0 0 8px; color:#475569;" id="boundary-intro">The study's rules come to your data, so your data does not go to the study. This picture is drawn from what has really been sent on this device, not from a script of what should happen.</p>
       <div id="boundary-map"></div>
@@ -202,7 +211,8 @@
         <summary style="font-size:13px; cursor:pointer;">The same thing in words, with the exact text sent</summary>
         <div id="boundary-table" style="margin-top:8px;"></div>
       </details>
-    </section>
+    </section></details>
+
 
     <section class="card coordinator-only" style="margin-bottom:14px;">
       <h2><span>What TrialRules receives (trial coordinator view)</span></h2>
@@ -220,19 +230,19 @@
         </div>
         <section class="control-box patient-only">
           <strong style="font-size:14px;">No AI key? Try the guided demo</strong>
-          <p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval, a live ClinicalTrials.gov search and a pre-screen of each study's own gene rules against your result, in this browser. No AI model is used. For the AI assistant below, add a key.</p>
+          <details class="deep"><summary>What the demo runs</summary><p style="font-size:12px; color:#475569; margin:4px 0 8px;">A scripted walkthrough that runs this site's own code: the vault read, the CPIC lookup, the outbound guard, your approval, a live ClinicalTrials.gov search and a pre-screen of each study's own gene rules against your result, in this browser. No AI model is used. For the AI assistant below, add a key.</p></details>
           <button type="button" id="guided-demo-btn" class="btn-primary">Run guided demo</button>
           <ol id="guided-log" class="demo-log" role="log" aria-live="polite"></ol>
           <div id="guided-approve" style="display:none; margin-top:8px;"></div>
         </section>
-        <div class="chip-row">
+        <details class="deep"><summary>Six things to try once you connect an AI key</summary><div class="chip-row">
           <button type="button" class="chip" data-prompt="Check my private genomic markers and current sharing status.">1. Check my vault</button>
           <button type="button" class="chip" data-prompt-template="Find recruiting CYP2C19 trials in {country} on TrialRules.">2. Match CYP2C19 trials</button>
           <button type="button" class="chip" data-prompt="Could I join NCT05926271 with my CYP2C19 result?">3. Could I join this study?</button>
           <button type="button" class="chip" data-prompt="Does my CYP2C19 result change anything about clopidogrel?">4. Ask about clopidogrel</button>
           <button type="button" class="chip" data-prompt="Which recruiting studies are there for Duchenne muscular dystrophy, and which of them test a gene therapy?">5. Rare-disease studies</button>
           <button type="button" class="chip" data-prompt="Revoke my sharing token permanently.">6. Revoke token</button>
-        </div>
+        </div></details>
         <div id="agent-app"></div>
       </main>
 
@@ -249,14 +259,14 @@
               <input type="file" id="raw-dna-input" accept=".txt,.tsv,.csv,text/plain" style="display:block; margin-top:4px;">
             </label>
             <div id="raw-dna-status" role="status" aria-live="polite" style="display:none; margin-top:6px; padding:8px 10px; border-radius:6px; font-weight:600; font-size:13px;"></div>
-            <div style="color:#475569; font-size:12px; margin-top:4px;">Read in this browser only: 4 positions are kept (CYP2C19 *2, *3, *17 and SLCO1B1 c.521T&gt;C), the file is never stored or sent. No file? Try the <a href="samples/synthetic-23andme-demo.txt" download>made-up sample file</a>. A clinical test can differ from this reading.</div>
+            <details class="deep"><summary>What it reads from the file</summary><div style="color:#475569; font-size:12px; margin-top:4px;">Read in this browser only: 4 positions are kept (CYP2C19 *2, *3, *17 and SLCO1B1 c.521T&gt;C), the file is never stored or sent. No file? Try the <a href="samples/synthetic-23andme-demo.txt" download>made-up sample file</a>. A clinical test can differ from this reading.</div>
           </div>
           <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin-bottom:8px;">Search trials in
             <select id="country-select"></select>
           </label>
         <details class="add-by-hand">
           <summary>Add a result by hand, including what a genetic report found</summary>
-          <p class="hint" style="margin:8px 0 6px">For a result no consumer DNA file holds: one from a laboratory, or what a genetic report says. The second form is the one rare-disease and gene-therapy trials pick people by.</p>
+          <p class="hint" style="margin:8px 0 6px">For a result no consumer DNA file holds: one from a laboratory, or what a genetic report says. The second form is the one rare-disease and gene-therapy trials pick people by.</p></details>
           <form id="add-marker-form" class="form-row">
             <input id="gene-input" type="text" aria-label="Gene" placeholder="Gene (e.g., HLA-B*57:01)" required>
             <input id="genotype-input" type="text" aria-label="Genotype" placeholder="Genotype (*1/*57:01)" required>
@@ -283,7 +293,7 @@
         </details>
         </section>
 
-        <section class="card">
+        <details class="deep"><summary>Sharing, your token, the signed receipt and the log</summary><section class="card">
           <h2>
             <span>What can be shared, and with whom</span>
             <span id="sharing-pill" class="status-pill status-on">Sharing is on</span>
@@ -306,30 +316,37 @@
           </div>
           <strong style="display:block; margin-top:10px; font-size: 12px; color: #1e3a8a;">What this page did, most recent first:</strong>
           <ul id="audit-log" class="audit-list" aria-label="Activity log"></ul>
-        </section>
+        </section></details>
 
-                <section class="card" style="margin-bottom:14px;" aria-labelledby="chain-h">
+                <details class="deep"><summary>For judges and developers: check that the list below was not trimmed</summary>
+<section class="card" style="margin-bottom:14px;" aria-labelledby="chain-h">
           <h2 id="chain-h"><span>Can the log have been trimmed?</span><button type="button" id="log-chain-btn" class="btn-primary">Check the log</button></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 6px;">The signed receipt proves the file was not edited afterwards. It cannot show that nothing was taken out of the log before it was signed. So each line is hashed over the line before it: remove one, reorder two or change a word, and the chain no longer joins up. <button type="button" id="log-chain-break-btn" class="btn-secondary" style="font-size:11px;padding:3px 8px;">Break a link</button></p>
           <div id="log-chain" aria-live="polite"></div>
           <p style="font-size:11px; color:#475569; margin:6px 0 0;">A chain made in this browser cannot prove to someone who distrusts this browser that the log is complete. It proves nothing was changed after it was written. The page keeps the 8 most recent guard lines, and the receipt says how many there have ever been.</p>
-        </section>
+        </section></details>
 
-        <section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
+
+        <details class="deep"><summary>For judges and developers: check the partner site is the one we checked</summary>
+<section class="card" style="margin-bottom:14px;" aria-labelledby="partner-h">
           <h2 id="partner-h"><span>Is the partner still the site we checked?</span><button type="button" id="partner-check-btn" class="btn-primary">Check TrialRules</button></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">Fencing a reply stops it giving the assistant orders. It does not tell you whether the partner still publishes the files that were checked. Its manifest says what its agents can do, and its network file holds the instructions it gives them. Both are pinned by SHA-256 here, fetched and re-hashed in this browser, with no AI key.</p>
           <p class="try-break" style="margin:0 0 8px;"><b>Try to break it:</b> <button type="button" id="partner-tamper-btn" class="btn-primary">Change one byte of TrialRules's files</button> <span style="font-size:12px; color:#475569;">The files are fetched for real, one byte is added before hashing, and the check refuses them. Nothing on TrialRules is touched.</span></p>
           <div id="partner-trust" aria-live="polite"></div>
-        </section>
+        </section></details>
 
+
+<details class="deep"><summary>For judges and developers: run 33 attack cases here, with no AI key</summary>
 <section class="card" aria-labelledby="security-h">
           <h2 id="security-h"><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">Runs the real outbound guard, the prompt-injection screen and the check on the assistant&rsquo;s own answer against 33 attack and normal cases, in this browser, with no AI key.</p>
           <p style="font-size:12px; color:#475569; margin:0;">Fencing a planted order only labels it. A model small enough to run cheaply can read past the label and obey anyway, and then the order is in the answer, where the inbound and outbound guards never look. So this page checks the answer too, at the one place an answer is drawn on screen: if it repeats a code word that came in with an order, says outright that it changed role, links to a host that is not one of this page&rsquo;s own sources, or tells you something about a study that this browser&rsquo;s own reading of that study&rsquo;s rules contradicts, the answer is replaced and you are told why. The check is fixed code, not an instruction to the model, so nothing written in a study record can switch it off. The two checks that read wording, the inbound screen and the role swap, read English and Hindi, because this site searches trials in India and a planted order is written for whoever is meant to read it. The other three, the code word echoed back, the link host and the verdict against this browser’s own reading, do not read wording and work whatever language the answer is in.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
-        </section>
+        </section></details>
 
-        <section class="card" aria-labelledby="conf-h">
+
+        <details class="deep"><summary>For judges and developers: the files that make this an agentic website</summary>
+<section class="card" aria-labelledby="conf-h">
           <h2 id="conf-h"><span>Is this a conforming open agentic website?</span></h2>
           <p style="font-size:13px; color:#334155; margin:0 0 8px;">The challenge publishes its own Stage 1 checker. This repository does not carry a copy of it: on every change, the build clones <a href="https://github.com/cognizant-ai-labs/agentic-web" target="_blank" rel="noopener">the organisers' repository</a> and runs their <code>conformance/check_site.mjs</code> twice, against this published site and against the change itself. A change that fails it is not merged. You can read <a href="https://github.com/trijalgoel216-ai/quietgene-oawc/blob/main/.github/workflows/stage1-check.yml" target="_blank" rel="noopener">the workflow</a> and <a href="https://github.com/trijalgoel216-ai/quietgene-oawc/actions" target="_blank" rel="noopener">every run of it</a>.</p>
           <p style="font-size:13px; color:#334155; margin:0 0 8px;">The same build also clones that repository to check the runtime itself. Every site in this challenge ships a copy of the organisers&rsquo; browser runtime, and a copy can fall behind the original or gain a change nobody wrote down. Ours did both, so the build now diffs all 39 runtime files against theirs: 34 match byte for byte, and the five that differ are the four edits <a href="runtime/README.md">runtime/README.md</a> names, plus that file. A change to any other file fails the build.</p>
@@ -343,9 +360,11 @@
             <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 251 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
-        </section>
+        </section></details>
 
-        <section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
+
+        <details class="deep"><summary>For judges and developers: three pieces you can take for your own site</summary>
+<section class="card" style="margin-bottom:14px;" aria-labelledby="reuse-h">
           <h2 id="reuse-h"><span>Three pieces you can take for your own site</span></h2>
           <p style="font-size:12px; color:#475569; margin:0 0 10px;">Each is Apache-2.0 and served from this origin. The answer screen and the CPIC lookup are single files with no dependencies; the badge is one file that imports the pre-screen beside it. We built them for this site and they work on any agentic one.</p>
           <h3 style="font-size:13px; margin:0 0 4px;">1. The pre-screen badge</h3>
@@ -367,9 +386,11 @@ screen.remember(replyFromAnotherSite);   // text the model will read that you di
 
           <h3 style="font-size:13px; margin:14px 0 4px;">3. A CPIC lookup for any agent</h3>
           <p style="font-size:12px; color:#475569; margin:0 0 8px;">This site answers <code>website_lookup_drug_gene_guidance</code> for any agentic site: a gene, a phenotype and a medicine in, the CPIC line, its strength and its source out. It reads the public table only and never a visitor's vault. It is declared in <a href="quietgene.network.json">quietgene.network.json</a> and given to the <code>pgx_explainer</code> agent in <a href="agent-manifest.json">agent-manifest.json</a>. <a href="CPIC-LOOKUP.md">What it answers, and what it will not do</a>.</p>
-        </section>
+        </section></details>
 
-        <section class="card">
+
+        <details class="deep"><summary>What this site cannot do, in plain words</summary>
+<section class="card">
           <h2><span>What this site can't do</span></h2>
           <ul style="font-size:13px; color:#334155; margin:0; padding-left:18px; line-height:1.55;">
             <li><b>It is not a clinical test.</b> A consumer DNA file reads common positions only. This page looks at four of them (CYP2C19 *2, *3 and *17, and SLCO1B1 c.521T&gt;C) and infers the pair you carry from unphased data. A clinical laboratory test covers rare variants these files miss and can give a different result.</li>
@@ -381,7 +402,8 @@ screen.remember(replyFromAnotherSite);   // text the model will read that you di
             <li><b>It is not a medical record.</b> What you put in stays in this browser's storage. Clearing your browser data clears it, and nothing is backed up.</li>
             <li><b>The AI part needs your own provider key,</b> and the model can be wrong about anything it is not reading from this page's tools. With a key connected the model runs on your provider's servers, not in this browser, so the markers it reads and the pre-screen verdict are sent to that provider under your own account. Your name, your token and the raw file are never sent there. With no key no AI provider is involved at all: the guided demo and the security tests run in plain code here, and the only thing that leaves is what you approve on a consent card, a gene name and a country to the trial site.</li>
           </ul>
-        </section>
+        </section></details>
+
       </aside>
     </div>
     <section id="doctor-sheet" aria-hidden="true"></section>
