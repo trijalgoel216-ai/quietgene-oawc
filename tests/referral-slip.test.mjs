@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webcrypto } from "node:crypto";
-import { buildSlip, whyTwo, canMakeSlip, slipFile, LIMITS, DECIDED } from "../referral-slip.js?v=26";
-import { approve, pack, verifyCoSigned, receiptApprovals, summaryLines } from "../cosign.js?v=26";
+import { buildSlip, whyTwo, canMakeSlip, slipFile, saysOfYou, LIMITS, DECIDED } from "../referral-slip.js?v=27";
+import { approve, pack, verifyCoSigned, receiptApprovals, summaryLines } from "../cosign.js?v=27";
 
 const subtle = webcrypto.subtle;
 const newKeys = () => subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
@@ -122,4 +122,38 @@ test("nothing in this project claims a study asks for a slip, or that this is th
       assert.ok(!claim.test(text), `${name} makes a claim this project cannot stand behind: ${claim}`);
     }
   }
+});
+
+test("the slip is said to the person whose result it is without mangling the sentence", () => {
+  // A live walk showed a visitor "It says you does not meet the gene rule for
+  // NCT05926271", because a page wrote "It says you " in front of a third-person
+  // sentence. One fact, two wordings, neither spliced from the other.
+  const yes = slipOf("gene_rules_met");
+  const no = slipOf("gene_rules_not_met");
+  assert.equal(saysOfYou(yes), "you meet the gene rule for NCT05926271");
+  assert.equal(saysOfYou(no), "you do not meet the gene rule for NCT05926271");
+  assert.equal(yes.meetsRule, true);
+  assert.equal(no.meetsRule, false);
+  // And both read as whole sentences after the words the page puts in front of them.
+  for (const slip of [yes, no]) {
+    const sentence = `It says ${saysOfYou(slip)}, and nothing else.`;
+    assert.doesNotMatch(sentence, /\byou does\b|\byou meets\b|\byou says\b/);
+  }
+});
+
+test("the page never puts its own subject in front of the slip's third-person sentence", () => {
+  const code = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  assert.doesNotMatch(code, /It says you \$\{/, "that splice is what produced \"you does not meet\"");
+  assert.match(code, /It says \$\{escapeHtml\(saysOfYou\(slip\)\)\}/);
+});
+
+test("the end of a run marks its lead button, so the slip is not the least of three", () => {
+  // Every button on the end screen was drawn grey, so "Make a referral slip" sat beside
+  // "How to check this page yourself" looking like the smaller of the two.
+  const code = readFileSync(new URL("../script.js", import.meta.url), "utf8");
+  const finish = /  finish\(html, extra = \[\]\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.ok(finish, "the demo should keep one place that ends a run");
+  assert.match(finish[0], /choice\.primary \? "btn-primary" : "btn-reset"/);
+  const offer = /  slipOffer\(\) \{[\s\S]*?\n  \},/.exec(code);
+  assert.match(offer[0], /primary: true/, "and the slip should be the one marked");
 });
