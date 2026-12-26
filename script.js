@@ -1,13 +1,13 @@
-import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=26";
-import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=26";
-import { buildSlip, canMakeSlip, whyTwo, slipFile, LIMITS } from "./referral-slip.js?v=26";
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=26";
-import { renderBoundaryMap } from "./boundary-map.js?v=26";
-import { renderCounters, renderImpact } from "./counters.js?v=26";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=26";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=26";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=26";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=26";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=27";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=27";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=27";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=27";
+import { renderBoundaryMap } from "./boundary-map.js?v=27";
+import { renderCounters, renderImpact } from "./counters.js?v=27";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=27";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=27";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=27";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=27";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1474,7 +1474,7 @@ export const GuidedDemo = {
     link.hash = toFragment(pack(slip, [first]));
     App.logAudit(`Referral slip ${slip.slipId} signed as the first of two (key ${first.keyFingerprint}).`);
     GuidedDemo.finish(
-      `<b>Your slip is ready, and it is not finished.</b> It says you ${escapeHtml(slip.saysOfTheHolder)}, and nothing else. `
+      `<b>Your slip is ready, and it is not finished.</b> It says ${escapeHtml(saysOfYou(slip))}, and nothing else. `
       + `Your result is not on it.`
       + `<p>${escapeHtml(whyTwo(slip))}</p>`
       + `<p>Open this on the other person\u2019s phone, not on this one. This browser holds the key that signed first, `
@@ -1538,10 +1538,12 @@ export const GuidedDemo = {
     const row = document.querySelector("#guided-controls");
     if (!row) return;
     row.innerHTML = "";
+    // A step marks its lead button primary and the end screen did not, so the one thing
+    // this page most wants a visitor to press looked like the least of three choices.
     for (const choice of extra) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "btn-reset";
+      button.className = choice.primary ? "btn-primary" : "btn-reset";
       button.textContent = choice.label;
       button.addEventListener("click", () => { row.innerHTML = ""; choice.run(); }, { once: true });
       row.append(button, document.createTextNode(" "));

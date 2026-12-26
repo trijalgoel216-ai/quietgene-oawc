@@ -24,7 +24,7 @@
 // family has had a second approver ever since, by federal agreement and standing
 // committee. What is new is that here any two people can take the same step in two
 // presses, with no committee and nobody's permission.
-import { approvalsNeeded } from "./cosign.js?v=26";
+import { approvalsNeeded } from "./cosign.js?v=27";
 
 /** The verdicts a slip can be made from. The other two say nothing to carry. */
 export const DECIDED = ["gene_rules_met", "gene_rules_not_met"];
@@ -83,7 +83,18 @@ export function buildSlip({ study, gene, verdict, at, id }) {
     // Kept out of what the second person reads and in what the slip says, because this is
     // the sentence the person receiving the slip needs and the signers have already read.
     saysOfTheHolder: meets ? `meets the gene rule for ${study}` : `does not meet the gene rule for ${study}`,
+    // The same fact as a value rather than a sentence, so a second wording of it is
+    // derived rather than spliced. The page once wrote "It says you " in front of the
+    // third-person sentence above and showed a visitor "It says you does not meet".
+    meetsRule: meets,
   };
+}
+
+/** The same fact said to the person whose result it is. */
+export function saysOfYou(slip) {
+  return slip?.meetsRule
+    ? `you meet the gene rule for ${slip.study}`
+    : `you do not meet the gene rule for ${slip?.study}`;
 }
 
 /** The sentence the first person reads before they start, in their own terms. */
