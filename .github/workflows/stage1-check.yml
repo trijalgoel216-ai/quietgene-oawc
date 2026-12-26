@@ -88,6 +88,8 @@ jobs:
         run: node tests/all-tests-run.mjs
       - name: Check that TrialRules and this site still read a study the same way
         run: node tests/sites-agree.mjs
+      - name: Check that both sites sign with the same file, byte for byte
+        run: node tests/cosign-agrees.mjs
       - name: Check the colour contrast
         run: node tests/contrast.mjs
       - name: Check the runtime is the organisers' own, but for the edits it names
