@@ -24,7 +24,7 @@
 // family has had a second approver ever since, by federal agreement and standing
 // committee. What is new is that here any two people can take the same step in two
 // presses, with no committee and nobody's permission.
-import { approvalsNeeded } from "./cosign.js?v=25";
+import { approvalsNeeded } from "./cosign.js?v=26";
 
 /** The verdicts a slip can be made from. The other two say nothing to carry. */
 export const DECIDED = ["gene_rules_met", "gene_rules_not_met"];

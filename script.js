@@ -1,13 +1,13 @@
-import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=25";
-import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=25";
-import { buildSlip, canMakeSlip, whyTwo, slipFile, LIMITS } from "./referral-slip.js?v=25";
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=25";
-import { renderBoundaryMap } from "./boundary-map.js?v=25";
-import { renderCounters, renderImpact } from "./counters.js?v=25";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=25";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=25";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=25";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=25";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=26";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=26";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, LIMITS } from "./referral-slip.js?v=26";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=26";
+import { renderBoundaryMap } from "./boundary-map.js?v=26";
+import { renderCounters, renderImpact } from "./counters.js?v=26";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=26";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=26";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=26";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=26";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1410,6 +1410,19 @@ export const GuidedDemo = {
     return lead + readings[0] + rest;
   },
 
+  /**
+   * The button that offers a slip, or nothing when there is no study to make one from.
+   *
+   * Every run that reads a study ends by calling this, so no path can quietly lose the
+   * offer. The worked example did, which left a visitor whose own country has no
+   * rule-stating study unable to reach the slip at all.
+   */
+  slipOffer() {
+    return GuidedDemo.slipCandidate
+      ? [{ label: "Make a referral slip", primary: true, run: () => GuidedDemo.slipStep() }]
+      : [];
+  },
+
   /** The five limits, written out once for every screen that shows the slip. */
   limitsFold() {
     return `<details class="deep"><summary>What two approvals do not prove</summary><ul>`
@@ -1644,9 +1657,7 @@ export const GuidedDemo = {
       const reading = GuidedDemo.readingStep(trials.items, state.searchCountry);
       // The slip is the one thing this page makes that leaves with a result in it, so it
       // is offered on the step where the result has just been read and nowhere earlier.
-      const slipButton = GuidedDemo.slipCandidate
-        ? [{ label: "Make a referral slip", primary: true, run: () => GuidedDemo.slipStep() }]
-        : [];
+      const slipButton = GuidedDemo.slipOffer();
       await GuidedDemo.step(reading, GuidedDemo.lastRunHadRule ? slipButton : [
         { label: "Show me an example from another country", primary: true, run: () => GuidedDemo.exampleRun() },
       ]);
@@ -1703,9 +1714,16 @@ export const GuidedDemo = {
         GuidedDemo.finish(`<b>The registry did not answer just now.</b> Press \u201cRun it again\u201d to retry.`, []);
         return;
       }
+      // readingStep runs first and sets the slip candidate, so the offer is built after it.
+      // Without this the one country with no rule-stating study of its own, which is the
+      // country a visitor in India sees, could never reach the slip at all.
+      const reading = GuidedDemo.readingStep(trials.items, country, true);
       GuidedDemo.finish(
-        `<b>This is what an answer looks like, from ${escapeHtml(GuidedDemo.inProse(country))}.</b> ${GuidedDemo.readingStep(trials.items, country, true)}`,
-        [{ label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }]);
+        `<b>This is what an answer looks like, from ${escapeHtml(GuidedDemo.inProse(country))}.</b> ${reading}`,
+        [
+          ...GuidedDemo.slipOffer(),
+          { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
+        ]);
     } finally {
       GuidedDemo.running = false;
     }
@@ -1723,7 +1741,10 @@ export const GuidedDemo = {
       await GuidedDemo.rareDiseaseLeg();
       GuidedDemo.finish(
         "<b>That is the rare-condition run.</b> It used an example report, not your result, and the study's own rule was read in this browser.",
-        [{ label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) }],
+        [
+          ...GuidedDemo.slipOffer(),
+          { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
+        ],
       );
     } finally {
       GuidedDemo.running = false;
@@ -2084,6 +2105,30 @@ if (typeof document !== "undefined") {
  * Everything here is checked again in this browser rather than taken on trust, because
  * the person who signed second had no reason to trust this one either.
  */
+/**
+ * A stored time as a person reads it, in their own browser's zone.
+ *
+ * A visitor was shown 2026-12-26T03:41:00.000Z, which is the time the file stores and not
+ * a time anyone reads. The stored form stays in the file, where it is what gets signed.
+ */
+function readableTime(at) {
+  const when = new Date(at);
+  return Number.isNaN(when.getTime()) ? String(at || "a time it does not state") : when.toLocaleString();
+}
+
+/**
+ * Who an approval belongs to, said no more strongly than this browser can know.
+ *
+ * This page once called the first approval "You" wherever it was opened. Opened by the
+ * person who received the slip, that was simply false, and a false line about who signed
+ * is worse here than no line: the whole feature is a claim about who approved. A browser
+ * knows one thing, which is whether it holds the key.
+ */
+function signerName(one) {
+  if (one.heldHere) return "You, on this browser";
+  return one.role === "first" ? "The first person" : "The second person";
+}
+
 async function showCoSignedSlip() {
   // The suite imports this file with a stubbed document and no address bar at all, so
   // there is nothing to read and nothing to draw. Asking first is cheaper than leaving an
@@ -2118,9 +2163,8 @@ async function showCoSignedSlip() {
     `<div><b>${escapeHtml(row.label)}:</b> ${escapeHtml(row.value)}</div>`
   )).join("");
   const who = result.approvals.map((one) => (
-    `<li>${escapeHtml(one.role === "first" ? "You" : "The second person")}, key <code>${escapeHtml(one.fingerprint)}</code>, `
-    + `at ${escapeHtml(one.at || "a time it does not state")}: ${one.valid ? "checks out" : escapeHtml(one.note)}`
-    + `${one.heldHere ? " (this browser holds this key)" : ""}</li>`
+    `<li>${escapeHtml(signerName(one))}, key <code>${escapeHtml(one.fingerprint)}</code>, `
+    + `at ${escapeHtml(readableTime(one.at))}: ${one.valid ? "checks out" : escapeHtml(one.note)}</li>`
   )).join("");
   body.innerHTML = rows
     + `<p style="margin-top:10px"><b>What it says of you:</b> ${escapeHtml(slip.saysOfTheHolder || "nothing it states")}. Your result is not on it.</p>`

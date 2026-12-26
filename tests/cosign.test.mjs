@@ -9,7 +9,7 @@ import { webcrypto } from "node:crypto";
 import {
   canonicalJson, requestMaterial, MATERIAL_TAG, fingerprint, publicPart, sameKey,
   approvalsNeeded, approve, pack, verifyCoSigned, receiptApprovals, PROVES, DOES_NOT_PROVE, toFragment, fromFragment, summaryLines,
-} from "../cosign.js?v=25";
+} from "../cosign.js?v=26";
 
 const subtle = webcrypto.subtle;
 
