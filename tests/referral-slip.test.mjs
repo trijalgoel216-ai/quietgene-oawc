@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webcrypto } from "node:crypto";
-import { buildSlip, whyTwo, canMakeSlip, slipFile, saysOfYou, LIMITS, DECIDED } from "../referral-slip.js?v=27";
-import { approve, pack, verifyCoSigned, receiptApprovals, summaryLines } from "../cosign.js?v=27";
+import { buildSlip, whyTwo, canMakeSlip, slipFile, saysOfYou, LIMITS, DECIDED, NOTHING_TO_CARRY } from "../referral-slip.js?v=28";
+import { approve, pack, verifyCoSigned, receiptApprovals, summaryLines } from "../cosign.js?v=28";
 
 const subtle = webcrypto.subtle;
 const newKeys = () => subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);
@@ -32,10 +32,19 @@ test("a slip says what it still gives away, because the study's rule is public",
   assert.match(slip.inPlainWords, /work out roughly what their result is/);
 });
 
-test("a not-met slip says so plainly rather than going quiet", () => {
-  const no = slipOf("gene_rules_not_met");
-  assert.match(no.inPlainWords, /does not meet this study's gene rule/);
-  assert.match(no.saysOfTheHolder, /^does not meet/);
+test("a study that turns the person down makes no slip at all", () => {
+  // This changed after a walk of the published site: the demo read a study that ruled the
+  // person out and then offered a slip to hand to that same study. A slip saying "does
+  // not meet the rule" gives its holder nothing to act on, and it still gives away roughly
+  // what the result is, because the study's rule is public. Privacy spent, nothing bought.
+  assert.throws(() => buildSlip({ study: "NCT1", gene: "CYP2C19", verdict: "gene_rules_not_met", at: "t", id: "s" }), /a slip is made from/);
+  const no = canMakeSlip({ ok: true, verdict: "gene_rules_not_met" });
+  assert.equal(no.can, false);
+  assert.equal(no.because, NOTHING_TO_CARRY);
+  // And the reason says both halves: nothing gained, and something still given away.
+  assert.match(no.because, /nothing to act on/);
+  assert.match(no.because, /the study's rule is public/);
+  assert.match(no.because, /only for a study that would take you/);
 });
 
 test("a slip cannot be made from a verdict that decided nothing", () => {
@@ -60,8 +69,14 @@ test("the four lines the second person reads all come from the slip itself", () 
 
 test("the first person is told who the result also speaks for before they start", () => {
   const why = whyTwo(slipOf());
-  assert.match(why, /they inherited it too/);
-  assert.match(why, /your parents, your brothers and sisters, and your children/);
+  assert.match(why, /your parents, your brothers and sisters and your children/, "the people it also speaks for are named");
+  assert.match(why, /any one of them, not all of them/, "and one of them is enough, which the old wording did not say");
+  // The sentence a visitor reads has to stand on its own: whoever "they" are has to have
+  // been named before the word is used.
+  const firstThey = why.indexOf(" they ");
+  if (firstThey !== -1) {
+    assert.ok(why.indexOf("your parents") < firstThey, "whoever \"they\" are should be named first");
+  }
 });
 
 test("a handed-over slip carries everything needed to check it without trusting us", async () => {
@@ -129,7 +144,9 @@ test("the slip is said to the person whose result it is without mangling the sen
   // NCT05926271", because a page wrote "It says you " in front of a third-person
   // sentence. One fact, two wordings, neither spliced from the other.
   const yes = slipOf("gene_rules_met");
-  const no = slipOf("gene_rules_not_met");
+  // This page builds no not-met slip any more, but one can still arrive from elsewhere,
+  // so the wording is held to reading right for both.
+  const no = { ...yes, saysOfTheHolder: "does not meet the gene rule for NCT05926271", meetsRule: false };
   assert.equal(saysOfYou(yes), "you meet the gene rule for NCT05926271");
   assert.equal(saysOfYou(no), "you do not meet the gene rule for NCT05926271");
   assert.equal(yes.meetsRule, true);
@@ -151,7 +168,9 @@ test("the end of a run marks its lead button, so the slip is not the least of th
   // Every button on the end screen was drawn grey, so "Make a referral slip" sat beside
   // "How to check this page yourself" looking like the smaller of the two.
   const code = readFileSync(new URL("../script.js", import.meta.url), "utf8");
-  const finish = /  finish\(html, extra = \[\]\) \{[\s\S]*?\n  \},/.exec(code);
+  // finish gained a third parameter when the slip needed Share and Copy buttons that
+  // survive being pressed; what this check is about, the lead button, is unchanged.
+  const finish = /  finish\(html, extra = \[\][^)]*\) \{[\s\S]*?\n  \},/.exec(code);
   assert.ok(finish, "the demo should keep one place that ends a run");
   assert.match(finish[0], /choice\.primary \? "btn-primary" : "btn-reset"/);
   const offer = /  slipOffer\(\) \{[\s\S]*?\n  \},/.exec(code);

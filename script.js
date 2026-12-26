@@ -1,13 +1,13 @@
-import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=27";
-import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=27";
-import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=27";
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=27";
-import { renderBoundaryMap } from "./boundary-map.js?v=27";
-import { renderCounters, renderImpact } from "./counters.js?v=27";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=27";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=27";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=27";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=27";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=28";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=28";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=28";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=28";
+import { renderBoundaryMap } from "./boundary-map.js?v=28";
+import { renderCounters, renderImpact } from "./counters.js?v=28";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=28";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=28";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=28";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=28";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1265,6 +1265,10 @@ export const GuidedDemo = {
     App.render();
     GuidedDemo.transcript = [];
     GuidedDemo.shown = 0;
+    // A slip belongs to the study the visitor is looking at now. Left standing, the
+    // rare-condition run offered a slip built from the previous run's study.
+    GuidedDemo.slipCandidate = null;
+    GuidedDemo.slipRefusal = "";
     const log = document.querySelector("#guided-log");
     if (log) log.innerHTML = "";
     for (const id of ["#guided-step", "#guided-controls"]) {
@@ -1369,6 +1373,11 @@ export const GuidedDemo = {
     // The study a referral slip could be made from, set again on every run so a slip is
     // never offered for a study the visitor is no longer looking at.
     GuidedDemo.slipCandidate = null;
+    // Why no slip, when a study did state a rule and the answer was no. Saying that out
+    // loud is the honest half of the feature: a slip for a study that turns you down
+    // costs privacy and buys nothing, and a visitor should be told so rather than left
+    // wondering where the button went.
+    GuidedDemo.slipRefusal = "";
     let decisive = 0;
     for (const t of items) {
       const check = App.page.checkPrescreen(t.rules.prescreenCode);
@@ -1389,8 +1398,12 @@ export const GuidedDemo = {
       if (rules.length) {
         readings.unshift(html);
         decisive += 1;
-        if (!GuidedDemo.slipCandidate && canMakeSlip(check).can) {
+        const offer = canMakeSlip(check);
+        if (!GuidedDemo.slipCandidate && offer.can) {
           GuidedDemo.slipCandidate = { study: t.id, gene: rules[0].gene, check };
+        }
+        if (!GuidedDemo.slipRefusal && !offer.can && check.verdict === "gene_rules_not_met") {
+          GuidedDemo.slipRefusal = offer.because;
         }
       } else { readings.push(html); }
     }
@@ -1403,11 +1416,16 @@ export const GuidedDemo = {
       : `<b>None of the ${readings.length === 1 ? "study" : `${readings.length} studies`} recruiting for this gene in ${escapeHtml(GuidedDemo.inProse(country))} today states a gene rule,</b> `
         + `so none of them can be ruled in or out by this result. That is the registry\u2019s own wording, not a limit of this page, `
         + `and it is a true answer: nothing here is pretending. The blue button under this step reads a study that does state one. `;
+    // The refusal belongs with the verdict it follows, not in a fold: it is the sentence
+    // that explains why the next button is not the slip.
+    const noSlip = (!GuidedDemo.slipCandidate && GuidedDemo.slipRefusal)
+      ? `<p class="muted"><b>No referral slip for this one.</b> ${escapeHtml(GuidedDemo.slipRefusal)}</p>`
+      : "";
     const n = readings.length - 1;
     const rest = n > 0
       ? `<details class="deep"><summary>The other ${n} ${n === 1 ? "study" : "studies"}, each read the same way</summary>${readings.slice(1).join("<br><br>")}</details>`
       : "";
-    return lead + readings[0] + rest;
+    return lead + readings[0] + noSlip + rest;
   },
 
   /**
@@ -1418,9 +1436,16 @@ export const GuidedDemo = {
    * rule-stating study unable to reach the slip at all.
    */
   slipOffer() {
-    return GuidedDemo.slipCandidate
-      ? [{ label: "Make a referral slip", primary: true, run: () => GuidedDemo.slipStep() }]
-      : [];
+    if (GuidedDemo.slipCandidate) {
+      return [{ label: "Make a referral slip", primary: true, run: () => GuidedDemo.slipStep() }];
+    }
+    // No slip here, so point at the run that does reach one. A visitor turned down by
+    // every study their gene has today would otherwise never see the slip at all, and the
+    // slip is the one thing on this page that two people sign.
+    if (GuidedDemo.slipRefusal) {
+      return [{ label: "See a study that would take you", primary: true, run: () => GuidedDemo.rareDiseaseRun() }];
+    }
+    return [];
   },
 
   /** The five limits, written out once for every screen that shows the slip. */
@@ -1473,18 +1498,89 @@ export const GuidedDemo = {
     const link = new URL("cosign.html", location.href);
     link.hash = toFragment(pack(slip, [first]));
     App.logAudit(`Referral slip ${slip.slipId} signed as the first of two (key ${first.keyFingerprint}).`);
+    // The slip says met or not met, never the genotype. That is less than the result, and
+    // it is not nothing: the study's rule is public, so a reader holding both can work out
+    // roughly what the result is. The second person's page says so, and saying it only
+    // there would mean the person whose result it is heard the weaker version.
     GuidedDemo.finish(
-      `<b>Your slip is ready, and it is not finished.</b> It says ${escapeHtml(saysOfYou(slip))}, and nothing else. `
-      + `Your result is not on it.`
+      `<b>Your slip is ready, and it is not finished.</b> It says ${escapeHtml(saysOfYou(slip))}. `
+      + `Your genotype is not on it, and neither is the name of what you process slowly.`
+      + `<p><b>What it still gives away.</b> ${escapeHtml(candidate.study)}\u2019s gene rule is published, so anyone `
+      + `holding this slip and that rule can work out roughly what your result is. That is the disclosure the two `
+      + `approvals are for.</p>`
       + `<p>${escapeHtml(whyTwo(slip))}</p>`
-      + `<p>Open this on the other person\u2019s phone, not on this one. This browser holds the key that signed first, `
-      + `and the same key cannot approve twice, so their page would turn it down.</p>`
-      + `<p><a class="btn-primary" style="display:inline-block;padding:10px 18px;border-radius:8px;text-decoration:none;color:#fff;background:#1d4ed8" `
-      + `href="${escapeHtml(link.href)}">The second person\u2019s page</a></p>`
-      + `<p>Nothing has been sent. The slip travels in the part of that address after the #, which no browser sends to a server.</p>`
+      + `<p>Send this link to the other person. It has to be opened on their phone, not on this one: this browser `
+      + `holds the key that signed first, the same key cannot approve twice, and their page turns down a second `
+      + `signature from it.</p>`
+      + `<p id="slip-send"></p>`
+      + `<p class="muted" id="slip-send-note">Nothing has been sent. The slip travels in the part of that address `
+      + `after the #, which no browser sends to a server, so sharing the link is the only way it moves.</p>`
       + GuidedDemo.limitsFold(),
       [],
+      () => GuidedDemo.wireSend(link.href, slip.slipId),
     );
+  },
+
+  /**
+   * Share, copy, or open the second person's link.
+   *
+   * The page told a visitor to send the link to another phone and then gave them nothing
+   * to send it with, which a walk of the published site found: the only button opened the
+   * page that refuses. Share comes first because on a phone it reaches the apps people
+   * actually use; Copy is there because a desktop browser has no share sheet; opening the
+   * page is last, because on this phone it can only refuse.
+   */
+  wireSend(href, slipId) {
+    const row = document.querySelector("#slip-send");
+    const note = document.querySelector("#slip-send-note");
+    if (!row) return;
+    const say = (text) => { if (note) note.textContent = text; };
+    const add = (label, primary, run) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = primary ? "btn-primary" : "btn-reset";
+      button.textContent = label;
+      button.addEventListener("click", run);
+      row.append(button, document.createTextNode(" "));
+      return button;
+    };
+    const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+    if (canShare) {
+      add("Send the link", true, async () => {
+        try {
+          await navigator.share({ title: `Referral slip ${slipId}`, text: "This needs your approval before it can be used.", url: href });
+          say("Your phone handed the link to whichever app you chose. Nothing was sent from this page.");
+        } catch {
+          // A cancelled share sheet is not an error, so it is not reported as one.
+          say("Nothing was shared. Copy the link instead if you would rather.");
+        }
+      });
+    }
+    add("Copy the link", !canShare, async () => {
+      try {
+        await navigator.clipboard.writeText(href);
+        say("Copied. Paste it into a message to the other person. Nothing was sent from this page.");
+      } catch {
+        // Clipboard access can be refused, and a browser with no share sheet and no
+        // clipboard would otherwise leave the visitor with no way to move the link.
+        const box = document.createElement("textarea");
+        box.readOnly = true;
+        box.rows = 3;
+        box.value = href;
+        box.style.cssText = "width:100%;box-sizing:border-box;font-size:12px";
+        row.append(box);
+        box.focus();
+        box.select();
+        say("This browser would not let the page copy for you, so the whole link is above. Select it and copy it by hand.");
+      }
+    });
+    const open = document.createElement("a");
+    open.className = "btn-reset";
+    open.style.cssText = "display:inline-block;text-decoration:none";
+    open.href = href;
+    open.textContent = "Open it here instead";
+    open.addEventListener("click", () => say("This browser signed first, so that page will say so rather than sign again."));
+    row.append(open);
   },
 
   /** Show a step, then wait for the visitor to press Next. */
@@ -1529,8 +1625,15 @@ export const GuidedDemo = {
    * :param html: The outcome, in plain words.
    * :param extra: Buttons to offer, each { label, run }.
    */
-  finish(html, extra = []) {
+  finish(html, extra = [], wire = null) {
     GuidedDemo.log(html);
+    // Some controls belong inside the step's own text and have to survive being pressed:
+    // Share and Copy on the slip report back and can be pressed again. The control row's
+    // buttons clear the row and run once, so those are wired here instead, after the
+    // text is in the page.
+    if (typeof wire === "function") {
+      try { wire(); } catch { /* a control that cannot be wired must not lose the step */ }
+    }
     const count = document.querySelector("#guided-count");
     if (count) { count.hidden = false; count.textContent = "Finished"; }
     const transcript = document.querySelector("#guided-transcript");
@@ -1558,6 +1661,27 @@ export const GuidedDemo = {
     return markers.some((m) => m.fromFile)
       ? "They came from a DNA file read in this tab and were never uploaded."
       : "These are the demo vault's made-up results. Load your own DNA file and 4 positions are read from it in this tab, with the file never stored or sent.";
+  },
+
+  /**
+   * What a guideline's strength means, in words.
+   *
+   * The page showed "(strong)" in brackets and left a visitor to guess. It is the
+   * guideline writers' own word for how sure they are, so it is worth keeping and worth
+   * saying.
+   */
+  strengthInWords(strength) {
+    const word = String(strength || "").toLowerCase();
+    if (word.includes("strong")) {
+      return "That is their strongest level of advice, which means the evidence behind it is good enough that they expect it to be followed.";
+    }
+    if (word.includes("moderate")) {
+      return "They call that moderate advice, which means the evidence behind it is reasonable but not settled.";
+    }
+    if (word.includes("optional")) {
+      return "They call that optional, which means the evidence leaves the decision open.";
+    }
+    return strength ? `They label that advice ${escapeHtml(String(strength))}.` : "";
   },
 
   /** With no key no model is involved at all, so the line must not imply one is. */
@@ -1595,12 +1719,14 @@ export const GuidedDemo = {
       const privacy = `<details class="deep"><summary>What an AI model would see, and what never leaves</summary>`
         + `${GuidedDemo.modelLine(App.keyConnected)} those ${state.markers.length} results, country ${escapeHtml(state.searchCountry)}, `
         + `token ${state.activeShareToken ? "active (value kept in this browser)" : "revoked"}. The name, the alias and the token\u2019s value are not in it. `
-        + `The lookup below is this page\u2019s own table, read by code, not by a model.</details>`;
+        + `The guideline line in this step came from this page\u2019s own table, read by code, not by a model.</details>`;
       if (stale()) return;
       await GuidedDemo.step(pgx.found
         ? `<b>What it means for a medicine.</b> ${whose.charAt(0).toUpperCase()}${whose.slice(1)} result changes what the guideline advises for `
-          + `clopidogrel, a blood thinner given after a stent or a heart attack. CPIC says: \u201c${escapeHtml(pgx.guidance)}\u201d `
-          + `(${escapeHtml(pgx.strength || "recommendation")}) <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Source</a>${privacy}`
+          + `clopidogrel, a blood thinner given after a stent or a heart attack. `
+          + `The Clinical Pharmacogenetics Implementation Consortium, the group of clinicians and scientists who write `
+          + `the guidelines doctors use for this, says: \u201c${escapeHtml(pgx.guidance)}\u201d `
+          + `${GuidedDemo.strengthInWords(pgx.strength)} <a href="${pgx.sourceUrl}" target="_blank" rel="noopener">Read the guideline</a>${privacy}`
         : `<b>What it means for a medicine.</b> ${escapeHtml(pgx.guidance || pgx.reason)}${privacy}`);
 
       // 3. The ask. The approval card opens with this step, because a step that only
@@ -1775,7 +1901,18 @@ export const GuidedDemo = {
     }
     // Prefer a study whose criteria say something a genetic report can answer, then one
     // that only sets a bar on entry, then whatever came back first.
-    const study = found.items.find((t) => t.rules.hasVariantRule)
+    const example = [GuidedDemo.EXAMPLE_REPORT];
+    const wouldTake = (t) => {
+      const c = comparePrescreen(t.rules.prescreenCode, example);
+      return c.ok && c.verdict === "gene_rules_met";
+    };
+    // A study that would take this person comes first. The slip exists to be handed to
+    // such a study, so a run that only ever reads studies ruling the person out can never
+    // show what the slip is for. Which study is read first is a choice about what to
+    // show; the verdict under it is still this browser's own answer to that study's own
+    // rules, and the study's words are quoted beside it either way.
+    const study = found.items.filter((t) => t.rules.hasVariantRule).find(wouldTake)
+      || found.items.find((t) => t.rules.hasVariantRule)
       || found.items.find((t) => t.rules.therapyNotes.length)
       || found.items[0];
     const r = study.rules;
@@ -1789,7 +1926,6 @@ export const GuidedDemo = {
       `${r.geneticKind === "unclear" ? ' <span class="muted">genetic, kind not stated</span>' : ""}` +
       `${quote ? `<br>Its own rules about a genetic report: it ${quote}.` : "<br>It lists no rule a genetic report can answer."}` +
       `${r.therapyNotes.length ? `<br><b>Decided before any gene result:</b> ${r.therapyNotes.map((n) => escapeHtml(n.kind)).join("; ")}.` : ""}`);
-    const example = [GuidedDemo.EXAMPLE_REPORT];
     const check = comparePrescreen(r.prescreenCode, example);
     if (!check.ok) {
       GuidedDemo.log(`The pre-screen could not read this study's rules: ${escapeHtml(check.reason)}`);
@@ -1803,6 +1939,16 @@ export const GuidedDemo = {
     GuidedDemo.log(`<b>Pre-screen with an example report, not yours (DMD, one pathogenic variant, exon 44):</b> ${escapeHtml(asExample(check.summary))}` +
       `${check.barsToAsk.length ? ` ${escapeHtml(check.barsToAsk.map((b) => b.means).join(" "))}` : ""}` +
       ` <a href="${check.eligibilityUrl}" target="_blank" rel="noopener">Who can join</a>`);
+    // Set from this study, so the slip offered after this leg is for the study just read.
+    const offer = canMakeSlip(check);
+    if (offer.can) {
+      GuidedDemo.slipCandidate = { study: study.id, gene: (r.geneticRules[0] || {}).gene || "DMD", check };
+    } else if (check.verdict === "gene_rules_not_met") {
+      GuidedDemo.slipRefusal = offer.because;
+      // asExample, like every other line in this leg: the refusal is written to the person
+      // whose result it is, and here the result is an example report, not the visitor's.
+      GuidedDemo.log(`<b>No referral slip for this one.</b> ${escapeHtml(asExample(offer.because))}`);
+    }
   },
 
   askApproval(request) {
