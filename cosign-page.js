@@ -7,8 +7,8 @@
 //
 // The request arrives in the part of the address after the #, which no browser sends to a
 // server. It is read here and nowhere else.
-import { approve, verifyCoSigned, fromFragment, toFragment, pack, summaryLines, approvalsNeeded, sameKey, PROVES, DOES_NOT_PROVE } from "./cosign.js?v=25";
-import { keyPair, publicJwk } from "./browser-key.js?v=25";
+import { approve, verifyCoSigned, fromFragment, toFragment, pack, summaryLines, approvalsNeeded, sameKey, PROVES, DOES_NOT_PROVE } from "./cosign.js?v=26";
+import { keyPair, publicJwk } from "./browser-key.js?v=26";
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -85,7 +85,9 @@ async function start() {
     ? `${need.because} That is the only reason you are being asked.`
     : "This request says nothing about anyone but the person who sent it, so it does not need you. You can still approve it if they asked you to.";
   el("first-key").textContent = firstApproval.fingerprint;
-  el("first-at").textContent = firstApproval.at || "not stated";
+  // The stored time is what gets signed; what a person reads is their own clock.
+  const when = new Date(firstApproval.at);
+  el("first-at").textContent = Number.isNaN(when.getTime()) ? "a time it does not state" : when.toLocaleString();
   el("proves").textContent = PROVES;
   el("does-not-prove").textContent = DOES_NOT_PROVE;
   show("ready");

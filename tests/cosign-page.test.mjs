@@ -158,3 +158,49 @@ test("the receipt's key and the second person's key come from one place", () => 
   assert.match(script, /from "\.\/browser-key\.js/);
   assert.equal((key.match(/generateKey/g) || []).length, 1, "one place makes the key");
 });
+
+// ---- What a live walk of the published site found. ----
+//
+// Three faults, each of a kind a static check can hold from coming back.
+
+test("every run that reads a study offers the slip, because one of them did not", () => {
+  // The worked example is the path a visitor takes when their own country has no
+  // rule-stating study, which is what India returns today. It ended without the offer,
+  // so the one country the first-time visitors will use could not reach the feature.
+  const code = read("script.js");
+  assert.match(code, /slipOffer\(\) \{/, "one place should build the offer");
+  const runs = ["async run\\(\\) \\{", "async exampleRun\\(\\) \\{", "async rareDiseaseRun\\(\\) \\{"];
+  for (const head of runs) {
+    const body = new RegExp(`${head}[\\s\\S]*?\\n  \\},`).exec(code);
+    assert.ok(body, `the demo should keep one place for ${head}`);
+    assert.match(body[0], /GuidedDemo\.slipOffer\(\)/, `${head} should offer the slip, not lose it`);
+  }
+  // And the offer is built in one place, so a fourth run cannot be given a different one.
+  assert.equal((code.match(/label: "Make a referral slip"/g) || []).length, 1);
+});
+
+test("the returned slip never calls a signature yours unless this browser holds its key", () => {
+  // The panel said "You" for the first approval wherever it was opened, including in the
+  // browser of the person the slip was handed to, where it was simply false.
+  const code = read("script.js");
+  const fn = /function signerName\(one\) \{[\s\S]*?\n\}/.exec(code);
+  assert.ok(fn, "one place should decide what a signer is called");
+  assert.match(fn[0], /if \(one\.heldHere\) return "You, on this browser";/);
+  assert.match(fn[0], /"The first person"/);
+  assert.match(fn[0], /"The second person"/);
+  // The old line is gone, and nothing says "You" from the role alone.
+  assert.doesNotMatch(code, /one\.role === "first" \? "You"/);
+});
+
+test("a person is shown a time they can read, not the one the file stores", () => {
+  // A visitor was shown 2026-12-26T03:41:00.000Z, which is what gets signed and not what
+  // anyone reads. Both screens that show a signing time now convert it.
+  const code = read("script.js");
+  assert.match(code, /function readableTime\(at\) \{/);
+  assert.match(code, /readableTime\(one\.at\)/, "the returned slip should convert it");
+  assert.match(script, /new Date\(firstApproval\.at\)/, "and so should the second person's page");
+  for (const text of [code, script]) {
+    assert.match(text, /toLocaleString\(\)/);
+    assert.match(text, /Number\.isNaN\(when\.getTime\(\)\)/, "an unreadable time should say so rather than print NaN");
+  }
+});
