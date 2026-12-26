@@ -7,7 +7,7 @@
          it reads the request out of the address, makes a key, signs, and stops. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; form-action 'self'">
     <title>QuietGene — approve this with someone</title>
-    <script type="module" src="cosign-page.js?v=27"></script>
+    <script type="module" src="cosign-page.js?v=28"></script>
     <style>
       :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
       body { margin: 0 auto; max-width: 620px; padding: 16px 16px 48px; font: 16px/1.55 system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
@@ -38,8 +38,8 @@
   <body>
     <header>
       <span class="badge">QuietGene</span>
-      <h1>Someone is asking you to approve this with them</h1>
-      <p class="muted">A gene result is partly yours too, so this request cannot be sent with one approval. You are the second.</p>
+      <h1 id="page-title">Someone is asking you to approve this with them</h1>
+      <p class="muted" id="page-standfirst">A gene result is partly yours too, so this request cannot be sent with one approval. You are the second.</p>
     </header>
 
     <!-- Someone typed the address, or followed a link with nothing in it. -->

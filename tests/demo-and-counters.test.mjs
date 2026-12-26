@@ -1,8 +1,8 @@
 // What the page says it sent, and what it really sent, have to be the same thing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { App, GuidedDemo } from "../script.js?v=27";
-import { registerActions } from "../site-actions.js?v=27";
+import { App, GuidedDemo } from "../script.js?v=28";
+import { registerActions } from "../site-actions.js?v=28";
 
 const actionsByName = () => {
   const found = {};
@@ -100,7 +100,10 @@ test("folding the repeated readings hides none of them", async () => {
   const { fileURLToPath } = await import("node:url");
   const { dirname, join } = await import("node:path");
   const code = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "script.js"), "utf8");
-  assert.match(code, /return lead \+ readings\[0\] \+ rest;/, "the first reading should be shown whole");
+  // noSlip joined the line when a study that turns the person down stopped offering a
+  // slip: the sentence saying why sits under the first reading. The intent is unchanged,
+  // so the check is on the first reading still being outside the fold.
+  assert.match(code, /return lead \+ readings\[0\][^;]*\+ rest;/, "the first reading should be shown whole");
   assert.match(code, /readings\.slice\(1\)\.join\(/, "every later reading should go into the fold");
   assert.match(code, /\$\{n\} \$\{n === 1 \? "study" : "studies"\}/, "the fold should count the studies it holds, not guess");
 });

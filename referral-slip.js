@@ -24,10 +24,24 @@
 // family has had a second approver ever since, by federal agreement and standing
 // committee. What is new is that here any two people can take the same step in two
 // presses, with no committee and nobody's permission.
-import { approvalsNeeded } from "./cosign.js?v=27";
+import { approvalsNeeded } from "./cosign.js?v=28";
 
-/** The verdicts a slip can be made from. The other two say nothing to carry. */
-export const DECIDED = ["gene_rules_met", "gene_rules_not_met"];
+/**
+ * The verdict a slip can be made from.
+ *
+ * Only a study that would take this person. A slip saying "does not meet the gene rule",
+ * handed to the study that just said so, gives its holder nothing and its reader nothing
+ * they did not already know, and it still gives away roughly what the result is. It costs
+ * privacy and buys nothing, which is the worst trade on this page. So a verdict that turns
+ * the person down makes no slip, and the page says why rather than offering one anyway.
+ */
+export const DECIDED = ["gene_rules_met"];
+
+/** Said to anyone turned down, in place of a slip. It is the honest half of the feature. */
+export const NOTHING_TO_CARRY = "This study's own rule rules you out, so there is nothing "
+  + "worth handing anyone. A slip that says you do not fit gives the person holding it "
+  + "nothing to act on, and it would still give away roughly what your result is, because "
+  + "the study's rule is public. A slip is made only for a study that would take you.";
 
 /**
  * What two approvals do not reach. Every one of these is on the page, not only in a file.
@@ -48,6 +62,7 @@ export const LIMITS = [
 export function canMakeSlip(check) {
   if (!check || !check.ok) return { can: false, because: "This study could not be read in this browser, so there is nothing to put on a slip." };
   if (check.verdict === "no_gene_rule") return { can: false, because: "This study states no rule about a gene result, so a slip would say nothing about you that it asked for." };
+  if (check.verdict === "gene_rules_not_met") return { can: false, because: NOTHING_TO_CARRY };
   if (!DECIDED.includes(check.verdict)) return { can: false, because: "This study's rule could not be answered for certain from what this browser read, so a slip would be a guess." };
   return { can: true, because: "" };
 }

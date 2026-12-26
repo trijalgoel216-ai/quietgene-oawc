@@ -7,19 +7,60 @@
 //
 // The request arrives in the part of the address after the #, which no browser sends to a
 // server. It is read here and nowhere else.
-import { approve, verifyCoSigned, fromFragment, toFragment, pack, summaryLines, approvalsNeeded, sameKey, PROVES, DOES_NOT_PROVE } from "./cosign.js?v=27";
-import { keyPair, publicJwk } from "./browser-key.js?v=27";
+import { approve, verifyCoSigned, fromFragment, toFragment, pack, summaryLines, approvalsNeeded, sameKey, PROVES, DOES_NOT_PROVE } from "./cosign.js?v=28";
+import { keyPair, publicJwk } from "./browser-key.js?v=28";
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const el = (id) => document.getElementById(id);
 
+/**
+ * What the heading says, per panel.
+ *
+ * It used to say one thing for all six. A walk of the published site opened the link in
+ * the browser that had signed first and read "Someone is asking you to approve this with
+ * them. You are the second", directly above a panel saying this browser made the first
+ * approval. A page that contradicts itself in two lines is not one anyone should trust
+ * with a gene result, so the heading now belongs to the panel.
+ */
+const HEADINGS = {
+  "same-browser": {
+    title: "This is your own slip, opened on your own phone",
+    standfirst: "Nothing is wrong. This browser signed first, and the second approval has to come from somebody else's.",
+  },
+  "no-link": {
+    title: "This page needs a link to work on",
+    standfirst: "It reads a request out of the address it was opened with, and this address carries none.",
+  },
+  "bad-link": {
+    title: "This link does not check out",
+    standfirst: "Nothing here was approved, and nothing was sent.",
+  },
+  declined: {
+    title: "Nothing was approved",
+    standfirst: "You said no, and nothing left this browser.",
+  },
+};
+
 /** Draw one panel and hide the others, so only one thing is ever on screen. */
 function show(which) {
   for (const name of ["no-link", "bad-link", "same-browser", "ready", "approved", "declined"]) {
     const panel = el(`panel-${name}`);
     if (panel) panel.hidden = name !== which;
+  }
+  // The heading follows the panel, so the top of the page can never say the opposite of
+  // the words under it. The two panels addressed to the second person keep the original.
+  const head = HEADINGS[which];
+  const title = el("page-title");
+  const standfirst = el("page-standfirst");
+  if (title) {
+    title.textContent = head ? head.title : "Someone is asking you to approve this with them";
+  }
+  if (standfirst) {
+    standfirst.textContent = head
+      ? head.standfirst
+      : "A gene result is partly yours too, so this request cannot be sent with one approval. You are the second.";
   }
 }
 

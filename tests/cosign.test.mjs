@@ -9,7 +9,7 @@ import { webcrypto } from "node:crypto";
 import {
   canonicalJson, requestMaterial, MATERIAL_TAG, fingerprint, publicPart, sameKey,
   approvalsNeeded, approve, pack, verifyCoSigned, receiptApprovals, PROVES, DOES_NOT_PROVE, toFragment, fromFragment, summaryLines,
-} from "../cosign.js?v=27";
+} from "../cosign.js?v=28";
 
 const subtle = webcrypto.subtle;
 
@@ -227,8 +227,13 @@ test("the genes that need two approvals are the inherited ones, however they are
 
 test("the reason a second approval is needed is put to the visitor in their own terms", () => {
   const need = approvalsNeeded({ gene: "CYP2C19" });
-  assert.match(need.shares, /your parents/);
-  assert.match(need.because, /they inherited it too/);
+  // A walk of the published site found "You inherited CYP2C19 and they inherited it too",
+  // where "they" had not been introduced, over a list of relatives that read as if all of
+  // them had to approve. The reason now names who shares it before saying anything about
+  // them, and the number of approvals needed is said separately.
+  assert.match(need.because, /your parents, your brothers and sisters and your children/);
+  assert.doesNotMatch(need.because, /\bthey\b(?![^.]*\bparents\b)/, "nothing should refer to people the sentence has not named yet");
+  assert.match(need.shares, /any one of them, not all of them/);
   assert.ok(!/\bthe user\b|\bsubject\b|\bproband\b/i.test(need.because));
 });
 
