@@ -1,13 +1,13 @@
-import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=28";
-import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=28";
-import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=28";
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=28";
-import { renderBoundaryMap } from "./boundary-map.js?v=28";
-import { renderCounters, renderImpact } from "./counters.js?v=28";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=28";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=28";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=28";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=28";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=29";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=29";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=29";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=29";
+import { renderBoundaryMap } from "./boundary-map.js?v=29";
+import { renderCounters, renderImpact } from "./counters.js?v=29";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=29";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=29";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=29";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=29";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -1466,9 +1466,13 @@ export const GuidedDemo = {
   async slipStep() {
     const myId = ++GuidedDemo.runId;
     const stale = () => GuidedDemo.runId !== myId;
+    // Read before the reset, because reset() clears the candidate so that a new run can
+    // never inherit the last one's. This step is not a new run: it is the slip for the
+    // study just read, so it carries that study across the reset itself.
+    const candidate = GuidedDemo.slipCandidate;
     GuidedDemo.reset();
     GuidedDemo.counting = false;
-    const candidate = GuidedDemo.slipCandidate;
+    GuidedDemo.slipCandidate = candidate;
     if (!candidate) {
       GuidedDemo.finish(`<b>There is no study here to make a slip for.</b> Run the demo again and read a study that states a gene rule.`, []);
       return;
@@ -1867,8 +1871,14 @@ export const GuidedDemo = {
     GuidedDemo.running = true;
     try {
       await GuidedDemo.rareDiseaseLeg();
+      // Name the study and say whether it fits. A visitor who pressed "See a study that
+      // would take you" reached a line that named neither, with the answer folded away.
+      const fits = GuidedDemo.slipCandidate
+        ? `<b>${escapeHtml(GuidedDemo.slipCandidate.study)} would take this example.</b> Its own rule asks for the `
+          + `change the example report found, and this browser compared the two. `
+        : "";
       GuidedDemo.finish(
-        "<b>That is the rare-condition run.</b> It used an example report, not your result, and the study's own rule was read in this browser.",
+        `${fits}<b>That is the rare-condition run.</b> It used an example report, not your result, and the study's own rule was read in this browser.`,
         [
           ...GuidedDemo.slipOffer(),
           { label: "How to check this page yourself", run: () => GuidedDemo.finish(GuidedDemo.NEXT_STEP_IF_CHECKING, []) },
