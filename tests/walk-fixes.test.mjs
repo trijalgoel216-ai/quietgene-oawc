@@ -132,3 +132,24 @@ test("no sentence points at something that is not where it says", () => {
   assert.doesNotMatch(script, /The lookup below/, "it pointed at nothing below it");
   assert.match(script, /The guideline line in this step came from this page/);
 });
+
+test("the step that makes the slip does not wipe the study it is making it for", () => {
+  // Caught by walking the live site, with all 355 checks green: clearing the candidate in
+  // reset() so a new run cannot inherit one also cleared it in slipStep, which calls
+  // reset() first. Pressing "Make a referral slip" answered "There is no study here to
+  // make a slip for". A check on wording would not have found this; only the order does.
+  const step = /  async slipStep\(\) \{[\s\S]*?\n  \},/.exec(script);
+  assert.ok(step, "the demo should keep one place that makes the slip");
+  const readsIt = step[0].indexOf("const candidate = GuidedDemo.slipCandidate;");
+  const clearsIt = step[0].indexOf("GuidedDemo.reset();");
+  assert.ok(readsIt !== -1 && clearsIt !== -1, "the step should both read the candidate and reset the screen");
+  assert.ok(readsIt < clearsIt, "the study has to be read before the reset that clears it");
+  assert.match(step[0], /GuidedDemo\.slipCandidate = candidate;/, "and put back, so the step still has it afterwards");
+});
+
+test("the run that reaches a slip says which study would take the person", () => {
+  // Pressing "See a study that would take you" ended on "That is the rare-condition run",
+  // which names no study and gives no verdict: the answer was folded away in a transcript.
+  assert.match(script, /would take this example\./);
+  assert.match(script, /GuidedDemo\.slipCandidate\.study/);
+});
