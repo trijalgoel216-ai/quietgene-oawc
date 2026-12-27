@@ -9,7 +9,7 @@ import { webcrypto } from "node:crypto";
 import {
   canonicalJson, requestMaterial, MATERIAL_TAG, fingerprint, publicPart, sameKey,
   approvalsNeeded, approve, pack, verifyCoSigned, receiptApprovals, PROVES, DOES_NOT_PROVE, toFragment, fromFragment, summaryLines,
-} from "../cosign.js?v=29";
+} from "../cosign.js?v=30";
 
 const subtle = webcrypto.subtle;
 
@@ -87,7 +87,10 @@ test("an inherited result with one approval is refused", async () => {
 });
 
 test("a request that speaks for nobody else is fine with one approval", async () => {
-  const alone = { ...REQUEST, gene: "none" };
+  // A tumour result is not the DNA anyone was born with, so it speaks for one person.
+  // It used to be any gene the table did not name, which switched the rule off for every
+  // gene nobody had thought to add.
+  const alone = { ...REQUEST, gene: "KRAS", resultSource: "somatic" };
   const a = await newKeys();
   const result = await verifyCoSigned(pack(alone, [await approve(alone, "first", a, subtle, "t")]), subtle, null);
   assert.equal(result.ok, true);
@@ -221,7 +224,16 @@ test("the genes that need two approvals are the inherited ones, however they are
   assert.equal(approvalsNeeded({ gene: "cyp2c19" }).needsTwo, true);
   assert.equal(approvalsNeeded({ gene: "HLA-B" }).needsTwo, true);
   assert.equal(approvalsNeeded({ gene: "HLA_B" }).needsTwo, true);
-  assert.equal(approvalsNeeded({ gene: "none" }).needsTwo, false);
+  // Every gene read from the DNA a person was born with, named in the table or not. The
+  // table used to be the whole rule, and the demo's one working slip, for DMD, said one
+  // approval was enough because nobody had added DMD.
+  assert.equal(approvalsNeeded({ gene: "DMD" }).needsTwo, true);
+  assert.equal(approvalsNeeded({ gene: "BRCA1" }).needsTwo, true);
+  assert.equal(approvalsNeeded({ gene: "SLCO1B1" }).needsTwo, true);
+  assert.equal(approvalsNeeded({ gene: "A-GENE-NOBODY-LISTED" }).needsTwo, true);
+  assert.match(approvalsNeeded({ gene: "DMD" }).because, /X chromosome/, "and DMD's own list of relatives is not the usual one");
+  // The two that genuinely speak for one person.
+  assert.equal(approvalsNeeded({ gene: "KRAS", resultSource: "somatic" }).needsTwo, false);
   assert.equal(approvalsNeeded({}).needsTwo, false);
 });
 

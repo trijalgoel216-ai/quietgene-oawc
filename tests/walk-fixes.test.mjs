@@ -153,3 +153,18 @@ test("the run that reaches a slip says which study would take the person", () =>
   assert.match(script, /would take this example\./);
   assert.match(script, /GuidedDemo\.slipCandidate\.study/);
 });
+
+test("the two-signature rule does not switch itself off on the one path that reaches a slip", () => {
+  // Walking the live site after the last fix: the slip was made, for NCT07587242, and
+  // under it the page said "This slip carries no inherited result, so it speaks for you
+  // alone and one approval is enough." DMD is inherited. The rule was an allow-list of
+  // five genes, and the one gene the demo's working slip uses was not on it, so routing
+  // the slip to that run switched the whole feature off where a judge would see it.
+  const cosign = read("cosign.js");
+  assert.match(cosign, /function inheritedByDefault\(gene\)/, "an unnamed gene is inherited, not exempt");
+  assert.match(cosign, /DMD sits on the X chromosome/, "and DMD's relatives are not the usual list");
+  assert.doesNotMatch(cosign, /This request carries no inherited result/, "the old blanket exemption should be gone");
+  // The only ways out are a tumour result and no gene at all.
+  assert.match(cosign, /resultSource[\s\S]{0,80}somatic/);
+  assert.match(cosign, /This request names no gene result/);
+});
