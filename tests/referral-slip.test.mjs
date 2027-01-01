@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { webcrypto } from "node:crypto";
-import { buildSlip, whyTwo, canMakeSlip, slipFile, saysOfYou, LIMITS, DECIDED, NOTHING_TO_CARRY } from "../referral-slip.js?v=31";
-import { approve, pack, verifyCoSigned, receiptApprovals, summaryLines } from "../cosign.js?v=31";
+import { buildSlip, whyTwo, canMakeSlip, slipFile, saysOfYou, LIMITS, DECIDED, NOTHING_TO_CARRY } from "../referral-slip.js?v=32";
+import { approve, pack, verifyCoSigned, receiptApprovals, summaryLines } from "../cosign.js?v=32";
 
 const subtle = webcrypto.subtle;
 const newKeys = () => subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, ["sign", "verify"]);

@@ -13,8 +13,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EgressGuard } from "../script.js?v=31";
-import { KNOWN, laneFor } from "../boundary-map.js?v=31";
+import { EgressGuard } from "../script.js?v=32";
+import { KNOWN, laneFor } from "../boundary-map.js?v=32";
 
 const HERE = new URL("../", import.meta.url).pathname;
 const NETWORK = JSON.parse(readFileSync(HERE + "quietgene.network.json", "utf8"));
@@ -128,6 +128,27 @@ test("the assistant is told to report the inspector's answer as the inspector's"
   assert.match(said, /never call its answer proof/);
   // And that our own check carries on when their site does not answer.
   assert.match(said, /hash check on TrialRules still runs/);
+});
+
+test("the rules the model reads name every shape the guard really allows", () => {
+  // The paragraph the model reads says it is the list of what this site may send. It was
+  // written when there were two partners and was not updated with the third, so it told
+  // the model, and any judge reading the published file, that one of the real shapes did
+  // not exist. A list that claims to be complete has to be checked against the thing it
+  // describes.
+  const rules = NETWORK.commondefs.replacement_strings.partner_rules;
+  for (const shape of EgressGuard.shapes) {
+    assert.ok(rules.includes(shape.say), `the partner rules never name "${shape.say}"`);
+  }
+});
+
+test("the rules in the published file are the rules in the source it is built from", () => {
+  // The enumeration of what this site may send lived only in the published file: the
+  // source still carried the generic paragraph it was built from, so the two disagreed
+  // about the site's own rules and only one of them was true.
+  const inSource = HOCON.slice(HOCON.indexOf('"partner_rules": """'));
+  const published = NETWORK.commondefs.replacement_strings.partner_rules.trim();
+  assert.ok(inSource.includes(published), "the source does not carry the published partner rules");
 });
 
 test("what crosses to the inspector is drawn as its own lane, not as an unnamed site", () => {
