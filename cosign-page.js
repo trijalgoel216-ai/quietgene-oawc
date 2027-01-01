@@ -7,8 +7,8 @@
 //
 // The request arrives in the part of the address after the #, which no browser sends to a
 // server. It is read here and nowhere else.
-import { approve, verifyCoSigned, fromFragment, toFragment, pack, summaryLines, approvalsNeeded, sameKey, PROVES, DOES_NOT_PROVE } from "./cosign.js?v=30";
-import { keyPair, publicJwk } from "./browser-key.js?v=30";
+import { approve, verifyCoSigned, fromFragment, toFragment, pack, summaryLines, approvalsNeeded, sameKey, PROVES, DOES_NOT_PROVE } from "./cosign.js?v=31";
+import { keyPair, publicJwk } from "./browser-key.js?v=31";
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

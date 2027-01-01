@@ -13,6 +13,7 @@ export const KNOWN = [
   { id: "trialnode", name: "TrialRules", what: "the partner trial-search site" },
   { id: "clinicaltrials", name: "ClinicalTrials.gov", what: "the public study registry" },
   { id: "rxguard", name: "RxGuard Commons", what: "another team's medicines site" },
+  { id: "customs", name: "Agent Customs", what: "another team's inspector" },
   { id: "provider", name: "Your AI provider", what: "the model, under your account" },
 ];
 
@@ -36,6 +37,7 @@ export function laneFor(destination) {
   if (d.includes("trialrules") || d.includes("trialnode")) return "trialnode";
   if (d.includes("clinicaltrials")) return "clinicaltrials";
   if (d.includes("rxguard") || d.includes("ihnpop")) return "rxguard";
+  if (d.includes("agent-customs") || d.includes("agent_customs") || d.includes("montbaga")) return "customs";
   if (d.includes("provider") || d.includes("model")) return "provider";
   return "other";
 }

@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ASSET_VERSION = "30";
+export const ASSET_VERSION = "31";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Stylesheets too: the panel's phone layout lives in assistant.css, and a returning

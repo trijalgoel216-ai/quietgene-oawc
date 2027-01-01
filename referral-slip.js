@@ -24,7 +24,7 @@
 // family has had a second approver ever since, by federal agreement and standing
 // committee. What is new is that here any two people can take the same step in two
 // presses, with no committee and nobody's permission.
-import { approvalsNeeded } from "./cosign.js?v=30";
+import { approvalsNeeded } from "./cosign.js?v=31";
 
 /**
  * The verdict a slip can be made from.

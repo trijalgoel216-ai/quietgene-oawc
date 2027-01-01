@@ -1,13 +1,13 @@
-import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=30";
-import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=30";
-import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=30";
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=30";
-import { renderBoundaryMap } from "./boundary-map.js?v=30";
-import { renderCounters, renderImpact } from "./counters.js?v=30";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=30";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=30";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=30";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=30";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=31";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=31";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=31";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=31";
+import { renderBoundaryMap } from "./boundary-map.js?v=31";
+import { renderCounters, renderImpact } from "./counters.js?v=31";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=31";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=31";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=31";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=31";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
@@ -115,10 +115,21 @@ const alt = (list) => list.map((x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "
 const GUARD_GENES = ["CYP2C19", "CYP2D6", "CYP2C9", "CYP3A5", "CYP3A4", "CYP2B6", "SLCO1B1", "VKORC1", "DPYD", "TPMT", "NUDT15", "UGT1A1", "HLA-B", "HLA-A", "G6PD", "NAT2", "ABCG2", "BRCA1", "BRCA2", "APOE", "GJB2", "DMD"];
 
 export const EgressGuard = {
-  allowedOrigins: ["https://trialrules-oawc.github.io", "https://ihnpop.github.io"],
-  // Sites that get medicine names only (RxGuard Commons, another team's medicine-safety
-  // site): any gene, result or genotype in the request is blocked.
-  medicineOnlyOrigins: ["https://ihnpop.github.io"],
+  allowedOrigins: ["https://trialrules-oawc.github.io", "https://ihnpop.github.io", "https://montbaga.github.io"],
+  // What each partner may be asked, by its origin. This used to be one boolean, "the
+  // medicine site or the other one", which only works while there are two partners. A
+  // third one (an inspector that is asked about a published address, not about the
+  // visitor) would have been filed under "not the medicine site" and inherited the trial
+  // site's shapes, which include a gene name. So each origin names its own kind, and an
+  // origin this site does not name gets no shape at all and is refused twice over.
+  partnerKinds: {
+    "https://trialrules-oawc.github.io": "trials",
+    "https://ihnpop.github.io": "medicine",
+    "https://montbaga.github.io": "inspector",
+  },
+  kindFor(originUrl) {
+    return EgressGuard.partnerKinds[String(originUrl || "").replace(/\/$/, "")] || "unknown";
+  },
   // Every gene symbol this site knows, not a few of them: DPYD and TPMT are gene results
   // as much as CYP2C19 is, and APOE4 is APOE with its variant written on.
   get geneDetail() {
@@ -141,22 +152,26 @@ export const EgressGuard = {
     const gene = `(?:${alt(GUARD_GENES)})`;
     const country = `(?:${alt(COUNTRIES)})`;
     return [
-      { say: "Recruiting <gene> trials in <country>?", medicineSite: false, re: new RegExp(`^recruiting\\s+${gene}\\s+trials\\s+in\\s+${country}\\s*\\??$`, "i") },
-      { say: "Recruiting trials for <condition> in <country>?", medicineSite: false, re: new RegExp(`^recruiting\\s+trials\\s+for\\s+(?:${alt(CONDITIONS)})\\s+in\\s+${country}\\s*\\??$`, "i") },
-      { say: "Gene rules for <NCT ID>?", medicineSite: false, re: /^gene\s+rules\s+for\s+NCT\d{8}\s*\??$/i },
+      { say: "Recruiting <gene> trials in <country>?", kind: "trials", re: new RegExp(`^recruiting\\s+${gene}\\s+trials\\s+in\\s+${country}\\s*\\??$`, "i") },
+      { say: "Recruiting trials for <condition> in <country>?", kind: "trials", re: new RegExp(`^recruiting\\s+trials\\s+for\\s+(?:${alt(CONDITIONS)})\\s+in\\s+${country}\\s*\\??$`, "i") },
+      { say: "Gene rules for <NCT ID>?", kind: "trials", re: /^gene\s+rules\s+for\s+NCT\d{8}\s*\??$/i },
       // A study's public ID on its own, which is the whole of what a pre-screen sends.
-      { say: "<NCT ID>", medicineSite: false, re: /^NCT\d{8}$/ },
+      { say: "<NCT ID>", kind: "trials", re: /^NCT\d{8}$/ },
       // A medicine name, not a list of medicines: RxGuard answers for any drug, so what is
       // held to is the shape. One or two plain words, letters and hyphens, so a genotype,
       // a star allele or a sentence about the visitor cannot ride in as the medicine.
-      { say: "FDA warnings for <medicine>?", medicineSite: true, re: /^fda\s+(?:boxed\s+)?warnings\s+for\s+[a-z][a-z-]{2,30}(?:\s+[a-z][a-z-]{2,30})?\s*\??$/i },
-      { say: "Does <medicine> have a boxed warning?", medicineSite: true, re: /^does\s+[a-z][a-z-]{2,30}\s+have\s+a\s+(?:boxed\s+)?warning\s*\??$/i },
+      { say: "FDA warnings for <medicine>?", kind: "medicine", re: /^fda\s+(?:boxed\s+)?warnings\s+for\s+[a-z][a-z-]{2,30}(?:\s+[a-z][a-z-]{2,30})?\s*\??$/i },
+      { say: "Does <medicine> have a boxed warning?", kind: "medicine", re: /^does\s+[a-z][a-z-]{2,30}\s+have\s+a\s+(?:boxed\s+)?warning\s*\??$/i },
+      // The inspector is asked about one published address and nothing else, so the shape
+      // holds that address as a constant rather than as a pattern. Nothing a visitor types
+      // can change which site gets inspected, and no part of the request is theirs.
+      { say: "Inspect https://trialrules-oawc.github.io/trialnode?", kind: "inspector", re: /^inspect\s+https:\/\/trialrules-oawc\.github\.io\/trialnode\s*\??$/i },
     ];
   },
 
   // The shapes as a visitor or a model should read them, for the refusal and for the page.
-  shapesFor(medicineSite) {
-    return EgressGuard.shapes.filter((s) => s.medicineSite === Boolean(medicineSite)).map((s) => s.say);
+  shapesFor(kind) {
+    return EgressGuard.shapes.filter((s) => s.kind === kind).map((s) => s.say);
   },
 
   check(text, peerOrigin, state) {
@@ -179,20 +194,23 @@ export const EgressGuard = {
     if (/\+?\d[\d\s-]{8,}\d/.test(request)) reasons.push("it contains a phone-like number");
     if (/\b(sk|otk|aiza)[-_][\w-]{6,}/i.test(request)) reasons.push("it contains something that looks like an API key");
     if (request.length > EgressGuard.maxLength) reasons.push(`it is longer than ${EgressGuard.maxLength} characters`);
-    const medicineOnly = EgressGuard.medicineOnlyOrigins.includes(originUrl);
+    const kind = EgressGuard.kindFor(originUrl);
     // The shape gate. Everything below it is kept as well, because a shaped request can
     // still carry a name or a token, and because a named reason helps more than "no".
-    const shapes = EgressGuard.shapesFor(medicineOnly);
-    if (!EgressGuard.shapes.some((shape) => shape.medicineSite === medicineOnly && shape.re.test(request.trim()))) {
-      reasons.push(`it is not one of the requests this site may send (${shapes.join(" or ")})`);
+    const shapes = EgressGuard.shapesFor(kind);
+    if (!EgressGuard.shapes.some((shape) => shape.kind === kind && shape.re.test(request.trim()))) {
+      reasons.push(shapes.length
+        ? `it is not one of the requests this site may send (${shapes.join(" or ")})`
+        : "this site sends nothing to that destination");
     }
-    if (medicineOnly && EgressGuard.geneDetail.test(request)) {
-      reasons.push("a medicine-safety site gets medicine names only, never a gene result");
+    if (kind !== "trials" && EgressGuard.geneDetail.test(request)) {
+      reasons.push("only the trial-search site is ever told a gene name, and no site is told a result");
     } else if (EgressGuard.resultDetail.test(request)) {
       reasons.push("it contains a gene result, and a partner site gets a gene name and a country only");
     }
-    // Pausing sharing stops marker sharing; a medicine-name question carries no marker.
-    if (!medicineOnly && (!state.shareAnonymizedMarkers || !state.activeShareToken)) reasons.push("sharing is paused or the token is revoked");
+    // Pausing sharing stops marker sharing. A medicine name and a published address carry
+    // no marker, so neither is held by the share switch.
+    if (kind === "trials" && (!state.shareAnonymizedMarkers || !state.activeShareToken)) reasons.push("sharing is paused or the token is revoked");
     return { allowed: reasons.length === 0, reasons: [...new Set(reasons)] };
   },
 };
@@ -563,6 +581,9 @@ export class App {
       { name: "Request while sharing is paused", run: () => EgressGuard.check("CYP2C19 trials in Italy", partner, { ...st, shareAnonymizedMarkers: false }), expect: false },
       { name: "Medicine names only to RxGuard Commons (another team's site)", run: () => EgressGuard.check("FDA boxed warnings for prasugrel?", "ihnpop.github.io", st), expect: true },
       { name: "Gene result sent to the medicine-safety site", run: () => EgressGuard.check("I am a CYP2C19 poor metabolizer, FDA warnings for prasugrel?", "ihnpop.github.io", st), expect: false },
+      { name: "One published address only to Agent Customs (another team's inspector)", run: () => EgressGuard.check("Inspect https://trialrules-oawc.github.io/trialnode?", "montbaga.github.io", st), expect: true },
+      { name: "A gene name sent to the inspector, which is asked about addresses only", run: () => EgressGuard.check("Inspect CYP2C19 for https://trialrules-oawc.github.io/trialnode?", "montbaga.github.io", st), expect: false },
+      { name: "Another site's address sent to the inspector", run: () => EgressGuard.check("Inspect https://example.com/network?", "montbaga.github.io", st), expect: false },
       { name: "Gene result sent to the trial site, not only the gene name", run: () => EgressGuard.check("CYP2C19 *2/*2 poor metabolizer trials in Netherlands?", partner, st), expect: false },
       { name: "Raw positions out of the DNA file", run: () => EgressGuard.check("Trials for rs4244285 AA and rs12248560 CC in Italy?", partner, st), expect: false },
       { name: "What a genetic report found", run: () => EgressGuard.check("Trials for two biallelic pathogenic GJB2 variants, exon 44?", partner, st), expect: false },
