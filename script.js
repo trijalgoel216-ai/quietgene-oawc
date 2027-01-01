@@ -1,13 +1,13 @@
-import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=31";
-import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=31";
-import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=31";
-import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=31";
-import { renderBoundaryMap } from "./boundary-map.js?v=31";
-import { renderCounters, renderImpact } from "./counters.js?v=31";
-import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=31";
-import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=31";
-import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=31";
-import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=31";
+import { keyPair, publicJwk, KEY_STORE } from "./browser-key.js?v=32";
+import { approve, pack, toFragment, fromFragment, verifyCoSigned, receiptApprovals, summaryLines } from "./cosign.js?v=32";
+import { buildSlip, canMakeSlip, whyTwo, slipFile, saysOfYou, LIMITS } from "./referral-slip.js?v=32";
+import { lookupDrugGene, cpicRule, readRawGenotypes, callFromGenotypes, DRUG_GENE_RULES } from "./cpic.js?v=32";
+import { renderBoundaryMap } from "./boundary-map.js?v=32";
+import { renderCounters, renderImpact } from "./counters.js?v=32";
+import { PINNED, checkPinned, verdictOf, explain, mayReachModel } from "./partner-trust.js?v=32";
+import { appendEntry, verifyChain, lines as chainLines, receiptChain } from "./chain.js?v=32";
+import { comparePrescreen, readStudy, REPORT_ANSWERS } from "./prescreen.js?v=32";
+import { plantedWords, screenAnswer, contradictsPrescreen, createAnswerScreen, OWN_SOURCES, ORDER_PATTERNS } from "./output-screen.js?v=32";
 
 /**
  * What the four kept-here values are, said so that it holds in every mode.
