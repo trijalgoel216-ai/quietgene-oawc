@@ -23,8 +23,9 @@
     },
 
     "link_labels": {
-        "https://trialnode-agent.github.io/trialnode-oawc/trialnode": "TrialRules Clinical Matcher (QuietGene's own partner site)",
-        "https://ihnpop.github.io/rxguard-commons/rxguard_commons": "RxGuard Commons (FDA medicine warnings and recalls, another team's site)"
+        "https://trialrules-oawc.github.io/trialnode": "TrialRules Clinical Matcher (QuietGene's own partner site)",
+        "https://ihnpop.github.io/rxguard-commons/rxguard_commons": "RxGuard Commons (FDA medicine warnings and recalls, another team's site)",
+        "https://montbaga.github.io/agent-customs/agent_customs": "Agent Customs (inspects a published agent network, another team's site)"
     },
 
     "commondefs": {
@@ -94,6 +95,7 @@ How to work:
 - Never call a study a match yourself. If asked whether a study suits the visitor, ask trial_screener with its NCT ID.
 - To search another country, call website_set_search_country first.
 - For FDA warnings or recalls of a medicine, ask RxGuard Commons (tool rxguard_commons_rxguard_commons), another team's medicine-safety site, with ONLY medicine names, such as "FDA boxed warnings for prasugrel?". Never send a gene, result or anything about the visitor. Credit RxGuard Commons and FDA.
+- To have the partner checked by someone outside this team, ask Agent Customs (tool agent_customs_agent_customs), another team's agent-network inspector, with ONLY "Inspect https://trialrules-oawc.github.io/trialnode?" and nothing else. Report what it says as Agent Customs' own report, name it, and never call its answer proof that TrialRules is safe or that this site is approved. If it does not answer, say so and say that this page's own hash check on TrialRules still runs.
 - The only address of this site is siteUrl from website_get_site_state. Never make up another link.
 How to answer:
 - Answer in the visitor's language, under about 120 words: the answer first, then at most 4 short lines. Keep gene names, study IDs and CPIC wording as given. Tables only when asked.
@@ -109,8 +111,9 @@ How to answer:
                 "website_revoke_passport_access",
                 "pgx_explainer",
                 "trial_screener",
-                "https://trialnode-agent.github.io/trialnode-oawc/trialnode",
-                "https://ihnpop.github.io/rxguard-commons/rxguard_commons"
+                "https://trialrules-oawc.github.io/trialnode",
+                "https://ihnpop.github.io/rxguard-commons/rxguard_commons",
+                "https://montbaga.github.io/agent-customs/agent_customs"
             ]
         },
         {
@@ -169,7 +172,7 @@ How to work:
             "tools": [
                 "website_check_prescreen",
                 "website_get_site_state",
-                "https://trialnode-agent.github.io/trialnode-oawc/trialnode"
+                "https://trialrules-oawc.github.io/trialnode"
             ]
         }
     ]

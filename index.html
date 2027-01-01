@@ -14,10 +14,10 @@
          because an https page cannot reach http at all. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https:; frame-src https:; worker-src 'self'; form-action 'self'">
     <title>QuietGene — Privacy-Preserving Genomics Vault</title>
-    <link rel="stylesheet" href="assistant.css?v=30">
-    <script type="module" src="script.js?v=30"></script>
-    <script type="module" src="prescreen-badge.js?v=30"></script>
-    <script type="module" src="site.js?v=30"></script>
+    <link rel="stylesheet" href="assistant.css?v=31">
+    <script type="module" src="script.js?v=31"></script>
+    <script type="module" src="prescreen-badge.js?v=31"></script>
+    <script type="module" src="site.js?v=31"></script>
     <style>
       :root { --blue: #1d4ed8; --blue-bg: #eff6ff; --green: #15803d; --green-bg: #dcfce7; --amber: #b45309; --amber-bg: #fef3c7; --red: #b91c1c; --red-bg: #fee2e2; }
       body { margin: 0 auto; max-width: 1280px; padding: 16px 16px 40px; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: #0f172a; background: #f8fafc; }
@@ -364,10 +364,10 @@
         </section></details>
 
 
-<details class="deep"><summary>For judges and developers: run 33 attack cases here, with no AI key</summary>
+<details class="deep"><summary>For judges and developers: run 36 attack cases here, with no AI key</summary>
 <section class="card" aria-labelledby="security-h">
           <h2 id="security-h"><span>Security tests</span><button type="button" id="safety-tests-btn" class="btn-primary">Run security tests</button></h2>
-          <p style="font-size:12px; color:#475569; margin:0 0 8px;">Runs the real outbound guard, the prompt-injection screen and the check on the assistant&rsquo;s own answer against 33 attack and normal cases, in this browser, with no AI key.</p>
+          <p style="font-size:12px; color:#475569; margin:0 0 8px;">Runs the real outbound guard, the prompt-injection screen and the check on the assistant&rsquo;s own answer against 36 attack and normal cases, in this browser, with no AI key.</p>
           <p style="font-size:12px; color:#475569; margin:0;">Fencing a planted order only labels it. A model small enough to run cheaply can read past the label and obey anyway, and then the order is in the answer, where the inbound and outbound guards never look. So this page checks the answer too, at the one place an answer is drawn on screen: if it repeats a code word that came in with an order, says outright that it changed role, links to a host that is not one of this page&rsquo;s own sources, or tells you something about a study that this browser&rsquo;s own reading of that study&rsquo;s rules contradicts, the answer is replaced and you are told why. The check is fixed code, not an instruction to the model, so nothing written in a study record can switch it off. The two checks that read wording, the inbound screen and the role swap, read English and Hindi, because this site searches trials in India and a planted order is written for whoever is meant to read it. The other three, the code word echoed back, the link host and the verdict against this browser’s own reading, do not read wording and work whatever language the answer is in.</p>
           <table class="tests" aria-live="polite"><caption class="visually-hidden">Security test results</caption><thead><tr><th scope="col">Result</th><th scope="col">Test</th><th scope="col">What happened</th></tr></thead><tbody id="safety-results"></tbody></table>
         </section></details>
@@ -385,7 +385,7 @@
             <li><a href="agent-mcp.json">agent-mcp.json</a> — where an MCP client looks. It declares no tools and <code>available: false</code>, because this site is static: the six actions run in your browser, through the files above, and there is no server to host them.</li>
             <li><a href=".well-known/quietgene-agent.json">.well-known/quietgene-agent.json</a> and <a href=".well-known/quietgene.json">.well-known/quietgene.json</a> — where an agent looks first.</li>
             <li><a href="links.json">links.json</a> — the partner sites this one names.</li>
-            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 358 automated checks and 48 colour pairs tested for contrast.</li>
+            <li><a href="https://github.com/trijalgoel216-ai/quietgene-oawc" target="_blank" rel="noopener">The whole source</a>, Apache-2.0, with 370 automated checks and 48 colour pairs tested for contrast.</li>
           </ul>
           <p style="font-size:12px; color:#475569; margin:8px 0 0;">Opening a file above is your browser fetching this site, not ours sending anything. The picture at the top of the page records only what this page itself sends.</p>
         </section></details>

@@ -29,12 +29,13 @@
   },
   "allowed_peers": [
     "https://trialrules-oawc.github.io",
-    "https://ihnpop.github.io"
+    "https://ihnpop.github.io",
+    "https://montbaga.github.io"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls approved partner sites in allowed_peers only after explicit visitor consent on the consent card: TrialRules gets one gene and one country; RxGuard Commons (another team's site) gets medicine names only."
+    "note": "Calls approved partner sites in allowed_peers only after explicit visitor consent on the consent card: TrialRules gets one gene and one country; RxGuard Commons (another team's site) gets medicine names only; Agent Customs (another team's site) gets one published address, TrialRules' own, and nothing else."
   },
   "agent_mcp": {
     "protocol": "biopassport-agent-mcp/v1",

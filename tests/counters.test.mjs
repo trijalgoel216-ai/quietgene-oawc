@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { countersFrom, resultsSent, countersHtml, GUARD_CASES, impactLine } from "../counters.js?v=30";
+import { countersFrom, resultsSent, countersHtml, GUARD_CASES, impactLine } from "../counters.js?v=31";
 
 const MARKERS = [
   { gene: "CYP2C19", genotype: "*2/*2", phenotype: "Poor Metabolizer" },
@@ -91,7 +91,7 @@ test("the fixed numbers are the ones the page and the suite can back up", () => 
   const tiles = countersFrom({}, MARKERS);
   assert.equal(tiles[1].value, "4"); // the four positions readRawGenotypes keeps
   assert.equal(tiles[2].value, "22"); // 12 metabolizer + 10 rare-disease benchmark cases
-  assert.equal(tiles[3].value, "33"); // 18 outbound-guard, 4 injection, 11 answer-screen cases
+  assert.equal(tiles[3].value, "36"); // 21 outbound-guard, 4 injection, 11 answer-screen cases
   assert.equal(tiles.length, 4);
 });
 

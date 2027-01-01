@@ -4,7 +4,7 @@
 // and used to go through, and each must now be refused however it is worded.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EgressGuard } from "../script.js?v=30";
+import { EgressGuard } from "../script.js?v=31";
 
 const STATE = {
   privateFullName: "Elena Rossi (NEVER SHARED EXTERNALLY)",
@@ -76,8 +76,11 @@ test("the requests this site really sends still go", () => {
 test("the refusal names the shapes, so the reason can be acted on", () => {
   const { reasons } = EgressGuard.check("CYP2C19 *2 carrier trials in Netherlands?", TRIAL, STATE);
   assert.match(reasons.join(" "), /Recruiting <gene> trials in <country>\?/);
-  assert.equal(EgressGuard.shapesFor(false).length, 4);
-  assert.equal(EgressGuard.shapesFor(true).length, 2);
+  assert.equal(EgressGuard.shapesFor("trials").length, 4);
+  assert.equal(EgressGuard.shapesFor("medicine").length, 2);
+  assert.equal(EgressGuard.shapesFor("inspector").length, 1);
+  // A partner this site does not name has no shapes, so nothing can be sent to it.
+  assert.equal(EgressGuard.shapesFor("unknown").length, 0);
 });
 
 test("every gene this site knows counts as a result at the medicine site", () => {
